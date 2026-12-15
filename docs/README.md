@@ -12,9 +12,9 @@ Muitas pessoas vão falar que já existem ferramentas parecidas ou iguais a um l
 ## 📚 Índice
 
 ### 📱 Interface do Flutter
-- [Módulo Home](doc_app/ux_home.md)
-- [Visualizador PDF & Ferramentas](doc_app/ux_viewer.md)
-- [Configurações & Sobre](doc_app/ux_settings.md)
+- [Módulo Home](doc_app/ux_home.md) — 🚧 planejado
+- [Visualizador PDF & Ferramentas](doc_app/ux_viewer.md) — ✅ MVP implementado
+- [Configurações & Sobre](doc_app/ux_settings.md) — 🚧 planejado
 - [Concorrência e Isolates](doc_app/concurrency.md)
 
 ### ⚙️ Renderização
@@ -25,9 +25,18 @@ Muitas pessoas vão falar que já existem ferramentas parecidas ou iguais a um l
 ### 🪛 Arquitetura
 - [Feature-first](doc_architecture/feature_first.md)
 
+### 🔧 Desenvolvimento
+- [Guia de desenvolvimento](dev/setup.md) — ambiente, comandos, convenções
+
 ### 📝 Notas
 - [Problemas encontrados](Problemas.md)
+- [Ideias e estudos futuros](ideias.md)
 
 ---
 
-> 🚧 **Status:** documentação em construção. As páginas marcadas como *Em construção* ainda estão sendo escritas.
+> **Legenda:** ✅ implementado · 🚧 planejado/documentação da visão de produto ·
+> 📝 guia de referência.
+>
+> As páginas marcadas com 🚧 descrevem o comportamento pretendido; o que já existe
+> está listado em cada página, principalmente no
+> [Visualizador](doc_app/ux_viewer.md).
