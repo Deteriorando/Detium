@@ -10,9 +10,14 @@
 | Dart | 3.14+ | vem com o Flutter |
 | Android SDK | 36.1 | necessário apenas para Android |
 | Linux toolchain | `clang`, `cmake`, `ninja`, GTK 3 | necessário para desktop Linux |
+| Toolchain C (Linux/Windows) | `clang`/MSVC | o `pdfrx` compila uma pequena biblioteca nativa para serializar o acesso ao PDFium |
 
 Confira o ambiente com `flutter doctor`. Todos os itens devem estar verdes para a
 plataforma que você vai usar.
+
+Alvos mínimos das plataformas Apple (exigência do PDFium via `pdfrx`): **iOS 15** e
+**macOS 12**. No Android o PDFium é empacotado como biblioteca nativa e não há
+configuração extra.
 
 ## Comandos
 
@@ -30,20 +35,29 @@ flutter build web --release
 
 ## Estrutura
 
-```
+```text
 lib/
-├── main.dart                 # runApp
-├── myapp.dart                # MaterialApp e rotas
-├── pages/                    # telas
-├── providers/                # PdfEngineProvider
-├── render/                   # PdfEngine + PdfRenderView
-├── tools/toolbar/            # barra flutuante
-└── config/
-docs/                         # esta documentação
-test/                         # testes de widget
+├── main.dart                         # runApp(const DetiumApp())
+├── app/
+│   └── app.dart                      # MaterialApp (DetiumApp)
+└── features/
+    └── viewer/
+        ├── data/pdf_blob*.dart       # blob URL na web (stub nas demais)
+        ├── domain/
+        │   ├── pdf_engine.dart       # PdfEngine (ChangeNotifier)
+        │   └── pdf_tool.dart         # enum PdfTool
+        └── presentation/
+            ├── viewer_page.dart
+            ├── pdf_render_view.dart
+            ├── pdf_engine_provider.dart
+            └── widgets/
+                ├── floating_toolbar.dart
+                └── toolbar_button.dart
+docs/                                 # esta documentação
+test/                                 # testes de widget e da engine
 ```
 
-Arquitetura e plano de migração: [Feature-first](../doc_architecture/feature_first.md).
+Arquitetura feature-first: [Feature-first](../doc_architecture/feature_first.md).
 
 ## Documentação
 

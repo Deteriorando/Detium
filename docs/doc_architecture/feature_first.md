@@ -2,8 +2,7 @@
 
 # Arquitetura Feature-first
 
-> **Status:** 📝 guia de arquitetura — o código atual ainda está organizado por
-> camadas; a migração é incremental.
+> **Status:** ✅ estrutura aplicada — a feature `viewer` já vive em `lib/features/viewer/`.
 
 ## Por que Feature-first
 
@@ -12,82 +11,65 @@ feature precisa — tela, estado, widgets e regras — junto. Isso reduz o custo
 mudar uma área do app, evita pastas gigantes de "widgets" soltos e facilita extrair
 ou testar uma feature isoladamente.
 
-## Estado atual (por camadas)
+## Estrutura atual
 
 ```
 lib/
-├── main.dart                 # runApp
-├── myapp.dart                # MaterialApp / rotas
-├── pages/                    # telas
-│   └── pdf_viewer_page.dart
-├── providers/                # injeção de estado
-│   └── pdf_engine_provider.dart
-├── render/                   # documento + renderização
-│   ├── pdf_engine.dart
-│   └── pdf_render_view.dart
-├── tools/toolbar/            # widgets da barra flutuante
-│   ├── floating_toolbar.dart
-│   └── toolbar_button.dart
-└── config/                   # enums/constantes
-    └── pdf_config.dart
-```
-
-Essa organização funciona bem no tamanho atual (uma única feature: o visualizador),
-mas tende a misturar responsabilidades quando Home, Configurações e Anotações
-entrarem.
-
-## Estrutura alvo (feature-first)
-
-```
-lib/
-├── main.dart
-├── app/                        # MaterialApp, tema, rotas
-│   ├── app.dart
-│   └── theme.dart
-├── core/                       # compartilhado entre features
-│   ├── widgets/
-│   └── utils/
+├── main.dart                         # runApp(const DetiumApp())
+├── app/                              # camada de aplicação
+│   └── app.dart                      # MaterialApp (DetiumApp)
 └── features/
-    ├── viewer/
-    │   ├── data/               # (se precisar) leitura/persistência
-    │   ├── domain/             # PdfEngine, PdfTool, regras
-    │   └── presentation/
-    │       ├── viewer_page.dart
-    │       ├── pdf_render_view.dart
-    │       └── widgets/        # floating_toolbar, toolbar_button...
-    ├── home/
-    │   └── presentation/
-    ├── settings/
-    │   ├── domain/             # preferências
-    │   └── presentation/
-    └── annotations/
-        ├── domain/
-        └── presentation/
+    └── viewer/
+        ├── data/                     # integração com plataforma
+        │   ├── pdf_blob.dart         # export condicional
+        │   ├── pdf_blob_stub.dart    # desktop/mobile: sem blob URL
+        │   └── pdf_blob_web.dart     # web: cria/revoga Blob URL
+        ├── domain/                   # regras, sem dependência de widgets
+        │   ├── pdf_engine.dart       # PdfEngine (ChangeNotifier)
+        │   └── pdf_tool.dart         # enum PdfTool
+        └── presentation/             # UI da feature
+            ├── viewer_page.dart
+            ├── pdf_render_view.dart
+            ├── pdf_engine_provider.dart
+            └── widgets/
+                ├── floating_toolbar.dart
+                └── toolbar_button.dart
 ```
+
+O `PdfEngine` não importa widgets: depende apenas de `foundation`, `file_picker`,
+tipos do `pdfrx` e do helper `data/pdf_blob`. A apresentação lê/escuta a engine
+pelo `PdfEngineProvider` (`of` assina; `read` lê sem assinar).
 
 ## Regras
 
-- Uma feature só depende de `core/` e do próprio domínio — nunca importa a
-  `presentation` de outra feature.
+- Uma feature só depende de `core/` (quando existir) e do próprio domínio — nunca
+  importa a `presentation` de outra feature.
 - `core/` não conhece features.
-- Cada feature expõe um ponto de entrada de UI (ex.: `ViewerPage`) e mantém seu
+- Cada feature expõe um ponto de entrada de UI (ex.: `PdfViewerPage`) e mantém seu
   estado em um `ChangeNotifier`/provider próprio.
-- O `PdfEngine` atual já é o embrião do domínio da feature `viewer`: não depende de
-  widgets (só de `flutter/foundation`, `file_picker` e tipos do Syncfusion).
-- Se virar biblioteca de renderização própria, esconder o Syncfusion atrás de uma
-  interface (`PdfRenderer`) para não vazar tipos externos para a apresentação.
+- Se o renderizador for trocado de novo (ou virar próprio), esconder a biblioteca
+  atrás de uma interface (`PdfRenderer`) no domínio para não vazar tipos externos.
 
-## Migração incremental
+## Próximas features
 
-1. Criar `features/viewer/` e mover `render/` + `providers/` + `tools/toolbar/` +
-   `pages/pdf_viewer_page.dart` para dentro dela, ajustando imports.
-2. Criar `app/` com tema/rotas e mover `myapp.dart` para lá.
-3. Ao criar Home e Configurações, já nascem como features próprias.
-4. `config/` some quando `PdfTool` for para o domínio do viewer.
+Quando Home, Configurações e Anotações forem criadas, devem nascer como:
+
+```
+features/
+├── viewer/       # já existe
+├── home/
+│   └── presentation/
+├── settings/
+│   ├── domain/
+│   └── presentation/
+└── annotations/
+    ├── domain/
+    └── presentation/
+```
 
 ## Testes
 
-- Hoje há testes de widget em `test/widget_test.dart` cobrindo o estado inicial e a
-  barra flutuante.
-- Regras da engine (`setTool`, limites de zoom, navegação) podem ser testadas em
-  testes unitários sem UI.
+- `test/widget_test.dart`: estado inicial do app e barra flutuante reagindo à engine.
+- `test/pdf_engine_test.dart`: estado inicial, troca de ferramenta, throttle de zoom,
+  revisão do documento e segurança das ações sem documento.
+- Regras de negócio novas devem entrar como testes unitários da engine, sem UI.

@@ -7,8 +7,9 @@
 ## Estado atual
 
 - O pipeline de renderização é **síncrono do ponto de vista do app**: o trabalho
-  pesado acontece dentro do `SfPdfViewer` (nativo/Skia), não em isolates Dart.
-- Ao abrir um arquivo, o `file_picker` e a leitura/cópia dos bytes (na web) ocorrem
+  pesado acontece dentro do `PdfViewer`/PDFium (nativo em desktop e mobile, WASM com
+  worker na web), não em isolates Dart.
+- Ao abrir um arquivo, o `file_picker` e a criação do Blob URL (na web) ocorrem
   na thread principal.
 - A sincronização com a UI é feita por callbacks do viewer, que atualizam a
   `PdfEngine` e disparam `scheduleMicrotask` para notificar sem quebrar o

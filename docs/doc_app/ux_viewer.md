@@ -10,10 +10,11 @@
 | Recurso | Comportamento |
 |---|---|
 | Abrir PDF | Botão de pasta na AppBar ou botão central quando não há documento |
-| Renderização | `SfPdfViewer` do Syncfusion (arquivo local no desktop; bytes na web) |
+| Fechar PDF | Botão ✕ na AppBar chama `PdfEngine.clear()` e libera o documento/URL |
+| Renderização | `PdfViewer` do pdfrx (arquivo local no desktop; Blob URL na web) |
 | Barra flutuante | Pílula com blur (`BackdropFilter`), aparece somente com documento aberto |
 | Ferramenta mover (pan) | Desativa a seleção de texto; a navegação usa scroll/arrasto do viewer |
-| Ferramenta seleção | `enableTextSelection: true`; permite selecionar e copiar texto |
+| Ferramenta seleção | `textSelectionParams.enabled: true`; permite selecionar e copiar texto |
 | Zoom | Botões −/+ em passos de 25%, faixa de 100% a 300%; clicar no percentual volta a 100% |
 | Páginas | Botões ◀/▶ e indicador `atual / total`, sincronizados com o scroll |
 | Layout | Barra se adapta à largura (scroll horizontal em telas estreitas) |
@@ -23,20 +24,22 @@
 
 | Componente | Arquivo | Responsabilidade |
 |---|---|---|
-| Página | [`lib/pages/pdf_viewer_page.dart`](../../lib/pages/pdf_viewer_page.dart) | Scaffold, AppBar, composição do viewer + barra |
-| Estado | [`lib/render/pdf_engine.dart`](../../lib/render/pdf_engine.dart) | `PdfEngine` (`ChangeNotifier`): documento, ferramenta, zoom, página |
-| Injeção | [`lib/providers/pdf_engine_provider.dart`](../../lib/providers/pdf_engine_provider.dart) | `InheritedNotifier` que expõe a engine aos widgets |
-| Renderização | [`lib/render/pdf_render_view.dart`](../../lib/render/pdf_render_view.dart) | `SfPdfViewer.memory` / `SfPdfViewer.file` + callbacks |
-| Barra | [`lib/tools/toolbar/floating_toolbar.dart`](../../lib/tools/toolbar/floating_toolbar.dart) | Barra flutuante e grupos de botões |
-| Botões | [`lib/tools/toolbar/toolbar_button.dart`](../../lib/tools/toolbar/toolbar_button.dart) | `ToolbarButton`, `ToolbarLabel`, `ToolbarDivider` |
+| Página | [`lib/features/viewer/presentation/viewer_page.dart`](../../lib/features/viewer/presentation/viewer_page.dart) | Scaffold, AppBar, composição do viewer + barra |
+| Estado | [`lib/features/viewer/domain/pdf_engine.dart`](../../lib/features/viewer/domain/pdf_engine.dart) | `PdfEngine` (`ChangeNotifier`): documento, ferramenta, zoom, página |
+| Ferramentas | [`lib/features/viewer/domain/pdf_tool.dart`](../../lib/features/viewer/domain/pdf_tool.dart) | Enum `PdfTool` |
+| Blob web | [`lib/features/viewer/data/pdf_blob.dart`](../../lib/features/viewer/data/pdf_blob.dart) | Import condicional para criar/revogar Blob URL |
+| Injeção | [`lib/features/viewer/presentation/pdf_engine_provider.dart`](../../lib/features/viewer/presentation/pdf_engine_provider.dart) | `InheritedNotifier` que expõe a engine aos widgets |
+| Renderização | [`lib/features/viewer/presentation/pdf_render_view.dart`](../../lib/features/viewer/presentation/pdf_render_view.dart) | `PdfViewer.uri` / `.file` / `.data` + callbacks |
+| Barra | [`lib/features/viewer/presentation/widgets/floating_toolbar.dart`](../../lib/features/viewer/presentation/widgets/floating_toolbar.dart) | Barra flutuante e grupos de botões |
+| Botões | [`lib/features/viewer/presentation/widgets/toolbar_button.dart`](../../lib/features/viewer/presentation/widgets/toolbar_button.dart) | `ToolbarButton`, `ToolbarLabel`, `ToolbarDivider` |
 
 ### Fluxo de abertura
 
 1. `PdfEngine.selectAndLoad()` chama o `file_picker` (somente `.pdf`).
-2. No desktop, guarda o `File`; na web (`kIsWeb`), guarda os bytes (`Uint8List`).
-3. `PdfRenderView` escolhe `SfPdfViewer.file` ou `SfPdfViewer.memory`.
-4. O viewer devolve `onDocumentLoaded`, `onPageChanged` e `onZoomLevelChanged`,
-   que sincronizam a engine (contagem de páginas, página atual, zoom).
+2. No desktop, guarda o `File`; na web (`kIsWeb`), cria um Blob URL a partir dos bytes (fallback: guarda os bytes em `Uint8List`).
+3. `PdfRenderView` escolhe `PdfViewer.file`, `PdfViewer.uri` ou `PdfViewer.data`.
+4. O viewer devolve `onViewerReady` e `onPageChanged`, e o listener do controller
+   informa o zoom; tudo sincroniza a engine (contagem de páginas, página atual, zoom).
 5. A barra flutuante reage ao estado da engine.
 
 ### Limitações conhecidas
@@ -44,10 +47,10 @@
 - **Sem abas**: apenas um documento por vez.
 - **Pan é passivo**: a ferramenta "mover" só desativa a seleção; não há arrasto livre
   da página com o mouse (a rolagem é a do viewer).
-- **Notificações amplas**: cada mudança de página/zoom notifica a árvore inteira da
-  página (ver [Problemas](../Problemas.md)).
 - **Sem anotações**: marca-texto, borracha e desenho ainda não existem.
 - **Sem busca, sumário ou miniaturas.**
+- **Zoom limitado a 300%**: teto para conter o consumo de memória (ver
+  [Tratamento de Memória](../doc_render/memory_manager.md)).
 
 ## 🎨 Visão de produto
 

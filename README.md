@@ -7,8 +7,9 @@ Leitor de documentos PDF multiplataforma desenvolvido com **Flutter** e **Dart**
 ## Funcionalidades implementadas
 
 - Abertura de documentos PDF por meio do seletor de arquivos, em desktop, dispositivos móveis e web.
-- Visualização de documentos utilizando `syncfusion_flutter_pdfviewer`.
-- Suporte a arquivos locais e carregamento por bytes na web.
+- Visualização de documentos utilizando `pdfrx` (PDFium), com cache de páginas limitado a 64 MB.
+- Suporte a arquivos locais e visualização por Blob URL na web.
+- Fechamento de documento pela AppBar, liberando memória e URL.
 - Barra de ferramentas flutuante com efeito de vidro (*backdrop blur*).
 - Ferramenta de movimentação da página (*pan*).
 - Seleção de texto.
@@ -30,7 +31,7 @@ O projeto contempla as seguintes plataformas:
 |---|---|
 | Flutter | Interface multiplataforma |
 | Dart | Linguagem de programação |
-| Syncfusion PDF Viewer | Visualização de documentos PDF |
+| pdfrx (PDFium) | Renderização dos documentos PDF |
 
 ## Requisitos
 
@@ -81,16 +82,23 @@ flutter test
 
 ```text
 lib/
-├── main.dart                 # Ponto de entrada da aplicação
-├── myapp.dart                # Configuração do MaterialApp
-├── pages/                    # Telas da aplicação
-├── providers/                # Gerenciamento e distribuição de estado
-├── render/                   # Motor e visualização de PDF
-├── tools/
-│   └── toolbar/              # Barra de ferramentas e seus componentes
-└── config/                   # Configurações da aplicação
+├── main.dart                         # Ponto de entrada da aplicação
+├── app/
+│   └── app.dart                      # MaterialApp (DetiumApp)
+└── features/
+    └── viewer/
+        ├── data/
+        │   └── pdf_blob*.dart        # Blob URL na web (stub nas demais)
+        ├── domain/
+        │   ├── pdf_engine.dart       # Estado do documento e ferramentas
+        │   └── pdf_tool.dart         # Enum das ferramentas
+        └── presentation/
+            ├── viewer_page.dart      # Tela do visualizador
+            ├── pdf_render_view.dart  # PdfViewer (pdfrx) e callbacks
+            ├── pdf_engine_provider.dart
+            └── widgets/              # Barra flutuante e botões
 
-docs/                         # Documentação técnica
+docs/                                 # Documentação técnica
 ```
 
 ## Documentação

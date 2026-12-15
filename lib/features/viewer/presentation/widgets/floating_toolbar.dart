@@ -1,9 +1,10 @@
 import 'dart:ui' show ImageFilter;
 
 import 'package:material_ui/material_ui.dart';
-import 'package:detium/providers/pdf_engine_provider.dart';
-import 'package:detium/render/pdf_engine.dart';
-import 'package:detium/tools/toolbar/toolbar_button.dart';
+
+import '../../domain/pdf_tool.dart';
+import '../pdf_engine_provider.dart';
+import 'toolbar_button.dart';
 
 /// Barra de ferramentas flutuante (estilo Figma) com efeito de vidro fosco.
 class FloatingToolbar extends StatelessWidget {
@@ -69,7 +70,9 @@ class FloatingToolbar extends StatelessWidget {
                 ToolbarButton(
                   icon: Icons.chevron_left,
                   tooltip: 'Página anterior',
-                  onPressed: engine.canGoPreviousPage ? engine.previousPage : null,
+                  onPressed: engine.canGoPreviousPage
+                      ? engine.previousPage
+                      : null,
                 ),
                 ToolbarLabel(text: engine.pageLabel, minWidth: 56),
                 ToolbarButton(

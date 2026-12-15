@@ -1,3 +1,0 @@
-enum SfPdfConfig {
-  enable, disable
-}

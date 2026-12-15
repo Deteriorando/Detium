@@ -4,7 +4,7 @@
 
 Registro de problemas reais do desenvolvimento, com sintoma, causa e solução.
 
-## 1. Renderização na web
+## 1. Renderização na web — ✅ resolvido/limpo
 
 Bem hoje, consegui avançar na parte de renderização gráfica na web e desktop junto com a
 IA, tentamos usar código para fazer funcionar a parte gráfica da web, mas não funcionou
@@ -18,11 +18,12 @@ a solução foi usar um pedaço de código js/html no head da página web.
 </script>
 ```
 
-**Status:** o script continua em `web/index.html`, mas **não é utilizado** pelo app —
-hoje a renderização é feita pelo Syncfusion. Ele fica como referência para o dia em
-que um renderizador próprio (baseado em pdf.js) for avaliado.
+**Status:** o script **não era usado** pelo app e só baixava o pdf.js do CDN à toa.
+Foi removido de `web/index.html`. Hoje a renderização usa PDFium via `pdfrx`, que
+empacota o próprio WebAssembly — o trecho acima fica registrado apenas como
+referência histórica.
 
-## 2. CMake falha depois de renomear/mover a pasta
+## 2. CMake falha depois de renomear/mover a pasta — ✅ resolvido
 
 **Sintoma:**
 
@@ -45,29 +46,138 @@ flutter run -d linux
 
 **Prevenção:** sempre rodar `flutter clean` após renomear a pasta do projeto.
 
-## 3. Rebuilds amplos a cada notificação (performance)
+## 3. Rebuilds amplos a cada notificação — ✅ resolvido
 
 **Sintoma:** sensação de engasgo ao dar zoom (pinch) e ao trocar de página,
 principalmente em máquinas mais modestas.
 
-**Causa:** a `PdfViewerPage` depende do `PdfEngineProvider` inteiro. Cada
-`notifyListeners()` (zoom, página, ferramenta) reconstrói AppBar, viewer e barra. O
-callback de zoom dispara repetidamente durante o gesto.
+**Causa:** a `PdfViewerPage` dependia do `PdfEngineProvider` inteiro. Cada
+`notifyListeners()` (zoom, página, ferramenta) reconstruía AppBar, viewer e barra. O
+callback de zoom disparava repetidamente durante o gesto.
 
-**Correção planejada:** isolar rebuilds por widget, limitar a atualização do rótulo
-de zoom e adicionar `RepaintBoundary`. Detalhes em
-[Concorrência (interface)](doc_app/concurrency.md).
+**O que foi feito:**
 
-## 4. Licença do Syncfusion não registrada
+- `PdfRenderView` virou `StatefulWidget` com assinatura própria: só reconstrói o
+  `PdfViewer` quando muda algo estrutural (`isLoading`, `hasDocument`,
+  `isSelection`, `documentRevision`, origem do arquivo).
+- AppBar e overlay da barra têm `ListenableBuilder` próprios; o viewer não é
+  reconstruído a cada notificação.
+- `PdfEngine.onZoomLevelChanged` atualiza o estado na hora, mas limita a
+  notificação à UI a no máximo uma vez a cada **100 ms** (`zoomNotifyInterval`).
+- `RepaintBoundary` em volta do viewer e da barra flutuante.
+- `PdfEngineProvider.read` permite ler a engine sem assinar notificações.
+- Cobertura de testes: `test/pdf_engine_test.dart` verifica o throttle.
 
-O pacote exige uma chave (Community License gratuita) registrada no app. Sem isso,
-distribuições podem exibir aviso de versão de avaliação. Ver
-[Renderizador](doc_render/renderer.md).
+**Restante:** trabalho pesado em isolates (por exemplo, abrir arquivos grandes na
+web) segue no plano de [Concorrência](doc_app/concurrency.md).
 
-## 5. Memória na web com PDFs grandes
+## 4. Licença do Syncfusion — ✅ resolvido (dependência removida)
 
-Na web o arquivo inteiro é mantido em `Uint8List` além do cache do viewer. Ver
-[Tratamento de Memória](doc_render/memory_manager.md).
+O Syncfusion exigia uma chave (Community License) registrada no app; sem ela,
+distribuições podiam exibir aviso de versão de avaliação. Na migração para o `pdfrx`
+(MIT + PDFium BSD-3-Clause) a dependência foi removida e a pendência deixou de
+existir.
+
+## 5. Memória na web com PDFs grandes — ✅ mitigado
+
+**Antes:** na web o arquivo inteiro ficava em `Uint8List` na `PdfEngine` além do
+cache do viewer.
+
+**O que foi feito:**
+
+- Na web o PDF vira um **Blob URL** (`data/pdf_blob_web.dart`) e é exibido com
+  `PdfViewer.uri`; a engine não mantém mais uma cópia em bytes.
+- A URL é revogada (`URL.revokeObjectURL`) ao fechar o documento e no `dispose`.
+- A AppBar ganhou a ação **Fechar PDF** (`PdfEngine.clear()`), liberando documento,
+  URL e cache do viewer sem precisar sair do app.
+
+**Restante:** limite de cache de páginas e medições de pico de memória com arquivos
+grandes (ver [Tratamento de Memória](doc_render/memory_manager.md)).
+
+## 6. Consumo de RAM alto com PDFs pesados / zoom — ✅ resolvido (troca de renderizador)
+
+**Sintoma:** o processo chegava perto de 1 GB de RSS, principalmente com PDFs
+visualmente pesados e zoom entre 200% e 300%.
+
+**Causa:** o `SfPdfViewer` (Syncfusion) rasterizava as páginas visíveis em imagens RGBA
+no tamanho `viewport × zoom × devicePixelRatio` e **não expõe limite público do cache
+de páginas**. Num PDF de 25 MB com 71 páginas, a sonda release no Linux mediu ~256 MB
+ao carregar, ~776 MB a 200%, ~1,08 GB a 250% e ~750 MB após rolar páginas a 100%.
+
+**Solução:** troca do renderizador pelo **`pdfrx`** (PDFium), que aceita orçamento de
+cache explícito. Com `maxImageBytesCachedOnMemory` de 64 MB o mesmo PDF fica em ~186 MB
+ao carregar, ~201 MB a 225% e ~270 MB rolando páginas — o RSS para de crescer com o
+zoom. Detalhes e comparação em [Tratamento de Memória](doc_render/memory_manager.md).
+
+**Armadilha encontrada na migração:** o app **crashava com SIGSEGV** ao abrir o PDF com
+o `pdfrx`. A causa era ter **duas cópias do PDFium no mesmo processo** (a do plugin
+`syncfusion_pdfviewer_linux` e a do `pdfrx`): o ligador dinâmico resolvia
+`FPDF_RenderPageBitmapWithColorScheme_Start` para a biblioteca do Syncfusion e o
+crash acontecia em `CPDF_Page::SetRenderContext`. Remover a dependência do Syncfusion
+resolveu — as duas bibliotecas não podem coexistir.
+
+**Prevenção:** manter apenas um renderizador PDFium no projeto; ao avaliar outro
+pacote, remover o anterior antes de medir.
+
+## 7. Gradle/AGP abaixo do mínimo do Flutter — ✅ resolvido
+
+**Sintoma:** `flutter build apk` falhava com:
+
+```
+Error: Your project's Gradle version (9.1.0) is lower than Flutter's minimum
+supported version of 9.3.1. Please upgrade your Gradle version.
+```
+
+e, depois de subir o Gradle, com:
+
+```
+Error: Your project's Android Gradle Plugin version (9.0.1) is lower than
+Flutter's minimum supported version of 9.1.1.
+```
+
+**Causa:** o projeto foi criado com versões de Gradle/AGP mais antigas do que as
+mínimas exigidas pela versão atual do Flutter.
+
+**Solução:** `gradle-9.3.1-all.zip` no
+`android/gradle/wrapper/gradle-wrapper.properties` e
+`com.android.application` **9.1.1** em `android/settings.gradle.kts`. Também foi
+adicionado `/build/` ao `android/.gitignore` para não versionar artefatos do Gradle.
+
+**Prevenção:** depois de atualizar o Flutter, rodar `flutter build apk` para pegar
+essas incompatibilidades cedo.
+
+**Restante:** o Flutter 3.50 avisa que em breve exigirá Gradle **9.5.0**, AGP
+**9.3.1** e Kotlin **2.4.20** (hoje 9.3.1 / 9.1.1 / 2.4.10 já compilam, com avisos).
+Subir essas versões é uma tarefa separada, para não misturar com a migração do
+renderizador.
+
+## 8. Android não compila: `file_picker` 11 aplica KGP — ⏳ pendente
+
+**Sintoma:** com Gradle/AGP atualizados (item 7), `flutter build apk` chega ao
+`compileReleaseJavaWithJavac` e falha com:
+
+```
+error: cannot find symbol
+  flutterEngine.getPlugins().add(new com.mr.flutter.plugin.filepicker.FilePickerPlugin());
+  symbol: class FilePickerPlugin
+```
+
+**Causa:** o Flutter 3.50 usa *Built-in Kotlin*; plugins que ainda aplicam o Kotlin
+Gradle Plugin (KGP) por conta própria (caso do `file_picker` **11.0.2**) não têm as
+classes Kotlin compiladas, então o registrant Java não encontra o plugin. O Flutter
+avisa:
+
+```
+WARNING: Your app uses the following plugins that apply Kotlin Gradle Plugin (KGP): file_picker
+Future versions of Flutter will fail to build if your app uses plugins that apply KGP.
+```
+
+**Observação:** o problema é anterior à migração do renderizador — antes dele a build
+parava antes, na validação de versão do Gradle.
+
+**Próximo passo:** subir o `file_picker` para a série **13.x** (estrutura federada com
+`android_file_picker`, compatível com Built-in Kotlin) e revalidar desktop/web, já que
+a troca muda os pacotes de plataforma.
 
 ## Template para novos registros
 

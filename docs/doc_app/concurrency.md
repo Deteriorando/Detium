@@ -6,26 +6,22 @@
 
 ## Estado atual
 
-- **Tudo roda na UI thread.** Abrir o arquivo (`file_picker`), guardar bytes e
-  repassar ao `SfPdfViewer` acontecem no mesmo isolate que desenha a interface.
+- **Tudo roda na UI thread.** Abrir o arquivo (`file_picker`), criar o Blob URL
+  (na web) e repassar ao `PdfViewer` acontecem no mesmo isolate que desenha a
+  interface.
 - A `PdfEngine` é um `ChangeNotifier` síncrono: qualquer método (`setTool`,
   `zoomIn`, `onPageChanged`...) altera o estado e chama `notifyListeners()`.
-- Os callbacks do viewer (`onDocumentLoaded`, `onPageChanged`,
-  `onZoomLevelChanged`) usam `scheduleMicrotask` (`PdfEngine._notifyLater`) para
-  não notificar durante o build/layout do `SfPdfViewer`.
-- A `PdfViewerPage` depende do `PdfEngineProvider` no topo da árvore, então **toda**
-  notificação reconstrói AppBar, viewer e barra flutuante. Durante o pinch-zoom o
-  callback de zoom dispara repetidamente — é o principal ponto de jank conhecido
-  (ver [Problemas](../Problemas.md)).
-
-## Melhorias planejadas (sem isolates)
-
-1. **Isolar rebuilds:** `ListenableBuilder`/`AnimatedBuilder` apenas na AppBar e na
-   barra; `PdfRenderView` só reconstrói quando muda algo estrutural
-   (`hasDocument`, `isLoading`, `isSelection`, arquivo).
-2. **Throttle do rótulo de zoom:** limitar a atualização visual do percentual a
-   ~100 ms durante gestos contínuos.
-3. **`RepaintBoundary`** entre viewer e barra para evitar repinturas cruzadas.
+- Os callbacks do viewer (`onViewerReady`, `onPageChanged`) e o listener do
+  controller de zoom usam `scheduleMicrotask` (`PdfEngine._notifyLater`) para não
+  notificar durante o build/layout do `PdfViewer`.
+- **Rebuilds isolados (já aplicado):** a AppBar e o overlay da barra usam
+  `ListenableBuilder` próprios; o `PdfRenderView` é `StatefulWidget` e só reconstrói
+  o `PdfViewer` quando muda algo estrutural (`isLoading`, `hasDocument`,
+  `isSelection`, `documentRevision`, origem do arquivo).
+- **Throttle de zoom (já aplicado):** `PdfEngine.onZoomLevelChanged` atualiza o
+  estado na hora, mas notifica a UI no máximo a cada 100 ms.
+- **`RepaintBoundary` (já aplicado)** em volta do viewer e da barra para evitar
+  repinturas cruzadas.
 
 ## Plano com isolates
 

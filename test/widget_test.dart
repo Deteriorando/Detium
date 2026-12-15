@@ -1,16 +1,17 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
-import 'package:detium/myapp.dart';
-import 'package:detium/providers/pdf_engine_provider.dart';
-import 'package:detium/render/pdf_engine.dart';
-import 'package:detium/tools/toolbar/floating_toolbar.dart';
+import 'package:detium/app/app.dart';
+import 'package:detium/features/viewer/domain/pdf_engine.dart';
+import 'package:detium/features/viewer/domain/pdf_tool.dart';
+import 'package:detium/features/viewer/presentation/pdf_engine_provider.dart';
+import 'package:detium/features/viewer/presentation/widgets/floating_toolbar.dart';
 
 void main() {
   testWidgets('Mostra o estado inicial sem PDF aberto', (
     WidgetTester tester,
   ) async {
-    await tester.pumpWidget(const MyApp());
+    await tester.pumpWidget(const DetiumApp());
 
     expect(find.text('Detium'), findsOneWidget);
     expect(find.text('Selecionar arquivo PDF'), findsOneWidget);
