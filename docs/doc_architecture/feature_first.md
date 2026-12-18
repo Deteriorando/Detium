@@ -56,11 +56,12 @@ lib/
         └── presentation/             # UI da feature
             ├── viewer_page.dart
             ├── pdf_render_view.dart  # ciclo de vida, fonte e tema
-            ├── pdf_selection_controller.dart # seleção/cópia/atalhos de seleção
-            ├── pdf_selection_menu.dart # menu de contexto pt-BR
             ├── pdf_viewer_key_handler.dart # teclado: zoom + seleção
             ├── pdf_engine_provider.dart
             ├── keyboard_zoom.dart    # atalhos Ctrl/Cmd + / - / 0
+            ├── selection/
+            │   ├── pdf_selection_controller.dart # seleção/cópia/atalhos de seleção
+            │   └── pdf_selection_menu.dart # menu de contexto pt-BR
             └── widgets/
                 ├── floating_toolbar.dart
                 ├── pdf_viewer_states.dart

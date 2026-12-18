@@ -4,7 +4,7 @@ import 'package:flutter/services.dart';
 
 import '../domain/pdf_engine.dart';
 import 'keyboard_zoom.dart';
-import 'pdf_selection_controller.dart';
+import 'selection/pdf_selection_controller.dart';
 
 /// Traduz atalhos do leitor em ações de zoom e seleção de texto.
 class PdfViewerKeyHandler {

@@ -36,7 +36,7 @@ O widget é montado em `lib/features/viewer/presentation/pdf_render_view.dart` c
 - `onGeneralTap` e `Listener.onPointerDown`: o `PdfSelectionController` concentra a
   contagem de cliques (palavra/linha/parágrafo), a supressão do tap após seleção
   múltipla e as operações de cópia/seleção total; o menu de contexto pt-BR fica em
-  `pdf_selection_menu.dart` (`buildPdfSelectionContextMenu`).
+  `selection/pdf_selection_menu.dart` (`buildPdfSelectionContextMenu`).
 - O `PdfRenderView` cuida apenas do ciclo de vida/assinatura estrutural, escolha da
   fonte (`uri`/`file`/`data`), tema de seleção e ligação desses colaboradores; os
   estados de carregamento/vazio/erro ficam em `widgets/pdf_viewer_states.dart`.

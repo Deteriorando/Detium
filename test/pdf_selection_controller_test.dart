@@ -4,7 +4,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:pdfrx/pdfrx.dart';
 
 import 'package:detium/features/viewer/domain/pdf_engine.dart';
-import 'package:detium/features/viewer/presentation/pdf_selection_controller.dart';
+import 'package:detium/features/viewer/presentation/selection/pdf_selection_controller.dart';
 import 'package:detium/features/viewer/presentation/pdf_viewer_key_handler.dart';
 
 void main() {

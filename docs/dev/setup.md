@@ -90,11 +90,12 @@ lib/
         └── presentation/
             ├── viewer_page.dart
             ├── pdf_render_view.dart
-            ├── pdf_selection_controller.dart
-            ├── pdf_selection_menu.dart
             ├── pdf_viewer_key_handler.dart
             ├── pdf_engine_provider.dart
             ├── keyboard_zoom.dart    # atalhos Ctrl/Cmd + / - / 0
+            ├── selection/
+            │   ├── pdf_selection_controller.dart
+            │   └── pdf_selection_menu.dart
             └── widgets/
                 ├── floating_toolbar.dart
                 ├── pdf_viewer_states.dart

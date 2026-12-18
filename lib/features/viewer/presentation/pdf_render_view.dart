@@ -4,8 +4,8 @@ import 'package:material_ui/material_ui.dart';
 import 'package:pdfrx/pdfrx.dart';
 
 import '../domain/pdf_engine.dart';
-import 'pdf_selection_controller.dart';
-import 'pdf_selection_menu.dart';
+import 'selection/pdf_selection_controller.dart';
+import 'selection/pdf_selection_menu.dart';
 import 'pdf_viewer_key_handler.dart';
 import 'widgets/pdf_viewer_states.dart';
 
@@ -96,9 +96,8 @@ class _PdfRenderViewState extends State<PdfRenderView> {
     if (!mounted) return;
     final messenger = ScaffoldMessenger.maybeOf(context);
     if (messenger == null) return;
-    messenger
-      ..hideCurrentSnackBar()
-      ..showSnackBar(
+    
+    messenger..hideCurrentSnackBar()..showSnackBar(
         SnackBar(
           content: Text(message),
           duration: const Duration(milliseconds: 1500),
