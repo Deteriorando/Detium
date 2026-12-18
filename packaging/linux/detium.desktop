@@ -1,0 +1,12 @@
+[Desktop Entry]
+Type=Application
+Version=1.0
+Name=Detium
+GenericName=Leitor de PDF
+Comment=Leitor de PDF multiplataforma
+Exec=detium
+Icon=detium
+Terminal=false
+Categories=Office;Viewer;
+StartupNotify=true
+StartupWMClass=com.example.detium

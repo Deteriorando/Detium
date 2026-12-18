@@ -31,7 +31,35 @@ flutter analyze                 # análise estática
 flutter test                    # testes
 flutter build linux --release
 flutter build web --release
+./tool/build_appimage.sh        # AppImage Linux x86_64 em build/Detium-<versão>-x86_64.AppImage
 ```
+
+## AppImage (Linux x86_64)
+
+O script `tool/build_appimage.sh` roda `flutter build linux --release`, monta um
+`AppDir` em `build/appimage/Detium.AppDir` com o bundle, `AppRun`, `.desktop` e
+ícone (`packaging/linux/`) e gera `build/Detium-<versão>-x86_64.AppImage` com o
+`appimagetool`.
+
+```bash
+./tool/build_appimage.sh                # build completo + AppImage
+./tool/build_appimage.sh --skip-build   # reaproveita o último bundle Linux
+./tool/build_appimage.sh -o /tmp/Detium.AppImage
+```
+
+- O `appimagetool` e o runtime type2 são baixados na primeira execução para
+  `~/.cache/detium/`; defina `APPIMAGETOOL=/caminho` ou
+  `APPIMAGE_RUNTIME_FILE=/caminho` para usar binários próprios. A execução usa
+  `APPIMAGE_EXTRACT_AND_RUN=1`, então não exige FUSE no build.
+- O script exige host Linux **x86_64** e os mesmos pré-requisitos do build Linux
+  do Flutter (`clang`, `cmake`, `ninja`, GTK 3).
+- A AppImage empacota o executável, `libapp.so`, PDFium (`libpdfium.so`) e SQLite
+  (`libsqlite3.so`) do bundle. GTK 3/GLib, OpenGL e glibc continuam vindo do
+  sistema; por isso a compatibilidade do binário é com desktops x86_64 com glibc
+  igual ou mais nova que a da máquina de build (aqui, Linux Mint 22.3 / Ubuntu
+  24.04). Para distribuir em distros mais antigas, gere em uma base mais antiga.
+- Para executar em sistemas sem FUSE 2:
+  `./Detium-1.0.0-x86_64.AppImage --appimage-extract-and-run`.
 
 ## Estrutura
 
@@ -56,17 +84,25 @@ lib/
         ├── domain/
         │   ├── pdf_engine.dart       # PdfEngine (ChangeNotifier)
         │   ├── pdf_selection.dart    # resultado do seletor/validação
+        │   ├── click_sequence.dart   # contagem de cliques múltiplos
+        │   ├── text_selection_range.dart # linha/parágrafo por geometria
         │   └── pdf_tool.dart         # enum PdfTool
         └── presentation/
             ├── viewer_page.dart
             ├── pdf_render_view.dart
+            ├── pdf_selection_controller.dart
+            ├── pdf_selection_menu.dart
+            ├── pdf_viewer_key_handler.dart
             ├── pdf_engine_provider.dart
             ├── keyboard_zoom.dart    # atalhos Ctrl/Cmd + / - / 0
             └── widgets/
                 ├── floating_toolbar.dart
+                ├── pdf_viewer_states.dart
                 └── toolbar_button.dart
 docs/                                 # esta documentação
 test/                                 # testes de widget, domínio, engine e SQLite
+packaging/linux/                      # AppRun, .desktop e ícone da AppImage
+tool/build_appimage.sh                # build e empacotamento da AppImage
 ```
 
 Dependências novas para o histórico: `sqflite_common_ffi` + `sqlite3` (banco),
