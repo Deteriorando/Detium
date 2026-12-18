@@ -2,19 +2,112 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'package:detium/app/app.dart';
+import 'package:detium/features/history/data/in_memory_history_repository.dart';
+import 'package:detium/features/history/domain/reading_history.dart';
 import 'package:detium/features/viewer/domain/pdf_engine.dart';
+import 'package:detium/features/viewer/domain/pdf_selection.dart';
 import 'package:detium/features/viewer/domain/pdf_tool.dart';
 import 'package:detium/features/viewer/presentation/pdf_engine_provider.dart';
+import 'package:detium/features/viewer/presentation/viewer_page.dart';
 import 'package:detium/features/viewer/presentation/widgets/floating_toolbar.dart';
 
 void main() {
-  testWidgets('Mostra o estado inicial sem PDF aberto', (
+  testWidgets('Abre na Home com o histórico vazio', (
     WidgetTester tester,
   ) async {
-    await tester.pumpWidget(const DetiumApp());
+    final history = ReadingHistory(
+      repository: InMemoryReadingHistoryRepository(),
+    );
+    addTearDown(history.dispose);
+
+    await tester.pumpWidget(DetiumApp(history: history));
+    await tester.pumpAndSettle();
 
     expect(find.text('Detium'), findsOneWidget);
-    expect(find.text('Selecionar arquivo PDF'), findsOneWidget);
+    expect(find.text('Abrir PDF'), findsOneWidget);
+    expect(find.text('Nenhum PDF recente ainda.'), findsOneWidget);
+    expect(find.text('Selecionar arquivo PDF'), findsNothing);
+  });
+
+  testWidgets('Não entra no leitor quando a seleção falha', (
+    WidgetTester tester,
+  ) async {
+    final history = ReadingHistory(
+      repository: InMemoryReadingHistoryRepository(),
+    );
+    addTearDown(history.dispose);
+
+    await tester.pumpWidget(
+      DetiumApp(
+        history: history,
+        pickPdf: () async =>
+            const PdfSelectionFailure('O arquivo PDF está vazio.'),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('Abrir PDF'));
+    await tester.pumpAndSettle();
+
+    expect(find.byType(PdfViewerPage), findsNothing);
+    expect(find.text('Abrir PDF'), findsOneWidget);
+    expect(find.text('O arquivo PDF está vazio.'), findsOneWidget);
+  });
+
+  testWidgets('Não entra no leitor quando o usuário cancela a seleção', (
+    WidgetTester tester,
+  ) async {
+    final history = ReadingHistory(
+      repository: InMemoryReadingHistoryRepository(),
+    );
+    addTearDown(history.dispose);
+
+    await tester.pumpWidget(
+      DetiumApp(
+        history: history,
+        pickPdf: () async => const PdfSelectionCancelled(),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('Abrir PDF'));
+    await tester.pumpAndSettle();
+
+    expect(find.byType(PdfViewerPage), findsNothing);
+    expect(find.text('Abrir PDF'), findsOneWidget);
+    expect(find.text('Aguardando seleção de arquivo…'), findsNothing);
+  });
+
+  testWidgets('Entra no leitor depois que o seletor devolve PDF validado', (
+    WidgetTester tester,
+  ) async {
+    final history = ReadingHistory(
+      repository: InMemoryReadingHistoryRepository(),
+    );
+    addTearDown(history.dispose);
+
+    await tester.pumpWidget(
+      DetiumApp(
+        history: history,
+        pickPdf: () async => const PdfSelectionSuccess(
+          name: 'livro.pdf',
+          path: '/caminho/que/nao/existe.pdf',
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('Abrir PDF'));
+    await tester.pump();
+    await tester.runAsync(
+      () => Future<void>.delayed(const Duration(milliseconds: 50)),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.byType(PdfViewerPage), findsOneWidget);
+    expect(find.text('Abrir PDF'), findsNothing);
+    expect(find.byTooltip('Abrir PDF'), findsNothing);
+    expect(find.byTooltip('Fechar PDF'), findsNothing);
   });
 
   testWidgets('Barra flutuante reflete o estado da engine', (

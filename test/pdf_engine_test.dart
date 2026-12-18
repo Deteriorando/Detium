@@ -1,6 +1,9 @@
+import 'dart:io';
+
 import 'package:flutter_test/flutter_test.dart';
 
 import 'package:detium/features/viewer/domain/pdf_engine.dart';
+import 'package:detium/features/viewer/domain/pdf_selection.dart';
 import 'package:detium/features/viewer/domain/pdf_tool.dart';
 
 void main() {
@@ -114,5 +117,94 @@ void main() {
     expect(() => engine.previousPage(), returnsNormally);
     expect(() => engine.nextPage(), returnsNormally);
     expect(engine.zoomLabel, '100%');
+  });
+
+  test(
+    'loadFilePath falha de forma limpa quando o arquivo não existe',
+    () async {
+      final opened = await engine.loadFilePath('/caminho/que/nao/existe.pdf');
+
+      expect(opened, isFalse);
+      expect(engine.hasDocument, isFalse);
+      expect(engine.isLoading, isFalse);
+      expect(engine.loadError, contains('Arquivo não encontrado'));
+    },
+  );
+
+  test('loadFilePath registra arquivo existente e página inicial', () async {
+    final dir = await Directory.systemTemp.createTemp('detium_engine_test_');
+    addTearDown(() => dir.delete(recursive: true));
+    final file = File('${dir.path}/livro.pdf');
+    await file.writeAsBytes(const []);
+
+    final opened = await engine.loadFilePath(
+      file.path,
+      name: 'livro.pdf',
+      initialPage: 7,
+    );
+
+    expect(opened, isTrue);
+    expect(engine.hasDocument, isTrue);
+    expect(engine.pdfFile?.path, file.path);
+    expect(engine.archiveName, 'livro.pdf');
+    expect(engine.initialPage, 7);
+    expect(engine.loadError, isNull);
+  });
+
+  test(
+    'loadSelection carrega PDF validado e preserva o documento se falhar',
+    () async {
+      final dir = await Directory.systemTemp.createTemp('detium_engine_test_');
+      addTearDown(() => dir.delete(recursive: true));
+      final file = File('${dir.path}/livro.pdf');
+      await file.writeAsBytes(const [1, 2, 3]);
+
+      final opened = await engine.loadSelection(
+        PdfSelectionSuccess(name: 'livro.pdf', path: file.path),
+        initialPage: 4,
+      );
+      expect(opened, isTrue);
+      expect(engine.pdfFile?.path, file.path);
+      expect(engine.archiveName, 'livro.pdf');
+      expect(engine.initialPage, 4);
+      expect(engine.loadError, isNull);
+
+      final revision = engine.documentRevision;
+      final missing = await engine.loadSelection(
+        const PdfSelectionSuccess(
+          name: 'sumido.pdf',
+          path: '/caminho/que/nao/existe.pdf',
+        ),
+      );
+      expect(missing, isFalse);
+      expect(engine.loadError, contains('Arquivo não encontrado'));
+      expect(engine.hasDocument, isTrue);
+      expect(engine.pdfFile?.path, file.path);
+      expect(engine.documentRevision, revision);
+    },
+  );
+
+  test('retoma na página inicial e limita ao total de páginas', () async {
+    final dir = await Directory.systemTemp.createTemp('detium_engine_test_');
+    addTearDown(() => dir.delete(recursive: true));
+    final file = File('${dir.path}/livro.pdf');
+    await file.writeAsBytes(const []);
+
+    await engine.loadFilePath(file.path, initialPage: 7);
+    engine.onDocumentLoaded(10);
+    await Future<void>.delayed(Duration.zero);
+    expect(engine.pageNumber, 7);
+    expect(engine.pageLabel, '7 / 10');
+
+    await engine.loadFilePath(file.path, initialPage: 99);
+    engine.onDocumentLoaded(10);
+    await Future<void>.delayed(Duration.zero);
+    expect(engine.pageNumber, 10);
+    expect(engine.pageLabel, '10 / 10');
+
+    await engine.loadFilePath(file.path);
+    engine.onDocumentLoaded(10);
+    await Future<void>.delayed(Duration.zero);
+    expect(engine.pageNumber, 1);
   });
 }

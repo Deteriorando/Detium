@@ -1,11 +1,11 @@
 import 'dart:async';
 import 'dart:io';
 
-import 'package:file_picker/file_picker.dart';
 import 'package:flutter/foundation.dart';
 import 'package:pdfrx/pdfrx.dart';
 
 import '../data/pdf_blob.dart';
+import 'pdf_selection.dart';
 import 'pdf_tool.dart';
 
 /// Estado do leitor e ponte com o renderizador (pdfrx/PDFium).
@@ -18,6 +18,8 @@ class PdfEngine with ChangeNotifier {
   String? _pdfUrl;
   File? _pdfFile;
   String? _archiveName;
+  String? _loadError;
+  int _initialPage = 1;
   bool _isLoading = false;
   final PdfViewerController _pdfViewerController = PdfViewerController();
 
@@ -48,9 +50,18 @@ class PdfEngine with ChangeNotifier {
   File? get pdfFile => _pdfFile;
   String? get archiveName => _archiveName;
   bool get isLoading => _isLoading;
-  bool get hasDocument =>
-      _pdfBytes != null || _pdfUrl != null || _pdfFile != null;
+  bool get hasDocument => _pdfBytes != null || _pdfUrl != null || _pdfFile != null;
   PdfViewerController get pdfViewerController => _pdfViewerController;
+
+  /// Página inicial do documento atual (usada ao retomar pelo histórico).
+  int get initialPage => _initialPage;
+
+  /// Mensagem da última falha ao abrir um arquivo, quando houver.
+  String? get loadError => _loadError;
+
+  /// True quando o documento já foi carregado pelo renderizador.
+  bool get isDocumentReady =>
+      hasDocument && _pageCount > 0 && _loadedRevision == _documentRevision;
 
   /// Incrementa sempre que o documento aberto muda (abrir/fechar).
   /// Usado pelos widgets para saber se precisam reconstruir o viewer.
@@ -63,8 +74,7 @@ class PdfEngine with ChangeNotifier {
   int get pageCount => _pageCount;
   double get zoomLevel => _zoomLevel;
 
-  String get pageLabel =>
-      _pageCount == 0 ? '– / –' : '$_pageNumber / $_pageCount';
+  String get pageLabel => _pageCount == 0 ? '– / –' : '$_pageNumber / $_pageCount';
   String get zoomLabel => '${(_zoomLevel * 100).round()}%';
 
   bool get canGoPreviousPage => hasDocument && _pageNumber > 1;
@@ -72,27 +82,27 @@ class PdfEngine with ChangeNotifier {
   bool get canZoomIn => hasDocument && _zoomLevel < maxZoom;
   bool get canZoomOut => hasDocument && _zoomLevel > minZoom;
 
-  Future<void> selectAndLoad() async {
+  /// Carrega um PDF já selecionado e validado (caminho local ou bytes da web).
+  ///
+  /// A validação de extensão/conteúdo acontece antes, no seletor
+  /// (`validatePdfPath`/`validatePdfBytes`); aqui só conferimos se o arquivo
+  /// ainda pode ser aberto antes de trocar o documento atual.
+  Future<bool> loadSelection(
+    PdfSelectionSuccess selection, {
+    int initialPage = 1,
+  }) async {
+    _isLoading = true;
+    _loadError = null;
+    _notify();
     try {
-      //Get file PDF with FilePicker
-      final result = await FilePicker.pickFiles(
-        type: FileType.custom,
-        allowedExtensions: ['pdf'],
-        withData: kIsWeb,
-      );
-
-      if (result == null) return;
-
-      _isLoading = true;
-      _notify();
-      final pickedFile = result.files.single;
-
-      _releaseDocument();
-
-      // Plataform Verification for web
-      if (kIsWeb) {
-        final bytes = pickedFile.bytes;
-        if (bytes == null) return;
+      final bytes = selection.bytes;
+      final path = selection.path;
+      if (bytes != null) {
+        if (bytes.isEmpty) {
+          _loadError = 'Não foi possível ler o arquivo selecionado.';
+          return false;
+        }
+        _releaseDocument();
         final url = createPdfBlobUrl(bytes);
         if (url != null) {
           // O navegador fica com o arquivo; não guardamos outra cópia em Dart.
@@ -100,21 +110,47 @@ class PdfEngine with ChangeNotifier {
         } else {
           _pdfBytes = bytes;
         }
+      } else if (path != null) {
+        final file = File(path);
+        if (!await file.exists()) {
+          _loadError = 'Arquivo não encontrado: $path';
+          return false;
+        }
+        _releaseDocument();
+        _pdfFile = file;
       } else {
-        final path = pickedFile.path;
-        if (path == null) return;
-        _pdfFile = File(path);
+        _loadError = 'Não foi possível abrir o PDF.';
+        return false;
       }
 
-      _archiveName = pickedFile.name;
+      _archiveName = selection.name;
+      _initialPage = initialPage < 1 ? 1 : initialPage;
       _documentRevision++;
       _resetViewState();
+      return true;
     } catch (e) {
       debugPrint("Erro ao abrir o pdf: $e");
+      _loadError = 'Não foi possível abrir o PDF.';
+      return false;
     } finally {
       _isLoading = false;
       _notify();
     }
+  }
+
+  /// Abre um PDF já conhecido pelo caminho (ex.: item do histórico).
+  ///
+  /// Retorna `false` quando o arquivo não existe ou não pôde ser aberto.
+  Future<bool> loadFilePath(
+    String path, {
+    String? name,
+    int initialPage = 1,
+  }) {
+    final fileName = name ?? path.split(Platform.pathSeparator).last;
+    return loadSelection(
+      PdfSelectionSuccess(name: fileName, path: path),
+      initialPage: initialPage,
+    );
   }
 
   void setTool(PdfTool tool) {
@@ -201,7 +237,7 @@ class PdfEngine with ChangeNotifier {
       return;
     }
     _loadedRevision = _documentRevision;
-    _pageNumber = 1;
+    _pageNumber = pageCount < 1 ? 1 : _initialPage.clamp(1, pageCount);
     _captureBaseZoom();
     _notifyLater();
   }
@@ -258,6 +294,8 @@ class PdfEngine with ChangeNotifier {
     _pdfUrl = null;
     _pdfFile = null;
     _archiveName = null;
+    _initialPage = 1;
+    _loadError = null;
   }
 
   void _resetViewState() {

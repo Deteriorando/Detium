@@ -1,7 +1,9 @@
+import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:pdfrx/pdfrx.dart';
 
 import '../domain/pdf_engine.dart';
+import 'keyboard_zoom.dart';
 
 /// Renderiza o documento aberto na [PdfEngine] usando pdfrx/PDFium.
 ///
@@ -10,8 +12,13 @@ import '../domain/pdf_engine.dart';
 /// recriam o [PdfViewer].
 class PdfRenderView extends StatefulWidget {
   final PdfEngine engine;
+  final VoidCallback onSelectPdf;
 
-  const PdfRenderView({super.key, required this.engine});
+  const PdfRenderView({
+    super.key,
+    required this.engine,
+    required this.onSelectPdf,
+  });
 
   @override
   State<PdfRenderView> createState() => _PdfRenderViewState();
@@ -64,14 +71,23 @@ class _PdfRenderViewState extends State<PdfRenderView> {
     setState(() {});
   }
 
+  bool? _handleKey(
+    PdfViewerKeyHandlerParams params,
+    LogicalKeyboardKey key,
+    bool isRealKeyPress,
+  ) {
+    return handleZoomShortcut(_engine, key) ? true : null;
+  }
+
   /// Parâmetros comuns: orçamento de cache de páginas, seleção de texto e
   /// callbacks de ciclo de vida do documento.
   PdfViewerParams _params() {
     return PdfViewerParams(
       maxImageBytesCachedOnMemory: PdfEngine.imageCacheBudgetBytes,
       textSelectionParams: PdfTextSelectionParams(enabled: _engine.isSelection),
-      onViewerReady: (document, _) =>
-          _engine.onDocumentLoaded(document.pages.length),
+      keyHandlerParams: const PdfViewerKeyHandlerParams(autofocus: true),
+      onKey: _handleKey,
+      onViewerReady: (document, _) => _engine.onDocumentLoaded(document.pages.length),
       onPageChanged: _engine.onPageChanged,
     );
   }
@@ -83,9 +99,31 @@ class _PdfRenderViewState extends State<PdfRenderView> {
     }
 
     if (!_engine.hasDocument) {
+      final error = _engine.loadError;
+      if (error != null) {
+        return Center(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              const Icon(Icons.error_outline, size: 48),
+              const SizedBox(height: 12),
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 24),
+                child: Text(error, textAlign: TextAlign.center),
+              ),
+              const SizedBox(height: 16),
+              ElevatedButton.icon(
+                onPressed: widget.onSelectPdf,
+                icon: const Icon(Icons.folder_open),
+                label: const Text("Abrir outro PDF"),
+              ),
+            ],
+          ),
+        );
+      }
       return Center(
         child: ElevatedButton.icon(
-          onPressed: _engine.selectAndLoad,
+          onPressed: widget.onSelectPdf,
           icon: const Icon(Icons.picture_as_pdf),
           label: const Text("Selecionar arquivo PDF"),
         ),
@@ -103,6 +141,7 @@ class _PdfRenderViewState extends State<PdfRenderView> {
         key: ValueKey('url-$revision-$url'),
         controller: _engine.pdfViewerController,
         params: _params(),
+        initialPageNumber: _engine.initialPage,
       );
     }
 
@@ -113,6 +152,7 @@ class _PdfRenderViewState extends State<PdfRenderView> {
         key: ValueKey('mem-$revision-${bytes.lengthInBytes}'),
         controller: _engine.pdfViewerController,
         params: _params(),
+        initialPageNumber: _engine.initialPage,
       );
     }
 
@@ -122,6 +162,7 @@ class _PdfRenderViewState extends State<PdfRenderView> {
         key: ValueKey('file-$revision-${file.path}'),
         controller: _engine.pdfViewerController,
         params: _params(),
+        initialPageNumber: _engine.initialPage,
       );
     }
 

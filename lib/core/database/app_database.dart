@@ -1,0 +1,38 @@
+import 'dart:async';
+import 'dart:io';
+
+import 'package:path/path.dart' as p;
+import 'package:path_provider/path_provider.dart';
+import 'package:sqflite_common_ffi/sqflite_ffi.dart';
+
+/// Nome da pasta (dentro do diretório de suporte do app) que guarda o banco.
+const String appDatabaseFolder = 'database';
+
+/// Nome do arquivo SQLite principal do aplicativo.
+const String appDatabaseFileName = 'detium.db';
+
+/// Abre (criando se necessário) o banco SQLite do app.
+///
+/// O arquivo fica em uma pasta própria: `<suporte do app>/database/detium.db`.
+/// Por padrão a fábrica FFI executa as consultas em um isolate separado, para
+/// não bloquear a thread de UI. [baseDirectory] e [databaseFactory] existem
+/// para testes.
+Future<Database> openAppDatabase({
+  required int version,
+  required FutureOr<void> Function(Database db, int version) onCreate,
+  String? baseDirectory,
+  DatabaseFactory? databaseFactory,
+}) async {
+  final factory = databaseFactory ?? databaseFactoryFfi;
+  if (databaseFactory == null) sqfliteFfiInit();
+
+  final root = baseDirectory ?? (await getApplicationSupportDirectory()).path;
+  final folder = Directory(p.join(root, appDatabaseFolder));
+  await folder.create(recursive: true);
+
+  final databasePath = p.join(folder.path, appDatabaseFileName);
+  return factory.openDatabase(
+    databasePath,
+    options: OpenDatabaseOptions(version: version, onCreate: onCreate),
+  );
+}
