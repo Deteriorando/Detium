@@ -88,8 +88,9 @@ cache do viewer.
 - Na web o PDF vira um **Blob URL** (`data/pdf_blob_web.dart`) e é exibido com
   `PdfViewer.uri`; a engine não mantém mais uma cópia em bytes.
 - A URL é revogada (`URL.revokeObjectURL`) ao fechar o documento e no `dispose`.
-- A AppBar ganhou a ação **Fechar PDF** (`PdfEngine.clear()`), liberando documento,
-  URL e cache do viewer sem precisar sair do app.
+- A AppBar chegou a ganhar uma ação **Fechar PDF** (`PdfEngine.clear()`); os botões de
+  abrir/fechar da AppBar do leitor foram removidos, e a liberação de documento, URL e
+  cache ocorre ao voltar para a Home (via `dispose`).
 
 **Restante:** limite de cache de páginas e medições de pico de memória com arquivos
 grandes (ver [Tratamento de Memória](doc_render/memory_manager.md)).
@@ -178,6 +179,19 @@ parava antes, na validação de versão do Gradle.
 **Próximo passo:** subir o `file_picker` para a série **13.x** (estrutura federada com
 `android_file_picker`, compatível com Built-in Kotlin) e revalidar desktop/web, já que
 a troca muda os pacotes de plataforma.
+
+## 9. Zoom pelo teclado fora dos limites/atalhos da engine — ✅ resolvido
+
+**Sintoma:** o zoom pelo teclado dependia dos atalhos internos do `pdfrx`: só
+funcionava com o foco no visualizador, não tinha `Ctrl/Cmd + 0`, e os passos/limites
+não eram os mesmos da barra flutuante.
+
+**Solução:** `handleZoomShortcut` (`presentation/keyboard_zoom.dart`) encaminha
+`Ctrl/Cmd` + `+`/`=`/`-`/`0` para `PdfEngine.zoomIn/zoomOut/resetZoom`, com os mesmos
+passos de 25% e faixa de 100%–300%. O `PdfViewer` recebe `onKey` (interceptando antes
+dos atalhos internos) com `autofocus`, e um `Focus` na `PdfViewerPage` mantém os
+atalhos ativos quando o foco está nos botões da barra/AppBar. Coberto por
+`test/keyboard_zoom_test.dart`.
 
 ## Template para novos registros
 

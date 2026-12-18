@@ -2,49 +2,77 @@
 
 # Módulo de Visualização do PDF e Ferramentas (Viewer Feature)
 
-> **Status:** ✅ funcional (MVP). Abre PDFs, navega páginas, aplica zoom e alterna entre mover e selecionar texto.
+> **Status:** ✅ funcional (MVP). A Home lista os livros recentes; o visualizador abre PDFs, retoma a última página pelo histórico, navega páginas, aplica zoom e alterna entre mover e selecionar texto.
 > O restante desta página separa o que **já existe** do que é **visão de produto**.
 
 ## ✅ Estado atual (implementado)
 
 | Recurso | Comportamento |
 |---|---|
-| Abrir PDF | Botão de pasta na AppBar ou botão central quando não há documento |
-| Fechar PDF | Botão ✕ na AppBar chama `PdfEngine.clear()` e libera o documento/URL |
+| Abertura | Botão "Abrir PDF" na [Home](ux_home.md) valida o arquivo antes de empurrar o viewer |
+| Abrir outro PDF | Apenas nos estados vazio/erro do `PdfRenderView`; bloqueia o app durante a seleção e só troca o documento após validar. A AppBar do leitor não tem ações |
+| Retomar leitura | Item do histórico é validado na Home e abre o arquivo direto na última página lida |
+| Fechar PDF | Sair do leitor pela seta de voltar do `Scaffold`; o `dispose` descarrega o progresso e libera documento/URL |
 | Renderização | `PdfViewer` do pdfrx (arquivo local no desktop; Blob URL na web) |
 | Barra flutuante | Pílula com blur (`BackdropFilter`), aparece somente com documento aberto |
 | Ferramenta mover (pan) | Desativa a seleção de texto; a navegação usa scroll/arrasto do viewer |
 | Ferramenta seleção | `textSelectionParams.enabled: true`; permite selecionar e copiar texto |
 | Zoom | Botões −/+ em passos de 25%, faixa de 100% a 300%; clicar no percentual volta a 100% |
+| Zoom pelo teclado | `Ctrl/Cmd +` (`=` ou `+` do teclado numérico) aumenta, `Ctrl/Cmd -` diminui e `Ctrl/Cmd 0` volta a 100%, usando os mesmos passos e limites da barra, com o viewer ou os botões focados |
 | Páginas | Botões ◀/▶ e indicador `atual / total`, sincronizados com o scroll |
 | Layout | Barra se adapta à largura (scroll horizontal em telas estreitas) |
-| Feedback | Indicador de carregamento ao abrir o arquivo |
+| Feedback | Indicador de carregamento ao abrir o arquivo e overlay bloqueante (`BlockingWaitOverlay`) ao trocar de PDF |
 
 ### Componentes e arquivos
 
 | Componente | Arquivo | Responsabilidade |
 |---|---|---|
-| Página | [`lib/features/viewer/presentation/viewer_page.dart`](../../lib/features/viewer/presentation/viewer_page.dart) | Scaffold, AppBar, composição do viewer + barra |
-| Estado | [`lib/features/viewer/domain/pdf_engine.dart`](../../lib/features/viewer/domain/pdf_engine.dart) | `PdfEngine` (`ChangeNotifier`): documento, ferramenta, zoom, página |
+| Página | [`lib/features/viewer/presentation/viewer_page.dart`](../../lib/features/viewer/presentation/viewer_page.dart) | Scaffold, AppBar, composição do viewer + barra, bloqueio na troca de PDF, callbacks e debounce da página |
+| Estado | [`lib/features/viewer/domain/pdf_engine.dart`](../../lib/features/viewer/domain/pdf_engine.dart) | `PdfEngine` (`ChangeNotifier`): documento, `loadSelection`, página inicial, erro de abertura, ferramenta, zoom, página |
+| Resultado da seleção | [`lib/features/viewer/domain/pdf_selection.dart`](../../lib/features/viewer/domain/pdf_selection.dart) | `PdfSelectionResult` (cancelado/falha/sucesso) e `PdfPicker` |
+| Seletor + validação | [`lib/features/viewer/data/pdf_file_picker.dart`](../../lib/features/viewer/data/pdf_file_picker.dart) | `pickValidatedPdf`, `validatePdfPath` (extensão, existência, não vazio) e `validatePdfBytes` |
+| Overlay de bloqueio | [`lib/core/widgets/blocking_wait_overlay.dart`](../../lib/core/widgets/blocking_wait_overlay.dart) | `ModalBarrier` + progresso + mensagem |
 | Ferramentas | [`lib/features/viewer/domain/pdf_tool.dart`](../../lib/features/viewer/domain/pdf_tool.dart) | Enum `PdfTool` |
 | Blob web | [`lib/features/viewer/data/pdf_blob.dart`](../../lib/features/viewer/data/pdf_blob.dart) | Import condicional para criar/revogar Blob URL |
 | Injeção | [`lib/features/viewer/presentation/pdf_engine_provider.dart`](../../lib/features/viewer/presentation/pdf_engine_provider.dart) | `InheritedNotifier` que expõe a engine aos widgets |
-| Renderização | [`lib/features/viewer/presentation/pdf_render_view.dart`](../../lib/features/viewer/presentation/pdf_render_view.dart) | `PdfViewer.uri` / `.file` / `.data` + callbacks |
+| Renderização | [`lib/features/viewer/presentation/pdf_render_view.dart`](../../lib/features/viewer/presentation/pdf_render_view.dart) | `PdfViewer.uri` / `.file` / `.data`, `initialPageNumber`, erro de abertura e callbacks |
+| Home | [`lib/features/home/presentation/home_page.dart`](../../lib/features/home/presentation/home_page.dart) | Tela inicial, "Abrir PDF" e lista de recentes |
+| Histórico | [`lib/features/history/domain/reading_history.dart`](../../lib/features/history/domain/reading_history.dart) | Estado/persistência do histórico (SQLite no desktop) |
 | Barra | [`lib/features/viewer/presentation/widgets/floating_toolbar.dart`](../../lib/features/viewer/presentation/widgets/floating_toolbar.dart) | Barra flutuante e grupos de botões |
 | Botões | [`lib/features/viewer/presentation/widgets/toolbar_button.dart`](../../lib/features/viewer/presentation/widgets/toolbar_button.dart) | `ToolbarButton`, `ToolbarLabel`, `ToolbarDivider` |
+| Atalhos de zoom | [`lib/features/viewer/presentation/keyboard_zoom.dart`](../../lib/features/viewer/presentation/keyboard_zoom.dart) | `handleZoomShortcut`: `Ctrl/Cmd` + `+`/`-`/`0` chamam `zoomIn`/`zoomOut`/`resetZoom` |
 
 ### Fluxo de abertura
 
-1. `PdfEngine.selectAndLoad()` chama o `file_picker` (somente `.pdf`).
-2. No desktop, guarda o `File`; na web (`kIsWeb`), cria um Blob URL a partir dos bytes (fallback: guarda os bytes em `Uint8List`).
-3. `PdfRenderView` escolhe `PdfViewer.file`, `PdfViewer.uri` ou `PdfViewer.data`.
-4. O viewer devolve `onViewerReady` e `onPageChanged`, e o listener do controller
+1. Na Home, "Abrir PDF" bloqueia a interface com `BlockingWaitOverlay` e chama
+   `pickValidatedPdf()` (`file_picker` somente `.pdf`). Só com `PdfSelectionSuccess`
+   o app empurra `PdfViewerPage(initialSelection)`; cancelar ou falhar fica na Home
+   (erro em `SnackBar`). Um item recente passa por `validatePdfPath` antes de abrir.
+2. O `PdfViewerPage` recebe a seleção já validada, chama `PdfEngine.loadSelection()`
+   e, no desktop, guarda o `File`; na web (`kIsWeb`), cria um Blob URL a partir dos
+   bytes (fallback: guarda os bytes em `Uint8List`).
+3. Dentro do viewer, os botões dos estados vazio/erro ("Selecionar arquivo PDF" /
+   "Abrir outro PDF") também bloqueiam o app durante a seleção/validação e só
+   substituem o documento atual depois de um `PdfSelectionSuccess`; cancelar/falhar
+   mantém o documento/estado anterior e mostra o erro em `SnackBar`. A AppBar do
+   leitor tem somente o título (com a seta de voltar), sem botões de abrir/fechar.
+4. `PdfRenderView` escolhe `PdfViewer.file`, `PdfViewer.uri` ou `PdfViewer.data` e passa `initialPageNumber` para retomar a página.
+5. O viewer devolve `onViewerReady` e `onPageChanged`, e o listener do controller
    informa o zoom; tudo sincroniza a engine (contagem de páginas, página atual, zoom).
-5. A barra flutuante reage ao estado da engine.
+6. A `PdfViewerPage` avisa o app quando o documento local fica pronto
+   (`onDocumentOpened`) e quando a página muda (`onProgressChanged`, com debounce de
+   400 ms e flush ao fechar/sair); o app grava no `ReadingHistory`.
+7. Se o arquivo sumir entre a validação e o carregamento, a engine expõe `loadError`
+   e o viewer mostra "Arquivo não encontrado" com botão para abrir outro PDF.
+8. A barra flutuante reage ao estado da engine.
 
 ### Limitações conhecidas
 
 - **Sem abas**: apenas um documento por vez.
+- **Histórico só no desktop**: na web o histórico não é gravado (sem caminho local
+  estável; o repositório em memória é apenas fallback) e Android/iOS aguardam
+  definição de acesso estável ao arquivo.
+- **Zoom não é restaurado** ao retomar pelo histórico (apenas a página).
 - **Pan é passivo**: a ferramenta "mover" só desativa a seleção; não há arrasto livre
   da página com o mouse (a rolagem é a do viewer).
 - **Sem anotações**: marca-texto, borracha e desenho ainda não existem.
@@ -79,6 +107,9 @@ No ambiente mobile, a ergonomia do toque e a memória muscular guiaram a criaç�
 - Botão desabilitado (opacidade reduzida) quando a ação não é possível
   (zoom no limite, primeira/última página).
 - Clique no percentual restaura o zoom para 100%.
+- Atalhos `Ctrl/Cmd +`/`-`/`0` também alteram o zoom (mesmos passos e limites),
+  recebidos pelo `PdfViewer` (`onKey`) e por um `Focus` que envolve a página para
+  continuar funcionando quando o foco está nos botões.
 - Scroll horizontal automático quando a tela é estreita.
 
 **Planejado:** marca-texto colorido, borracha e canvas de desenho livre; posição

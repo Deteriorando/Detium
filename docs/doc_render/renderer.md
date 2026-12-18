@@ -26,7 +26,11 @@ O widget é montado em `lib/features/viewer/presentation/pdf_render_view.dart` c
   (`PdfEngine.imageCacheBudgetBytes`);
 - `textSelectionParams.enabled`: derivado de `PdfEngine.isSelection`;
 - `onViewerReady`: informa a contagem de páginas;
-- `onPageChanged`: sincroniza a página atual.
+- `onPageChanged`: sincroniza a página atual;
+- `onKey` + `keyHandlerParams.autofocus`: os atalhos de zoom (`keyboard_zoom.dart`) são
+  interceptados antes dos atalhos internos do pdfrx e chamam a `PdfEngine`, para
+  respeitar passos/limites e manter o rótulo sincronizado. Um `Focus` na
+  `PdfViewerPage` repete o tratamento para quando o foco está nos botões.
 
 O zoom é sincronizado pelo listener do próprio controller (é um
 `ValueListenable<Matrix4>`): a `PdfEngine` converte a escala absoluta do PDFium

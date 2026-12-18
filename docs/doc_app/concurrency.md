@@ -6,9 +6,16 @@
 
 ## Estado atual
 
-- **Tudo roda na UI thread.** Abrir o arquivo (`file_picker`), criar o Blob URL
-  (na web) e repassar ao `PdfViewer` acontecem no mesmo isolate que desenha a
-  interface.
+- **Abertura e renderização:** o seletor/validação (`file_picker` + checagens de
+  caminho/bytes) e o carregamento no `PdfEngine` acontecem antes de entrar no leitor
+  (ou na troca de documento), com a interface bloqueada por `BlockingWaitOverlay`
+  enquanto a operação está pendente. Na web, o Blob URL é criado no carregamento; o
+  trabalho pesado de rasterização fica com o PDFium/pdfrx.
+- **Histórico:** o `ReadingHistory` atualiza a lista em memória na hora e encadeia as
+  gravações no repositório. No desktop, o `sqflite_common_ffi` executa as consultas
+  SQLite em um **isolate separado** por padrão; a página é gravada com debounce de
+  400 ms (e ao fechar/sair do visualizador). Na web, o repositório em memória não
+  toca no disco.
 - A `PdfEngine` é um `ChangeNotifier` síncrono: qualquer método (`setTool`,
   `zoomIn`, `onPageChanged`...) altera o estado e chama `notifyListeners()`.
 - Os callbacks do viewer (`onViewerReady`, `onPageChanged`) e o listener do

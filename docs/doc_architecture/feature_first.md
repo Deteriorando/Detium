@@ -2,7 +2,7 @@
 
 # Arquitetura Feature-first
 
-> **Status:** ✅ estrutura aplicada — a feature `viewer` já vive em `lib/features/viewer/`.
+> **Status:** ✅ aplicada — features `home`, `history` e `viewer` vivem em `lib/features/`.
 
 ## Por que Feature-first
 
@@ -16,49 +16,99 @@ ou testar uma feature isoladamente.
 ```
 lib/
 ├── main.dart                         # runApp(const DetiumApp())
-├── app/                              # camada de aplicação
-│   └── app.dart                      # MaterialApp (DetiumApp)
+├── app/
+│   └── app.dart                      # DetiumApp: histórico, navegação Home ↔ Viewer
+├── core/
+│   ├── database/
+│   │   └── app_database.dart         # SQLite em <suporte do app>/database/detium.db
+│   └── widgets/
+│       ├── blocking_wait_overlay.dart # bloqueio modal de espera
+│       └── waiting_messages.dart      # mensagens de espera
 └── features/
+    ├── home/
+    │   └── presentation/
+    │       ├── home_page.dart
+    │       └── widgets/
+    │           └── recent_book_tile.dart
+    ├── history/
+    │   ├── data/
+    │   │   ├── history_repository_factory.dart   # import condicional
+    │   │   ├── history_repository_io.dart        # desktop/mobile: SQLite
+    │   │   ├── history_repository_stub.dart      # web: memória
+    │   │   ├── sqlite_history_repository.dart
+    │   │   └── in_memory_history_repository.dart
+    │   └── domain/
+    │       ├── reading_history.dart              # ChangeNotifier
+    │       ├── reading_history_entry.dart
+    │       └── reading_history_repository.dart
     └── viewer/
         ├── data/                     # integração com plataforma
         │   ├── pdf_blob.dart         # export condicional
         │   ├── pdf_blob_stub.dart    # desktop/mobile: sem blob URL
-        │   └── pdf_blob_web.dart     # web: cria/revoga Blob URL
+        │   ├── pdf_blob_web.dart     # web: cria/revoga Blob URL
+        │   └── pdf_file_picker.dart  # seletor + validações do PDF
         ├── domain/                   # regras, sem dependência de widgets
         │   ├── pdf_engine.dart       # PdfEngine (ChangeNotifier)
+        │   ├── pdf_selection.dart    # resultado da seleção validada
         │   └── pdf_tool.dart         # enum PdfTool
         └── presentation/             # UI da feature
             ├── viewer_page.dart
             ├── pdf_render_view.dart
             ├── pdf_engine_provider.dart
+            ├── keyboard_zoom.dart    # atalhos Ctrl/Cmd + / - / 0
             └── widgets/
                 ├── floating_toolbar.dart
                 └── toolbar_button.dart
 ```
 
-O `PdfEngine` não importa widgets: depende apenas de `foundation`, `file_picker`,
-tipos do `pdfrx` e do helper `data/pdf_blob`. A apresentação lê/escuta a engine
+O `PdfEngine` não importa widgets nem o `file_picker`: depende apenas de
+`foundation`, tipos do `pdfrx`, do helper `data/pdf_blob` e dos modelos de
+`domain/pdf_selection`. O seletor/validações ficam em `data/pdf_file_picker.dart` e
+são chamados pela apresentação antes de carregar. A apresentação lê/escuta a engine
 pelo `PdfEngineProvider` (`of` assina; `read` lê sem assinar).
+
+O `ReadingHistory` também não importa widgets: depende de `foundation` e do contrato
+`ReadingHistoryRepository`. A escolha SQLite × memória é feita por import condicional
+(`dart.library.io`), então a web não compila `dart:ffi`/`sqflite_common_ffi`.
+
+### Fluxo entre features
+
+- `app/app.dart` é a camada de composição: cria o `ReadingHistory`, monta a
+  `HomePage` e só abre a `PdfViewerPage` depois que o seletor devolve um
+  `PdfSelectionSuccess` ou que um caminho recente passa em `validatePdfPath`.
+- O `viewer` não conhece o histórico: expõe callbacks (`onDocumentOpened`,
+  `onProgressChanged`) que o `app` conecta ao `ReadingHistory`; por enquanto eles só
+  são disparados para documentos locais (desktop).
+- A `home` conhece o domínio de `history` (`ReadingHistory`/`ReadingHistoryEntry`),
+  mas não abre o `viewer` diretamente: recebe callbacks assíncronos
+  `onOpenPdf`/`onOpenRecent` (`Future<String?>`, erro ou `null`) e mostra a espera
+  bloqueante e o erro em `SnackBar`.
+- O `viewer` também recebe um `PdfPicker` injetável; ao trocar de PDF, usa o mesmo
+  fluxo bloqueante (seletor → validação → `PdfEngine.loadSelection`).
+- `core/database` só cuida de abrir o SQLite; o schema da tabela fica na feature
+  `history`. `core/widgets` guarda widgets genéricos sem conhecer features
+  (`BlockingWaitOverlay`).
 
 ## Regras
 
-- Uma feature só depende de `core/` (quando existir) e do próprio domínio — nunca
-  importa a `presentation` de outra feature.
+- Uma feature não importa a `presentation` de outra; a composição fica em `app/`.
 - `core/` não conhece features.
-- Cada feature expõe um ponto de entrada de UI (ex.: `PdfViewerPage`) e mantém seu
-  estado em um `ChangeNotifier`/provider próprio.
+- Cada feature expõe um ponto de entrada de UI (ex.: `HomePage`, `PdfViewerPage`) e
+  mantém seu estado em um `ChangeNotifier`/provider próprio.
 - Se o renderizador for trocado de novo (ou virar próprio), esconder a biblioteca
   atrás de uma interface (`PdfRenderer`) no domínio para não vazar tipos externos.
+- Todo acesso ao banco deve passar pelo repositório da feature; operações de disco
+  não rodam na thread de UI.
 
 ## Próximas features
 
-Quando Home, Configurações e Anotações forem criadas, devem nascer como:
+Quando Configurações e Anotações forem criadas, devem nascer como:
 
 ```
 features/
+├── home/         # já existe
+├── history/      # já existe
 ├── viewer/       # já existe
-├── home/
-│   └── presentation/
 ├── settings/
 │   ├── domain/
 │   └── presentation/
@@ -69,7 +119,18 @@ features/
 
 ## Testes
 
-- `test/widget_test.dart`: estado inicial do app e barra flutuante reagindo à engine.
+- `test/widget_test.dart`: Home com histórico vazio, bloqueio/seleção que só entra no
+  leitor após sucesso e barra flutuante reagindo à engine.
 - `test/pdf_engine_test.dart`: estado inicial, troca de ferramenta, throttle de zoom,
-  revisão do documento e segurança das ações sem documento.
-- Regras de negócio novas devem entrar como testes unitários da engine, sem UI.
+  revisão do documento, abertura por caminho e segurança das ações sem documento.
+- `test/home_page_test.dart`: lista de recentes, retomada, remoção, formatação de
+  datas, bloqueio de espera na Home e no viewer.
+- `test/pdf_file_picker_test.dart`: validações de caminho/bytes (existente, ausente,
+  vazio, extensão e web).
+- `test/reading_history_test.dart`: regras do histórico (ordem, limite, progresso,
+  remoção e persistência).
+- `test/sqlite_history_repository_test.dart`: pasta `database/`, schema, limite,
+  persistência entre instâncias e uso da fábrica padrão em isolate.
+- `test/keyboard_zoom_test.dart`: atalhos de zoom (`Ctrl/Cmd` + `+`/`-`/`0`),
+  passos, limites, modificador e no-op sem documento.
+- Regras de negócio novas devem entrar como testes unitários de domínio, sem UI.

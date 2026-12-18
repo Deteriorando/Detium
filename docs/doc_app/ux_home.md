@@ -2,56 +2,93 @@
 
 # Módulo Home
 
-> **Status:** 🚧 não implementado — hoje o app abre direto no visualizador.
+> **Status:** ✅ implementado no desktop (Linux/macOS/Windows). Web e mobile ficam para depois.
 
 ## Estado atual
 
-O `MaterialApp` usa `initialRoute: "/"` e a rota `/` monta a `PdfViewerPage`.
-Não existe tela inicial, biblioteca nem histórico: ao abrir o app, o usuário vê o
-estado vazio do visualizador (botão "Selecionar arquivo PDF").
+Ao abrir o app, o usuário vê a **Home** (não mais o visualizador vazio):
 
-## Proposta
+1. **Identidade** — título **Detium** em uma AppBar azul e a frase "Leia melhor. Anote. Volte.".
+2. **Ação principal** — botão **Abrir PDF**, que abre o seletor de arquivos e, só
+   depois que o arquivo é escolhido e passa nas verificações (extensão `.pdf`,
+   existência e arquivo não vazio; bytes válidos na web), entra no visualizador.
+   Cancelar ou falhar mantém o usuário na Home.
+3. **Recentes** — lista dos últimos PDFs abertos (até 20), ordenados pelo último
+   acesso, cada item em um card arredondado com borda sutil e com:
+   - nome do arquivo;
+   - caminho local (quando disponível);
+   - progresso de leitura (`Página X de Y`);
+   - data relativa do último acesso (ex.: "há 2 dias");
+   - botão para remover o item do histórico.
+4. **Estado vazio** — mensagem amigável quando ainda não há livros recentes.
+5. **Espera bloqueante** — enquanto o seletor está aberto (ou o arquivo está sendo
+   validado/aberto), um overlay com `ModalBarrier` e indicador de progresso cobre a
+   tela inteira (inclusive AppBar), com `AbsorbPointer`/`ExcludeFocus` e `PopScope`
+   impedindo cliques, foco, atalhos e voltar. Toques repetidos não abrem outro seletor.
 
-Uma tela inicial leve, com foco em retomar a leitura:
+Ao tocar em um item, o arquivo é validado antes da navegação e o visualizador abre
+direto na **última página lida**. Se o arquivo não existir mais no caminho salvo, a
+Home permanece aberta e mostra o aviso em uma `SnackBar`. Falhas de seleção/validação
+também aparecem em `SnackBar` na Home.
 
-1. **Identidade** — nome **Detium**, ícone e uma frase curta de propósito.
-2. **Ação principal** — botão "Abrir PDF" (mesmo `selectAndLoad` da engine).
-3. **Arrastar e soltar** — soltar um `.pdf` em qualquer ponto da janela abre o arquivo.
-4. **Recentes** — lista dos últimos documentos (nome, caminho, data, miniatura da
-   primeira página), com opção de remover da lista.
-5. **Acesso às configurações.**
+## Histórico de leitura
 
-### Esboço de layout
+- **Banco:** SQLite via `sqflite_common_ffi`/`sqlite3`, aberto em
+  `lib/core/database/app_database.dart`.
+- **Local do arquivo:** pasta própria `database/` dentro do diretório de suporte do
+  app (`<suporte do app>/database/detium.db`). No Linux, o diretório fica em
+  `~/.local/share/<app>/database/`.
+- **Tabela:** `reading_history`
+  - `path` (chave primária), `name`, `page_count`, `last_page`, `last_opened_at`.
+- **Limite:** no máximo 20 registros; os mais antigos são removidos ao inserir novos.
+- **Gravação:** a atualização da página acontece com debounce de 400 ms e é
+  descarregada ao fechar o PDF ou sair do visualizador. As listas em memória são
+  atualizadas na hora e as gravações no SQLite são encadeadas em segundo plano; por
+  padrão o `sqflite_common_ffi` executa as consultas em um isolate separado.
+- **Plataformas:** no desktop o caminho local é estável e o histórico persiste entre
+  execuções. Na web a fábrica condicional usa um repositório em memória e o viewer
+  não registra entradas (não há caminho local estável); o histórico persistente é,
+  por enquanto, recurso do desktop.
+- **Injeção:** `DetiumApp(history: ..., pickPdf: ...)` permite injetar um
+  `ReadingHistory` e/ou um seletor alternativos em testes.
 
-```
-┌───────────────────────────────────────────┐
-│  Detium                        ⚙️         │
-│                                           │
-│            [ ícone grande ]               │
-│      Leia melhor. Anote. Volte.           │
-│                                           │
-│           ( Abrir PDF )                   │
-│        ou arraste um arquivo aqui         │
-│                                           │
-│  Recentes                                 │
-│  ┌─────────────────────────────────────┐  │
-│  │ 📄 livro.pdf            há 2 dias   │  │
-│  │ 📄 artigo.pdf           há 1 semana │  │
-│  └─────────────────────────────────────┘  │
-└───────────────────────────────────────────┘
-```
+### Componentes e arquivos
 
-## Requisitos
+| Componente | Arquivo | Responsabilidade |
+|---|---|---|
+| Tela Home | [`lib/features/home/presentation/home_page.dart`](../../lib/features/home/presentation/home_page.dart) | Layout, lista de recentes, estado vazio/loading e espera bloqueante com SnackBar de erro |
+| Item recente | [`lib/features/home/presentation/widgets/recent_book_tile.dart`](../../lib/features/home/presentation/widgets/recent_book_tile.dart) | Card arredondado com nome, caminho, progresso, data relativa e remover |
+| Seletor + validação | [`lib/features/viewer/data/pdf_file_picker.dart`](../../lib/features/viewer/data/pdf_file_picker.dart) | `pickValidatedPdf`, `validatePdfPath` e `validatePdfBytes` |
+| Resultado da seleção | [`lib/features/viewer/domain/pdf_selection.dart`](../../lib/features/viewer/domain/pdf_selection.dart) | `PdfSelectionResult`: cancelado, falha ou sucesso validado (caminho/bytes) |
+| Overlay de bloqueio | [`lib/core/widgets/blocking_wait_overlay.dart`](../../lib/core/widgets/blocking_wait_overlay.dart) | `ModalBarrier` + progresso + mensagem sobre o app inteiro |
+| Estado do histórico | [`lib/features/history/domain/reading_history.dart`](../../lib/features/history/domain/reading_history.dart) | `ChangeNotifier`: carrega, registra abertura/progresso, remove e serializa gravações |
+| Modelo | [`lib/features/history/domain/reading_history_entry.dart`](../../lib/features/history/domain/reading_history_entry.dart) | `ReadingHistoryEntry` e `resumePage` |
+| Contrato | [`lib/features/history/domain/reading_history_repository.dart`](../../lib/features/history/domain/reading_history_repository.dart) | Interface de persistência |
+| SQLite | [`lib/features/history/data/sqlite_history_repository.dart`](../../lib/features/history/data/sqlite_history_repository.dart) | Cria/migra a tabela e executa CRUD/limite |
+| Memória (web/testes) | [`lib/features/history/data/in_memory_history_repository.dart`](../../lib/features/history/data/in_memory_history_repository.dart) | Mesma semântica sem disco |
+| Abertura do banco | [`lib/core/database/app_database.dart`](../../lib/core/database/app_database.dart) | Abre `<suporte>/database/detium.db` e cria a pasta |
+| Fábrica por plataforma | [`lib/features/history/data/history_repository_factory.dart`](../../lib/features/history/data/history_repository_factory.dart) | Import condicional IO (SQLite) × web (memória) |
+| Ligação com o app | [`lib/app/app.dart`](../../lib/app/app.dart) | Cria o histórico, valida seleção/recentes antes de navegar e registra abertura/progresso |
 
-- Lista de recentes persistida localmente (máx. ~20 itens, sem copiar o arquivo).
-- Miniaturas geradas sob demanda e em cache (nunca bloquear a UI).
-- Funcionar em desktop, mobile e web (na web, "recente" guarda o último arquivo
-  aberto na sessão; sem acesso ao caminho do disco).
-- Estado vazio amigável quando não há recentes.
+## Ainda planejado
+
+- Arrastar e soltar um `.pdf` em qualquer ponto da janela.
+- Miniaturas da primeira página em cache (geradas sob demanda).
+- Acesso às configurações.
+- Histórico persistente na web e no Android/iOS (caminho instável ou ausente).
+- Restaurar zoom junto com a página (hoje só a página é retomada).
 
 ## Critérios de aceite
 
-- [ ] Abrir o app sem documento mostra a Home, não o visualizador vazio.
-- [ ] "Abrir PDF" e arrastar-e-soltar levam ao visualizador com o documento carregado.
-- [ ] Recentes aparecem após abrir um arquivo e sobrevivem ao reinício do app.
-- [ ] Nenhuma operação de disco roda na thread de UI.
+- [x] Abrir o app sem documento mostra a Home, não o visualizador vazio.
+- [x] "Abrir PDF" bloqueia o app durante a seleção/validação e só entra no visualizador
+  com um PDF validado.
+- [x] Cancelar a seleção ou falhar na validação permanece na Home com aviso exibido.
+- [x] Recentes aparecem após abrir um arquivo e sobrevivem ao reinício do app
+  (desktop, SQLite).
+- [x] Abrir pelo histórico valida o arquivo e retoma na última página lida.
+- [x] Remover item do histórico atualiza a lista e o banco.
+- [x] Nenhuma operação de banco roda na thread de UI (isolate do `sqflite_common_ffi`).
+- [ ] Arrastar e soltar arquivos.
+- [ ] Miniaturas e configurações.
+- [ ] Persistência na web e no mobile.

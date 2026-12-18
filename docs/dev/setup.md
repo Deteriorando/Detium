@@ -39,23 +39,39 @@ flutter build web --release
 lib/
 ├── main.dart                         # runApp(const DetiumApp())
 ├── app/
-│   └── app.dart                      # MaterialApp (DetiumApp)
+│   └── app.dart                      # DetiumApp: histórico e navegação Home ↔ Viewer
+├── core/
+│   ├── database/app_database.dart    # SQLite em <suporte>/database/detium.db
+│   └── widgets/                      # BlockingWaitOverlay e mensagens de espera
 └── features/
+    ├── home/
+    │   └── presentation/
+    │       ├── home_page.dart
+    │       └── widgets/recent_book_tile.dart
+    ├── history/
+    │   ├── data/                     # SQLite (IO) / memória (web), fábrica condicional
+    │   └── domain/                   # ReadingHistory, entry e contrato do repositório
     └── viewer/
-        ├── data/pdf_blob*.dart       # blob URL na web (stub nas demais)
+        ├── data/                     # pdf_blob*.dart e pdf_file_picker.dart
         ├── domain/
         │   ├── pdf_engine.dart       # PdfEngine (ChangeNotifier)
+        │   ├── pdf_selection.dart    # resultado do seletor/validação
         │   └── pdf_tool.dart         # enum PdfTool
         └── presentation/
             ├── viewer_page.dart
             ├── pdf_render_view.dart
             ├── pdf_engine_provider.dart
+            ├── keyboard_zoom.dart    # atalhos Ctrl/Cmd + / - / 0
             └── widgets/
                 ├── floating_toolbar.dart
                 └── toolbar_button.dart
 docs/                                 # esta documentação
-test/                                 # testes de widget e da engine
+test/                                 # testes de widget, domínio, engine e SQLite
 ```
+
+Dependências novas para o histórico: `sqflite_common_ffi` + `sqlite3` (banco),
+`path_provider` (diretório de suporte) e `path` (junção de caminhos). O build Linux
+empacota `libsqlite3.so` junto do bundle; a web não importa o ramo FFI.
 
 Arquitetura feature-first: [Feature-first](../doc_architecture/feature_first.md).
 

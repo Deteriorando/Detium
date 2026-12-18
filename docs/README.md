@@ -12,7 +12,7 @@ Muitas pessoas vão falar que já existem ferramentas parecidas ou iguais a um l
 ## 📚 Índice
 
 ### 📱 Interface do Flutter
-- [Módulo Home](doc_app/ux_home.md) — 🚧 planejado
+- [Módulo Home](doc_app/ux_home.md) — ✅ desktop (web/mobile pendentes)
 - [Visualizador PDF & Ferramentas](doc_app/ux_viewer.md) — ✅ MVP implementado
 - [Configurações & Sobre](doc_app/ux_settings.md) — 🚧 planejado
 - [Concorrência e Isolates](doc_app/concurrency.md)
