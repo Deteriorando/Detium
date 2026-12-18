@@ -16,7 +16,10 @@
 | Renderização | `PdfViewer` do pdfrx (arquivo local no desktop; Blob URL na web) |
 | Barra flutuante | Pílula com blur (`BackdropFilter`), aparece somente com documento aberto |
 | Ferramenta mover (pan) | Desativa a seleção de texto; a navegação usa scroll/arrasto do viewer |
-| Ferramenta seleção | `textSelectionParams.enabled: true`; permite selecionar e copiar texto |
+| Ferramenta seleção | `textSelectionParams.enabled: true`; arrastar seleciona texto (inclusive entre páginas), duplo clique seleciona a palavra, triplo clique seleciona a linha, quatro cliques selecionam o parágrafo e o clique simples limpa a seleção |
+| Seleção por linha/parágrafo | Triplo/quádruplo clique convertem o ponto clicado para coordenadas da página, carregam o texto estruturado do `pdfrx` (`PdfPageTextCache`) e aplicam `setTextSelectionPointRange`; a linha visual vai até a quebra `\n` e o parágrafo é delimitado por linha vazia, espaçamento vertical maior, mudança de alinhamento/indentação ou linha anterior curta |
+| Copiar texto | Menu de contexto (botão direito) e `Ctrl/Cmd+C` copiam a seleção mantendo-a ativa, com aviso "Texto copiado." em `SnackBar`; `Ctrl/Cmd+A` seleciona tudo e `Esc` limpa; PDFs sem permissão de cópia mostram "Este PDF não permite copiar texto." |
+| Menu de contexto | Itens próprios em português ("Copiar" e "Selecionar tudo") via `buildContextMenu` |
 | Zoom | Botões −/+ em passos de 25%, faixa de 100% a 300%; clicar no percentual volta a 100% |
 | Zoom pelo teclado | `Ctrl/Cmd +` (`=` ou `+` do teclado numérico) aumenta, `Ctrl/Cmd -` diminui e `Ctrl/Cmd 0` volta a 100%, usando os mesmos passos e limites da barra, com o viewer ou os botões focados |
 | Páginas | Botões ◀/▶ e indicador `atual / total`, sincronizados com o scroll |
@@ -35,7 +38,13 @@
 | Ferramentas | [`lib/features/viewer/domain/pdf_tool.dart`](../../lib/features/viewer/domain/pdf_tool.dart) | Enum `PdfTool` |
 | Blob web | [`lib/features/viewer/data/pdf_blob.dart`](../../lib/features/viewer/data/pdf_blob.dart) | Import condicional para criar/revogar Blob URL |
 | Injeção | [`lib/features/viewer/presentation/pdf_engine_provider.dart`](../../lib/features/viewer/presentation/pdf_engine_provider.dart) | `InheritedNotifier` que expõe a engine aos widgets |
-| Renderização | [`lib/features/viewer/presentation/pdf_render_view.dart`](../../lib/features/viewer/presentation/pdf_render_view.dart) | `PdfViewer.uri` / `.file` / `.data`, `initialPageNumber`, erro de abertura e callbacks |
+| Seleção (linha/parágrafo) | [`lib/features/viewer/domain/text_selection_range.dart`](../../lib/features/viewer/domain/text_selection_range.dart) | `findClosestTextIndex`, `selectLineAt` e `selectParagraphAt`: localiza o caractere clicado e monta o intervalo de texto por geometria/quebras |
+| Sequência de cliques | [`lib/features/viewer/domain/click_sequence.dart`](../../lib/features/viewer/domain/click_sequence.dart) | `ClickSequenceTracker`: 3 cliques = linha, 4+ = parágrafo, com limite de tempo/distância |
+| Controller de seleção | [`lib/features/viewer/presentation/pdf_selection_controller.dart`](../../lib/features/viewer/presentation/pdf_selection_controller.dart) | Estado/ações de seleção: cliques múltiplos, supressão do tap que limparia a seleção, linha/parágrafo, copiar, selecionar tudo e limpar; recebe callbacks de mensagem/clipboard para ser testável |
+| Atalhos do leitor | [`lib/features/viewer/presentation/pdf_viewer_key_handler.dart`](../../lib/features/viewer/presentation/pdf_viewer_key_handler.dart) | Traduz teclas do `PdfViewer` em zoom (`keyboard_zoom.dart`), `Esc` para limpar seleção e `Ctrl/Cmd+C`/`A` para copiar/selecionar tudo |
+| Menu de contexto | [`lib/features/viewer/presentation/pdf_selection_menu.dart`](../../lib/features/viewer/presentation/pdf_selection_menu.dart) | `buildPdfSelectionContextMenu`: monta o menu pt-BR ("Copiar" e "Selecionar tudo") e omite cópia sem permissão |
+| Renderização | [`lib/features/viewer/presentation/pdf_render_view.dart`](../../lib/features/viewer/presentation/pdf_render_view.dart) | Ciclo de vida/assinatura estrutural, escolha de `PdfViewer.uri`/`.file`/`.data`, `initialPageNumber`, tema de seleção e ligação dos callbacks com controller/menu/atalhos |
+| Estados do viewer | [`lib/features/viewer/presentation/widgets/pdf_viewer_states.dart`](../../lib/features/viewer/presentation/widgets/pdf_viewer_states.dart) | `PdfViewerLoadingState` e `PdfViewerEmptyState` (estado vazio e erro com ação de abrir outro PDF) |
 | Home | [`lib/features/home/presentation/home_page.dart`](../../lib/features/home/presentation/home_page.dart) | Tela inicial, "Abrir PDF" e lista de recentes |
 | Histórico | [`lib/features/history/domain/reading_history.dart`](../../lib/features/history/domain/reading_history.dart) | Estado/persistência do histórico (SQLite no desktop) |
 | Barra | [`lib/features/viewer/presentation/widgets/floating_toolbar.dart`](../../lib/features/viewer/presentation/widgets/floating_toolbar.dart) | Barra flutuante e grupos de botões |
@@ -76,6 +85,10 @@
 - **Pan é passivo**: a ferramenta "mover" só desativa a seleção; não há arrasto livre
   da página com o mouse (a rolagem é a do viewer).
 - **Sem anotações**: marca-texto, borracha e desenho ainda não existem.
+- **Seleção por linha/parágrafo é por página e heurística**: triplo/quádruplo clique
+  não atravessa páginas; o parágrafo é inferido por quebras de linha e geometria dos
+  caracteres (linha vazia, espaçamento, indentação ou linha curta), sem metadados de
+  parágrafo do PDF. PDFs escaneados sem camada de texto não selecionam.
 - **Sem busca, sumário ou miniaturas.**
 - **Zoom limitado a 300%**: teto para conter o consumo de memória (ver
   [Tratamento de Memória](../doc_render/memory_manager.md)).

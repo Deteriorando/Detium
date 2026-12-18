@@ -50,14 +50,20 @@ lib/
         ├── domain/                   # regras, sem dependência de widgets
         │   ├── pdf_engine.dart       # PdfEngine (ChangeNotifier)
         │   ├── pdf_selection.dart    # resultado da seleção validada
+        │   ├── click_sequence.dart   # contagem de cliques múltiplos
+        │   ├── text_selection_range.dart # linha/parágrafo por geometria
         │   └── pdf_tool.dart         # enum PdfTool
         └── presentation/             # UI da feature
             ├── viewer_page.dart
-            ├── pdf_render_view.dart
+            ├── pdf_render_view.dart  # ciclo de vida, fonte e tema
+            ├── pdf_selection_controller.dart # seleção/cópia/atalhos de seleção
+            ├── pdf_selection_menu.dart # menu de contexto pt-BR
+            ├── pdf_viewer_key_handler.dart # teclado: zoom + seleção
             ├── pdf_engine_provider.dart
             ├── keyboard_zoom.dart    # atalhos Ctrl/Cmd + / - / 0
             └── widgets/
                 ├── floating_toolbar.dart
+                ├── pdf_viewer_states.dart
                 └── toolbar_button.dart
 ```
 
@@ -133,4 +139,8 @@ features/
   persistência entre instâncias e uso da fábrica padrão em isolate.
 - `test/keyboard_zoom_test.dart`: atalhos de zoom (`Ctrl/Cmd` + `+`/`-`/`0`),
   passos, limites, modificador e no-op sem documento.
+- `test/text_selection_range_test.dart` e `test/pdf_selection_controller_test.dart`:
+  seleção de linha/parágrafo por geometria, sequência de cliques e segurança das ações
+  do controller sem documento.
+- `test/pdf_viewer_states_test.dart`: estados de carregamento/vazio/erro do viewer.
 - Regras de negócio novas devem entrar como testes unitários de domínio, sem UI.

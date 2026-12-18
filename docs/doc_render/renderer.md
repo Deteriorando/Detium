@@ -27,10 +27,19 @@ O widget é montado em `lib/features/viewer/presentation/pdf_render_view.dart` c
 - `textSelectionParams.enabled`: derivado de `PdfEngine.isSelection`;
 - `onViewerReady`: informa a contagem de páginas;
 - `onPageChanged`: sincroniza a página atual;
-- `onKey` + `keyHandlerParams.autofocus`: os atalhos de zoom (`keyboard_zoom.dart`) são
-  interceptados antes dos atalhos internos do pdfrx e chamam a `PdfEngine`, para
-  respeitar passos/limites e manter o rótulo sincronizado. Um `Focus` na
-  `PdfViewerPage` repete o tratamento para quando o foco está nos botões.
+- `onKey` + `keyHandlerParams.autofocus`: os atalhos de zoom (`keyboard_zoom.dart`)
+  são interceptados pelo `PdfViewerKeyHandler` antes dos atalhos internos do pdfrx e
+  chamam a `PdfEngine`, para respeitar passos/limites e manter o rótulo sincronizado.
+  O mesmo handler encaminha `Esc` (limpar seleção) e `Ctrl/Cmd+C`/`A` (copiar/selecionar
+  tudo) ao `PdfSelectionController`. Um `Focus` na `PdfViewerPage` repete o tratamento
+  de zoom para quando o foco está nos botões.
+- `onGeneralTap` e `Listener.onPointerDown`: o `PdfSelectionController` concentra a
+  contagem de cliques (palavra/linha/parágrafo), a supressão do tap após seleção
+  múltipla e as operações de cópia/seleção total; o menu de contexto pt-BR fica em
+  `pdf_selection_menu.dart` (`buildPdfSelectionContextMenu`).
+- O `PdfRenderView` cuida apenas do ciclo de vida/assinatura estrutural, escolha da
+  fonte (`uri`/`file`/`data`), tema de seleção e ligação desses colaboradores; os
+  estados de carregamento/vazio/erro ficam em `widgets/pdf_viewer_states.dart`.
 
 O zoom é sincronizado pelo listener do próprio controller (é um
 `ValueListenable<Matrix4>`): a `PdfEngine` converte a escala absoluta do PDFium

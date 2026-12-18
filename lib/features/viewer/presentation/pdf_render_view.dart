@@ -1,9 +1,13 @@
-import 'package:flutter/services.dart';
+import 'dart:async';
+
 import 'package:material_ui/material_ui.dart';
 import 'package:pdfrx/pdfrx.dart';
 
 import '../domain/pdf_engine.dart';
-import 'keyboard_zoom.dart';
+import 'pdf_selection_controller.dart';
+import 'pdf_selection_menu.dart';
+import 'pdf_viewer_key_handler.dart';
+import 'widgets/pdf_viewer_states.dart';
 
 /// Renderiza o documento aberto na [PdfEngine] usando pdfrx/PDFium.
 ///
@@ -26,6 +30,8 @@ class PdfRenderView extends StatefulWidget {
 
 class _PdfRenderViewState extends State<PdfRenderView> {
   late String _signature;
+  late PdfSelectionController _selection;
+  late PdfViewerKeyHandler _keyHandler;
 
   PdfEngine get _engine => widget.engine;
 
@@ -41,10 +47,22 @@ class _PdfRenderViewState extends State<PdfRenderView> {
     ].join('|');
   }
 
+  void _initInteraction() {
+    _selection = PdfSelectionController(
+      engine: _engine,
+      onMessage: _showMessage,
+    );
+    _keyHandler = PdfViewerKeyHandler(
+      engine: _engine,
+      selection: _selection,
+    );
+  }
+
   @override
   void initState() {
     super.initState();
     _signature = _computeSignature();
+    _initInteraction();
     _engine.addListener(_onEngineChanged);
   }
 
@@ -53,13 +71,16 @@ class _PdfRenderViewState extends State<PdfRenderView> {
     super.didUpdateWidget(oldWidget);
     if (oldWidget.engine != widget.engine) {
       oldWidget.engine.removeListener(_onEngineChanged);
+      _selection.dispose();
       widget.engine.addListener(_onEngineChanged);
       _signature = _computeSignature();
+      _initInteraction();
     }
   }
 
   @override
   void dispose() {
+    _selection.dispose();
     _engine.removeListener(_onEngineChanged);
     super.dispose();
   }
@@ -71,12 +92,29 @@ class _PdfRenderViewState extends State<PdfRenderView> {
     setState(() {});
   }
 
-  bool? _handleKey(
-    PdfViewerKeyHandlerParams params,
-    LogicalKeyboardKey key,
-    bool isRealKeyPress,
+  void _showMessage(String message) {
+    if (!mounted) return;
+    final messenger = ScaffoldMessenger.maybeOf(context);
+    if (messenger == null) return;
+    messenger
+      ..hideCurrentSnackBar()
+      ..showSnackBar(
+        SnackBar(
+          content: Text(message),
+          duration: const Duration(milliseconds: 1500),
+        ),
+      );
+  }
+
+  Widget? _buildContextMenu(
+    BuildContext context,
+    PdfViewerContextMenuBuilderParams params,
   ) {
-    return handleZoomShortcut(_engine, key) ? true : null;
+    return buildPdfSelectionContextMenu(
+      params,
+      onCopy: () => unawaited(_selection.copySelection()),
+      onSelectAll: _selection.selectAll,
+    );
   }
 
   /// Parâmetros comuns: orçamento de cache de páginas, seleção de texto e
@@ -86,47 +124,48 @@ class _PdfRenderViewState extends State<PdfRenderView> {
       maxImageBytesCachedOnMemory: PdfEngine.imageCacheBudgetBytes,
       textSelectionParams: PdfTextSelectionParams(enabled: _engine.isSelection),
       keyHandlerParams: const PdfViewerKeyHandlerParams(autofocus: true),
-      onKey: _handleKey,
+      onKey: (_, key, isRealKeyPress) =>
+          _keyHandler.handleKey(key, isRealKeyPress),
+      onGeneralTap: (_, controller, details) =>
+          _selection.handleGeneralTap(controller, details),
+      buildContextMenu: _buildContextMenu,
       onViewerReady: (document, _) => _engine.onDocumentLoaded(document.pages.length),
       onPageChanged: _engine.onPageChanged,
+    );
+  }
+
+  /// Envolve o viewer com o tema de seleção e o contador de cliques múltiplos.
+  Widget _withInteraction(Widget child) {
+    return Listener(
+      onPointerDown: _selection.handlePointerDown,
+      child: _withSelectionTheme(child),
+    );
+  }
+
+  /// Destaca o texto selecionado com o azul do app.
+  Widget _withSelectionTheme(Widget child) {
+    final theme = Theme.of(context);
+    return Theme(
+      data: theme.copyWith(
+        textSelectionTheme: theme.textSelectionTheme.copyWith(
+          selectionColor: Colors.blue.withValues(alpha: 0.28),
+          selectionHandleColor: Colors.blue,
+        ),
+      ),
+      child: child,
     );
   }
 
   @override
   Widget build(BuildContext context) {
     if (_engine.isLoading) {
-      return const Center(child: LinearProgressIndicator());
+      return const PdfViewerLoadingState();
     }
 
     if (!_engine.hasDocument) {
-      final error = _engine.loadError;
-      if (error != null) {
-        return Center(
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              const Icon(Icons.error_outline, size: 48),
-              const SizedBox(height: 12),
-              Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 24),
-                child: Text(error, textAlign: TextAlign.center),
-              ),
-              const SizedBox(height: 16),
-              ElevatedButton.icon(
-                onPressed: widget.onSelectPdf,
-                icon: const Icon(Icons.folder_open),
-                label: const Text("Abrir outro PDF"),
-              ),
-            ],
-          ),
-        );
-      }
-      return Center(
-        child: ElevatedButton.icon(
-          onPressed: widget.onSelectPdf,
-          icon: const Icon(Icons.picture_as_pdf),
-          label: const Text("Selecionar arquivo PDF"),
-        ),
+      return PdfViewerEmptyState(
+        error: _engine.loadError,
+        onSelectPdf: widget.onSelectPdf,
       );
     }
 
@@ -136,33 +175,39 @@ class _PdfRenderViewState extends State<PdfRenderView> {
     final revision = _engine.documentRevision;
 
     if (url != null) {
-      return PdfViewer.uri(
-        Uri.parse(url),
-        key: ValueKey('url-$revision-$url'),
-        controller: _engine.pdfViewerController,
-        params: _params(),
-        initialPageNumber: _engine.initialPage,
+      return _withInteraction(
+        PdfViewer.uri(
+          Uri.parse(url),
+          key: ValueKey('url-$revision-$url'),
+          controller: _engine.pdfViewerController,
+          params: _params(),
+          initialPageNumber: _engine.initialPage,
+        ),
       );
     }
 
     if (bytes != null) {
-      return PdfViewer.data(
-        bytes,
-        sourceName: 'mem-$revision-${bytes.lengthInBytes}',
-        key: ValueKey('mem-$revision-${bytes.lengthInBytes}'),
-        controller: _engine.pdfViewerController,
-        params: _params(),
-        initialPageNumber: _engine.initialPage,
+      return _withInteraction(
+        PdfViewer.data(
+          bytes,
+          sourceName: 'mem-$revision-${bytes.lengthInBytes}',
+          key: ValueKey('mem-$revision-${bytes.lengthInBytes}'),
+          controller: _engine.pdfViewerController,
+          params: _params(),
+          initialPageNumber: _engine.initialPage,
+        ),
       );
     }
 
     if (file != null) {
-      return PdfViewer.file(
-        file.path,
-        key: ValueKey('file-$revision-${file.path}'),
-        controller: _engine.pdfViewerController,
-        params: _params(),
-        initialPageNumber: _engine.initialPage,
+      return _withInteraction(
+        PdfViewer.file(
+          file.path,
+          key: ValueKey('file-$revision-${file.path}'),
+          controller: _engine.pdfViewerController,
+          params: _params(),
+          initialPageNumber: _engine.initialPage,
+        ),
       );
     }
 
