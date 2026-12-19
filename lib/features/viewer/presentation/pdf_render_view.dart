@@ -139,10 +139,8 @@ class _PdfRenderViewState extends State<PdfRenderView> {
       maxImageBytesCachedOnMemory: PdfEngine.imageCacheBudgetBytes,
       textSelectionParams: PdfTextSelectionParams(enabled: _engine.isSelection),
       keyHandlerParams: const PdfViewerKeyHandlerParams(autofocus: true),
-      onKey: (_, key, isRealKeyPress) =>
-          _keyHandler.handleKey(key, isRealKeyPress),
-      onGeneralTap: (_, controller, details) =>
-          _selection.handleGeneralTap(controller, details),
+      onKey: (_, key, isRealKeyPress) => _keyHandler.handleKey(key, isRealKeyPress),
+      onGeneralTap: (_, controller, details) => _selection.handleGeneralTap(controller, details),
       buildContextMenu: _buildContextMenu,
       onViewerReady: (document, _) => _engine.onDocumentLoaded(document.pages.length),
       onPageChanged: _engine.onPageChanged,
