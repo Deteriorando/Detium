@@ -92,14 +92,16 @@ lib/
         ├── domain/
         │   ├── pdf_engine.dart       # PdfEngine (ChangeNotifier)
         │   ├── pdf_selection.dart    # resultado do seletor/validação
-        │   ├── selection_markup.dart # texto + geometria da seleção
         │   ├── marking_overlay.dart  # contrato de pintura das marcações
-        │   ├── click_sequence.dart   # contagem de cliques múltiplos
-        │   ├── text_selection_range.dart # linha/parágrafo por geometria
-        │   └── pdf_tool.dart         # enum PdfTool
+        │   ├── pdf_tool.dart         # enum PdfTool
+        │   └── selection/
+        │       ├── selection_markup.dart     # texto + geometria da seleção
+        │       ├── click_sequence.dart       # contagem de cliques múltiplos
+        │       └── text_selection_range.dart # linha/parágrafo por geometria
         └── presentation/
             ├── viewer_page.dart
             ├── pdf_render_view.dart
+            ├── pdf_viewer_params.dart
             ├── pdf_viewer_key_handler.dart
             ├── pdf_engine_provider.dart
             ├── keyboard_zoom.dart    # atalhos Ctrl/Cmd + / - / 0
@@ -109,7 +111,9 @@ lib/
             └── widgets/
                 ├── floating_toolbar.dart
                 ├── pdf_viewer_states.dart
-                └── toolbar_button.dart
+                ├── toolbar_button.dart
+                ├── toolbar_overlay.dart
+                └── viewer_app_bar.dart
 docs/                                 # esta documentação
 test/                                 # testes de widget, domínio, engine e SQLite
 packaging/linux/                      # AppRun, .desktop e ícone da AppImage

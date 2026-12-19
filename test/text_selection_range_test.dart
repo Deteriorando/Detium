@@ -1,8 +1,8 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:pdfrx/pdfrx.dart';
 
-import 'package:detium/features/viewer/domain/click_sequence.dart';
-import 'package:detium/features/viewer/domain/text_selection_range.dart';
+import 'package:detium/features/viewer/domain/selection/click_sequence.dart';
+import 'package:detium/features/viewer/domain/selection/text_selection_range.dart';
 
 PdfPageText _buildPageText(
   List<({String text, double left, double top})> lines,

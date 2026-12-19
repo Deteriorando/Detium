@@ -115,7 +115,7 @@ Exemplo de conteúdo:
 | Contrato | [`lib/features/markings/domain/markings_repository.dart`](../../lib/features/markings/domain/markings_repository.dart) | Interface `loadAll`/`saveAll`/`close` |
 | JSON | [`lib/features/markings/data/json_markings_repository.dart`](../../lib/features/markings/data/json_markings_repository.dart) | Lê/grava `<suporte>/markings/markings.json` |
 | Fábrica | [`lib/features/markings/data/markings_repository_factory.dart`](../../lib/features/markings/data/markings_repository_factory.dart) | Cria o repositório JSON |
-| Seleção com geometria | [`lib/features/viewer/domain/selection_markup.dart`](../../lib/features/viewer/domain/selection_markup.dart) | `SelectionMarkup`/`SelectionSpan` com os retângulos da seleção |
+| Seleção com geometria | [`lib/features/viewer/domain/selection/selection_markup.dart`](../../lib/features/viewer/domain/selection/selection_markup.dart) | `SelectionMarkup`/`SelectionSpan` com os retângulos da seleção |
 | Leitura da seleção | [`lib/features/viewer/presentation/selection/pdf_selection_controller.dart`](../../lib/features/viewer/presentation/selection/pdf_selection_controller.dart) | `selectedMarkup()` e ações de cópia/seleção |
 | Menu | [`lib/features/viewer/presentation/selection/pdf_selection_menu.dart`](../../lib/features/viewer/presentation/selection/pdf_selection_menu.dart) | Itens **Marcar**, **Anotar**, **Copiar** e **Selecionar tudo** |
 | Botão | [`lib/features/viewer/presentation/widgets/floating_toolbar.dart`](../../lib/features/viewer/presentation/widgets/floating_toolbar.dart) | Botão **Marcar seleção** (chave `create-free-marking`) |

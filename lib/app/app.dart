@@ -18,7 +18,7 @@ import '../features/markings/domain/markings_controller.dart';
 import '../features/viewer/data/pdf_file_picker.dart';
 import '../features/viewer/domain/marking_overlay.dart';
 import '../features/viewer/domain/pdf_selection.dart';
-import '../features/viewer/domain/selection_markup.dart';
+import '../features/viewer/domain/selection/selection_markup.dart';
 import '../features/viewer/presentation/viewer_page.dart';
 
 class DetiumApp extends StatefulWidget {

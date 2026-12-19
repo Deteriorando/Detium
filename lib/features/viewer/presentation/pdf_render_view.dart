@@ -5,10 +5,11 @@ import 'package:pdfrx/pdfrx.dart';
 
 import '../domain/marking_overlay.dart';
 import '../domain/pdf_engine.dart';
-import '../domain/selection_markup.dart';
+import '../domain/selection/selection_markup.dart';
 import 'selection/pdf_selection_controller.dart';
 import 'selection/pdf_selection_menu.dart';
 import 'pdf_viewer_key_handler.dart';
+import 'pdf_viewer_params.dart';
 import 'widgets/pdf_viewer_states.dart';
 
 /// Cria uma marcação livre a partir da seleção atual.
@@ -182,42 +183,18 @@ class _PdfRenderViewState extends State<PdfRenderView> {
     await callback(markup);
   }
 
-  /// Pinta as marcações persistidas sobre as páginas visíveis.
-  List<PdfViewerPagePaintCallback>? _markingPaintCallbacks() {
-    final builder = widget.markingsOverlayBuilder;
-    final documentPath = _engine.pdfFile?.path;
-    if (builder == null || documentPath == null) return null;
-    return [
-      (canvas, pageRect, page) {
-        for (final span in builder(documentPath)) {
-          if (span.page != page.pageNumber) continue;
-          final paint = Paint()..color = Color(span.colorArgb);
-          for (final rect in span.rects) {
-            canvas.drawRect(
-              rect
-                  .toRect(page: page, scaledPageSize: pageRect.size)
-                  .translate(pageRect.left, pageRect.top),
-              paint,
-            );
-          }
-        }
-      },
-    ];
-  }
-
   /// Parâmetros comuns: orçamento de cache de páginas, seleção de texto e
   /// callbacks de ciclo de vida do documento.
   PdfViewerParams _params() {
-    return PdfViewerParams(
-      maxImageBytesCachedOnMemory: PdfEngine.imageCacheBudgetBytes,
-      textSelectionParams: PdfTextSelectionParams(enabled: _engine.isSelection),
-      keyHandlerParams: const PdfViewerKeyHandlerParams(autofocus: true),
-      onKey: (_, key, isRealKeyPress) => _keyHandler.handleKey(key, isRealKeyPress),
-      onGeneralTap: (_, controller, details) => _selection.handleGeneralTap(controller, details),
+    return buildPdfViewerParams(
+      engine: _engine,
+      selection: _selection,
+      keyHandler: _keyHandler,
       buildContextMenu: _buildContextMenu,
-      pagePaintCallbacks: _markingPaintCallbacks(),
-      onViewerReady: (document, _) => _engine.onDocumentLoaded(document.pages.length),
-      onPageChanged: _engine.onPageChanged,
+      pagePaintCallbacks: buildMarkingPaintCallbacks(
+        builder: widget.markingsOverlayBuilder,
+        documentPath: _engine.pdfFile?.path,
+      ),
     );
   }
 

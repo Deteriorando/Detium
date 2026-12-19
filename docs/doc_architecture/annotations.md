@@ -119,7 +119,7 @@ passa:
 
 `PdfViewerPage` mantém um `ValueNotifier<bool> _isAnnotationsOpen` e configura:
 
-- **AppBar:** `_ViewerAppBar` recebe o `ValueNotifier` e desenha o `IconButton` com
+- **AppBar:** `ViewerAppBar` recebe o `ValueNotifier` e desenha o `IconButton` com
   `Icons.edit`, tooltip **Anotações**, chave `toggle-annotations`, `isSelected`
   destacando o estado ativo e um callback que alterna o valor (`_toggleAnnotations`).
 - **Painel:** dentro do `Scaffold.body` há um `Stack`; como última camada, um

@@ -10,12 +10,13 @@ import '../data/pdf_file_picker.dart';
 import '../domain/marking_overlay.dart';
 import '../domain/pdf_engine.dart';
 import '../domain/pdf_selection.dart';
-import '../domain/selection_markup.dart';
+import '../domain/selection/selection_markup.dart';
 import 'keyboard_zoom.dart';
 import 'pdf_engine_provider.dart';
 import 'pdf_render_view.dart';
 import 'selection/pdf_selection_controller.dart';
-import 'widgets/floating_toolbar.dart';
+import 'widgets/toolbar_overlay.dart';
+import 'widgets/viewer_app_bar.dart';
 
 typedef DocumentOpenedCallback =
     void Function(String path, String name, int pageCount, int pageNumber);
@@ -289,7 +290,7 @@ class _PdfViewerPageState extends State<PdfViewerPage> {
                         : KeyEventResult.ignored;
                   },
                   child: Scaffold(
-                    appBar: _ViewerAppBar(
+                    appBar: ViewerAppBar(
                       engine: _pdfEngine,
                       annotationsOpen: _isAnnotationsOpen,
                       onToggleAnnotations: _toggleAnnotations,
@@ -320,7 +321,7 @@ class _PdfViewerPageState extends State<PdfViewerPage> {
                           ),
                         ),
                         Positioned.fill(
-                          child: _ToolbarOverlay(
+                          child: ToolbarOverlay(
                             engine: _pdfEngine,
                             onMarkSelection: widget.onFreeMarking == null
                                 ? null
@@ -369,89 +370,6 @@ class _PdfViewerPageState extends State<PdfViewerPage> {
       ),
       // AppBar e barra flutuante escutam a engine separadamente (ver widgets)
       // para que notificações de página/zoom não reconstruam o viewer.
-    );
-  }
-}
-
-/// AppBar que acompanha apenas o nome do arquivo aberto.
-class _ViewerAppBar extends StatelessWidget implements PreferredSizeWidget {
-  final PdfEngine engine;
-  final ValueNotifier<bool> annotationsOpen;
-  final VoidCallback? onToggleAnnotations;
-
-  const _ViewerAppBar({
-    required this.engine,
-    required this.annotationsOpen,
-    this.onToggleAnnotations,
-  });
-
-  @override
-  Size get preferredSize => const Size.fromHeight(kToolbarHeight);
-
-  @override
-  Widget build(BuildContext context) {
-    return ListenableBuilder(
-      listenable: engine,
-      builder: (context, _) {
-        return ListenableBuilder(
-          listenable: annotationsOpen,
-          builder: (context, _) {
-            final isOpen = annotationsOpen.value;
-            return AppBar(
-              title: Text(engine.archiveName ?? "Detium"),
-              backgroundColor: Colors.blue,
-              foregroundColor: Colors.white,
-              actions: [
-                Padding(
-                  padding: const EdgeInsets.only(right: 8),
-                  child: IconButton(
-                    key: const ValueKey('toggle-annotations'),
-                    tooltip: 'Anotações',
-                    icon: const Icon(Icons.edit),
-                    isSelected: isOpen,
-                    style: IconButton.styleFrom(
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(6),
-                      ),
-                      backgroundColor: isOpen
-                          ? Colors.white.withValues(alpha: 0.22)
-                          : null,
-                    ),
-                    onPressed: onToggleAnnotations,
-                  ),
-                ),
-              ],
-            );
-          },
-        );
-      },
-    );
-  }
-}
-
-/// Mostra a barra flutuante somente quando há documento aberto.
-class _ToolbarOverlay extends StatelessWidget {
-  final PdfEngine engine;
-  final VoidCallback? onMarkSelection;
-
-  const _ToolbarOverlay({required this.engine, this.onMarkSelection});
-
-  @override
-  Widget build(BuildContext context) {
-    return ListenableBuilder(
-      listenable: engine,
-      builder: (context, _) {
-        if (!engine.hasDocument) return const SizedBox.shrink();
-        return RepaintBoundary(
-          child: Align(
-            alignment: Alignment.bottomCenter,
-            child: Padding(
-              padding: const EdgeInsets.fromLTRB(16, 0, 16, 24),
-              child: FloatingToolbar(onMarkSelection: onMarkSelection),
-            ),
-          ),
-        );
-      },
     );
   }
 }

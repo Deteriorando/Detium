@@ -5,10 +5,10 @@ import 'package:flutter/gestures.dart' show PointerDownEvent, kPrimaryButton;
 import 'package:flutter/services.dart' show Clipboard, ClipboardData;
 import 'package:pdfrx/pdfrx.dart';
 
-import '../../domain/click_sequence.dart';
+import '../../domain/selection/click_sequence.dart';
 import '../../domain/pdf_engine.dart';
-import '../../domain/selection_markup.dart';
-import '../../domain/text_selection_range.dart';
+import '../../domain/selection/selection_markup.dart';
+import '../../domain/selection/text_selection_range.dart';
 
 typedef SelectionMessageCallback = void Function(String message);
 typedef SelectionClipboardWriter = Future<void> Function(String text);

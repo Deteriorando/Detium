@@ -59,12 +59,16 @@ lib/
         ├── domain/                   # regras, sem dependência de widgets
         │   ├── pdf_engine.dart       # PdfEngine (ChangeNotifier)
         │   ├── pdf_selection.dart    # resultado da seleção validada
-        │   ├── click_sequence.dart   # contagem de cliques múltiplos
-        │   ├── text_selection_range.dart # linha/parágrafo por geometria
-        │   └── pdf_tool.dart         # enum PdfTool
+        │   ├── marking_overlay.dart  # contrato de pintura das marcações
+        │   ├── pdf_tool.dart         # enum PdfTool
+        │   └── selection/
+        │       ├── selection_markup.dart     # texto + geometria da seleção
+        │       ├── click_sequence.dart       # contagem de cliques múltiplos
+        │       └── text_selection_range.dart # linha/parágrafo por geometria
         └── presentation/             # UI da feature
             ├── viewer_page.dart
             ├── pdf_render_view.dart  # ciclo de vida, fonte e tema
+            ├── pdf_viewer_params.dart # PdfViewerParams + pintura das marcações
             ├── pdf_viewer_key_handler.dart # teclado: zoom + seleção
             ├── pdf_engine_provider.dart
             ├── keyboard_zoom.dart    # atalhos Ctrl/Cmd + / - / 0
@@ -74,7 +78,9 @@ lib/
             └── widgets/
                 ├── floating_toolbar.dart
                 ├── pdf_viewer_states.dart
-                └── toolbar_button.dart
+                ├── toolbar_button.dart
+                ├── toolbar_overlay.dart # barra sobre o PDF
+                └── viewer_app_bar.dart # AppBar do leitor
 ```
 
 O `PdfEngine` não importa widgets nem o `file_picker`: depende apenas de
