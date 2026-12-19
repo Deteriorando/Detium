@@ -343,20 +343,23 @@ class _ViewerAppBar extends StatelessWidget implements PreferredSizeWidget {
               backgroundColor: Colors.blue,
               foregroundColor: Colors.white,
               actions: [
-                IconButton(
-                  key: const ValueKey('toggle-annotations'),
-                  tooltip: 'Anotações',
-                  icon: const Icon(Icons.edit),
-                  isSelected: isOpen,
-                  style: IconButton.styleFrom(
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(6),
+                Padding(
+                  padding: const EdgeInsets.only(right: 8),
+                  child: IconButton(
+                    key: const ValueKey('toggle-annotations'),
+                    tooltip: 'Anotações',
+                    icon: const Icon(Icons.edit),
+                    isSelected: isOpen,
+                    style: IconButton.styleFrom(
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(6),
+                      ),
+                      backgroundColor: isOpen
+                          ? Colors.white.withValues(alpha: 0.22)
+                          : null,
                     ),
-                    backgroundColor: isOpen
-                        ? Colors.white.withValues(alpha: 0.22)
-                        : null,
+                    onPressed: onToggleAnnotations,
                   ),
-                  onPressed: onToggleAnnotations,
                 ),
               ],
             );
