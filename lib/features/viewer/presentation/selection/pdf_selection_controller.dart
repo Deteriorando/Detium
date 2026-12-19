@@ -136,6 +136,19 @@ class PdfSelectionController {
     _showMessage('Texto copiado.');
   }
 
+  /// Devolve o texto selecionado (sem espaços nas pontas), ou `null` quando
+  /// não há seleção/documento pronto. Usado para criar anotações.
+  Future<String?> selectedText() async {
+    if (_disposed) return null;
+    final controller = engine.pdfViewerController;
+    if (!controller.isReady) return null;
+    final delegate = controller.textSelectionDelegate;
+    if (!delegate.hasSelectedText) return null;
+    final text = (await delegate.getSelectedText()).trim();
+    if (_disposed || text.isEmpty) return null;
+    return text;
+  }
+
   Future<void> _selectTextUnitAtPosition(
     PdfViewerController controller,
     Offset documentPosition, {

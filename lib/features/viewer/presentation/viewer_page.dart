@@ -20,6 +20,27 @@ typedef DocumentOpenedCallback =
 typedef ReadingProgressCallback =
     void Function(String path, int pageNumber, int pageCount);
 
+/// Monta o painel lateral direito de anotações com o documento atual.
+///
+/// A composição fica em `app/`: o leitor só conhece este contrato genérico e
+/// não importa a feature de anotações.
+typedef AnnotationsPanelBuilder =
+    Widget Function(
+      BuildContext context,
+      String? documentPath,
+      ValueChanged<int> onGoToPage,
+    );
+
+/// Pede ao app para nomear e salvar o texto selecionado como anotação.
+typedef AnnotateSelectionCallback =
+    Future<void> Function(
+      BuildContext context,
+      String documentPath,
+      String documentName,
+      int page,
+      String text,
+    );
+
 class PdfViewerPage extends StatefulWidget {
   const PdfViewerPage({
     super.key,
@@ -28,6 +49,8 @@ class PdfViewerPage extends StatefulWidget {
     this.pickPdf,
     this.onDocumentOpened,
     this.onProgressChanged,
+    this.annotationsPanelBuilder,
+    this.onAnnotateSelection,
   });
 
   /// PDF já selecionado e validado que será aberto ao entrar no leitor.
@@ -43,6 +66,12 @@ class PdfViewerPage extends StatefulWidget {
   /// Chamado com a página atual (com debounce) enquanto o usuário lê.
   final ReadingProgressCallback? onProgressChanged;
 
+  /// Constrói o painel lateral direito de anotações (injetado pelo app).
+  final AnnotationsPanelBuilder? annotationsPanelBuilder;
+
+  /// Salva uma anotação a partir do texto selecionado (injetado pelo app).
+  final AnnotateSelectionCallback? onAnnotateSelection;
+
   @override
   State<PdfViewerPage> createState() => _PdfViewerPageState();
 }
@@ -51,6 +80,7 @@ class _PdfViewerPageState extends State<PdfViewerPage> {
   static const Duration _progressDebounce = Duration(milliseconds: 400);
 
   final PdfEngine _pdfEngine = PdfEngine();
+  final ValueNotifier<bool> _isAnnotationsOpen = ValueNotifier<bool>(false);
   int _handledRevision = -1;
   int _lastReportedPage = 1;
   Timer? _progressTimer;
@@ -146,9 +176,45 @@ class _PdfViewerPageState extends State<PdfViewerPage> {
     _progressTimer = Timer(_progressDebounce, _flushProgress);
   }
 
+  /// Chave estável do documento atual para filtrar/gravar anotações.
+  String? _currentDocumentId() {
+    final file = _pdfEngine.pdfFile;
+    if (file != null) return file.path;
+    final name = _pdfEngine.archiveName;
+    if (name != null && name.isNotEmpty) return 'memoria:$name';
+    return null;
+  }
+
+  Future<void> _handleAnnotateSelection(String text) async {
+    final callback = widget.onAnnotateSelection;
+    if (callback == null) return;
+    final documentPath = _currentDocumentId();
+    if (documentPath == null) return;
+    final documentName =
+        _pdfEngine.archiveName ??
+        (documentPath.isEmpty ? 'Documento' : p.basename(documentPath));
+    await callback(
+      context,
+      documentPath,
+      documentName,
+      _pdfEngine.pageNumber,
+      text,
+    );
+  }
+
+  void _toggleAnnotations() {
+    _isAnnotationsOpen.value = !_isAnnotationsOpen.value;
+  }
+
+  void _goToAnnotationPage(int page) {
+    _isAnnotationsOpen.value = false;
+    _pdfEngine.goToPage(page);
+  }
+
   @override
   void dispose() {
     _flushProgress();
+    _isAnnotationsOpen.dispose();
     _pdfEngine.removeListener(_onEngineChanged);
     _pdfEngine.dispose();
     super.dispose();
@@ -178,7 +244,11 @@ class _PdfViewerPageState extends State<PdfViewerPage> {
                         : KeyEventResult.ignored;
                   },
                   child: Scaffold(
-                    appBar: _ViewerAppBar(engine: _pdfEngine),
+                    appBar: _ViewerAppBar(
+                      engine: _pdfEngine,
+                      annotationsOpen: _isAnnotationsOpen,
+                      onToggleAnnotations: _toggleAnnotations,
+                    ),
                     body: Stack(
                       children: [
                         Positioned.fill(
@@ -188,11 +258,42 @@ class _PdfViewerPageState extends State<PdfViewerPage> {
                               onSelectPdf: () {
                                 unawaited(_pickAnotherDocument());
                               },
+                              onAnnotateSelection:
+                                  widget.onAnnotateSelection == null
+                                  ? null
+                                  : _handleAnnotateSelection,
                             ),
                           ),
                         ),
                         Positioned.fill(
                           child: _ToolbarOverlay(engine: _pdfEngine),
+                        ),
+                        Positioned(
+                          top: 0,
+                          right: 0,
+                          bottom: 0,
+                          child: ListenableBuilder(
+                            listenable: _isAnnotationsOpen,
+                            builder: (context, _) {
+                              final builder = widget.annotationsPanelBuilder;
+                              if (!_isAnnotationsOpen.value || builder == null) {
+                                return const SizedBox.shrink();
+                              }
+                              return SizedBox(
+                                width: 360,
+                                child: ListenableBuilder(
+                                  listenable: _pdfEngine,
+                                  builder: (context, _) {
+                                    return builder(
+                                      context,
+                                      _currentDocumentId(),
+                                      _goToAnnotationPage,
+                                    );
+                                  },
+                                ),
+                              );
+                            },
+                          ),
                         ),
                       ],
                     ),
@@ -216,8 +317,14 @@ class _PdfViewerPageState extends State<PdfViewerPage> {
 /// AppBar que acompanha apenas o nome do arquivo aberto.
 class _ViewerAppBar extends StatelessWidget implements PreferredSizeWidget {
   final PdfEngine engine;
+  final ValueNotifier<bool> annotationsOpen;
+  final VoidCallback? onToggleAnnotations;
 
-  const _ViewerAppBar({required this.engine});
+  const _ViewerAppBar({
+    required this.engine,
+    required this.annotationsOpen,
+    this.onToggleAnnotations,
+  });
 
   @override
   Size get preferredSize => const Size.fromHeight(kToolbarHeight);
@@ -227,10 +334,33 @@ class _ViewerAppBar extends StatelessWidget implements PreferredSizeWidget {
     return ListenableBuilder(
       listenable: engine,
       builder: (context, _) {
-        return AppBar(
-          title: Text(engine.archiveName ?? "Detium"),
-          backgroundColor: Colors.blue,
-          foregroundColor: Colors.white,
+        return ListenableBuilder(
+          listenable: annotationsOpen,
+          builder: (context, _) {
+            final isOpen = annotationsOpen.value;
+            return AppBar(
+              title: Text(engine.archiveName ?? "Detium"),
+              backgroundColor: Colors.blue,
+              foregroundColor: Colors.white,
+              actions: [
+                IconButton(
+                  key: const ValueKey('toggle-annotations'),
+                  tooltip: 'Anotações',
+                  icon: const Icon(Icons.edit),
+                  isSelected: isOpen,
+                  style: IconButton.styleFrom(
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(6),
+                    ),
+                    backgroundColor: isOpen
+                        ? Colors.white.withValues(alpha: 0.22)
+                        : null,
+                  ),
+                  onPressed: onToggleAnnotations,
+                ),
+              ],
+            );
+          },
         );
       },
     );

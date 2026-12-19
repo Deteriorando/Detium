@@ -8,9 +8,20 @@ Widget? buildPdfSelectionContextMenu(
   PdfViewerContextMenuBuilderParams params, {
   required VoidCallback onCopy,
   required VoidCallback onSelectAll,
+  VoidCallback? onAnnotate,
 }) {
   final delegate = params.textSelectionDelegate;
   final items = <ContextMenuButtonItem>[
+    if (onAnnotate != null &&
+        params.isTextSelectionEnabled &&
+        delegate.hasSelectedText)
+      ContextMenuButtonItem(
+        label: 'Anotar',
+        onPressed: () {
+          params.dismissContextMenu();
+          onAnnotate();
+        },
+      ),
     if (params.isTextSelectionEnabled &&
         delegate.hasSelectedText &&
         delegate.isCopyAllowed)

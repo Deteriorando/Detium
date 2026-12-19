@@ -18,10 +18,15 @@ class PdfRenderView extends StatefulWidget {
   final PdfEngine engine;
   final VoidCallback onSelectPdf;
 
+  /// Chamado com o texto selecionado quando o usuário escolhe "Anotar" no
+  /// menu de contexto. Nulo desativa o item (ex.: testes sem anotações).
+  final Future<void> Function(String text)? onAnnotateSelection;
+
   const PdfRenderView({
     super.key,
     required this.engine,
     required this.onSelectPdf,
+    this.onAnnotateSelection,
   });
 
   @override
@@ -113,7 +118,18 @@ class _PdfRenderViewState extends State<PdfRenderView> {
       params,
       onCopy: () => unawaited(_selection.copySelection()),
       onSelectAll: _selection.selectAll,
+      onAnnotate: widget.onAnnotateSelection == null
+          ? null
+          : () => unawaited(_annotateSelection()),
     );
+  }
+
+  Future<void> _annotateSelection() async {
+    final callback = widget.onAnnotateSelection;
+    if (callback == null) return;
+    final text = await _selection.selectedText();
+    if (!mounted || text == null) return;
+    await callback(text);
   }
 
   /// Parâmetros comuns: orçamento de cache de páginas, seleção de texto e

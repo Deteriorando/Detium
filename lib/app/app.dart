@@ -2,6 +2,10 @@ import 'dart:async';
 
 import 'package:material_ui/material_ui.dart';
 
+import '../features/annotations/data/annotations_repository_factory.dart';
+import '../features/annotations/domain/annotations_controller.dart';
+import '../features/annotations/presentation/widgets/annotation_name_dialog.dart';
+import '../features/annotations/presentation/widgets/annotations_panel.dart';
 import '../features/history/data/history_repository_factory.dart';
 import '../features/history/domain/reading_history.dart';
 import '../features/history/domain/reading_history_entry.dart';
@@ -11,13 +15,22 @@ import '../features/viewer/domain/pdf_selection.dart';
 import '../features/viewer/presentation/viewer_page.dart';
 
 class DetiumApp extends StatefulWidget {
-  const DetiumApp({super.key, this.history, this.pickPdf});
+  const DetiumApp({
+    super.key,
+    this.history,
+    this.pickPdf,
+    this.annotations,
+  });
 
   /// Histórico injetável (testes). Em produção usa o repositório da plataforma.
   final ReadingHistory? history;
 
   /// Seletor injetável (testes). Em produção usa [pickValidatedPdf].
   final PdfPicker? pickPdf;
+
+  /// Controlador de anotações injetável (testes). Em produção usa JSON no
+  /// diretório de suporte do app (desktop) ou memória (web).
+  final AnnotationsController? annotations;
 
   @override
   State<DetiumApp> createState() => _DetiumAppState();
@@ -27,6 +40,8 @@ class _DetiumAppState extends State<DetiumApp> {
   final GlobalKey<NavigatorState> _navigatorKey = GlobalKey<NavigatorState>();
   late final ReadingHistory _history;
   late final bool _ownsHistory;
+  late final AnnotationsController _annotations;
+  late final bool _ownsAnnotations;
 
   PdfPicker get _pickPdf => widget.pickPdf ?? pickValidatedPdf;
 
@@ -38,11 +53,18 @@ class _DetiumAppState extends State<DetiumApp> {
         widget.history ??
         ReadingHistory(repository: createReadingHistoryRepository());
     unawaited(_history.load());
+
+    _ownsAnnotations = widget.annotations == null;
+    _annotations =
+        widget.annotations ??
+        AnnotationsController(repository: createAnnotationsRepository());
+    unawaited(_annotations.load());
   }
 
   @override
   void dispose() {
     if (_ownsHistory) _history.dispose();
+    if (_ownsAnnotations) _annotations.dispose();
     super.dispose();
   }
 
@@ -72,6 +94,46 @@ class _DetiumAppState extends State<DetiumApp> {
     );
   }
 
+  Widget _buildAnnotationsPanel(
+    BuildContext context,
+    String? documentPath,
+    ValueChanged<int> onGoToPage,
+  ) {
+    return AnnotationsPanel(
+      controller: _annotations,
+      documentPath: documentPath,
+      onOpenAnnotation: (annotation) => onGoToPage(annotation.page),
+    );
+  }
+
+  Future<void> _annotateSelection(
+    BuildContext context,
+    String documentPath,
+    String documentName,
+    int page,
+    String text,
+  ) async {
+    final name = await showDialog<String>(
+      context: context,
+      builder: (_) => AnnotationNameDialog(
+        selectedText: text,
+        pageNumber: page,
+      ),
+    );
+    if (name == null || !mounted) return;
+    await _annotations.add(
+      documentPath: documentPath,
+      documentName: documentName,
+      name: name,
+      text: text,
+      page: page,
+    );
+    if (!context.mounted) return;
+    ScaffoldMessenger.of(context)
+      ..hideCurrentSnackBar()
+      ..showSnackBar(const SnackBar(content: Text('Anotação salva.')));
+  }
+
   /// Só empurra o leitor depois que o seletor devolve um PDF validado.
   Future<String?> _openPdf() async {
     final navigator = _navigatorKey.currentState;
@@ -95,6 +157,8 @@ class _DetiumAppState extends State<DetiumApp> {
                 pickPdf: picker,
                 onDocumentOpened: _handleDocumentOpened,
                 onProgressChanged: _handleProgressChanged,
+                annotationsPanelBuilder: _buildAnnotationsPanel,
+                onAnnotateSelection: _annotateSelection,
               ),
             ),
           ),
@@ -122,6 +186,8 @@ class _DetiumAppState extends State<DetiumApp> {
             pickPdf: _pickPdf,
             onDocumentOpened: _handleDocumentOpened,
             onProgressChanged: _handleProgressChanged,
+            annotationsPanelBuilder: _buildAnnotationsPanel,
+            onAnnotateSelection: _annotateSelection,
           ),
         ),
       ),

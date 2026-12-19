@@ -116,7 +116,32 @@ void main() {
     expect(() => engine.resetZoom(), returnsNormally);
     expect(() => engine.previousPage(), returnsNormally);
     expect(() => engine.nextPage(), returnsNormally);
+    expect(() => engine.goToPage(3), returnsNormally);
     expect(engine.zoomLabel, '100%');
+  });
+
+  test('goToPage navega para a página pedida e respeita os limites', () async {
+    final dir = await Directory.systemTemp.createTemp('detium_engine_test_');
+    addTearDown(() => dir.delete(recursive: true));
+    final file = File('${dir.path}/livro.pdf');
+    await file.writeAsBytes(const []);
+
+    await engine.loadFilePath(file.path);
+    engine.onDocumentLoaded(10);
+    await Future<void>.delayed(Duration.zero);
+    expect(engine.pageLabel, '1 / 10');
+
+    engine.goToPage(4);
+    await Future<void>.delayed(Duration.zero);
+    expect(engine.pageLabel, '4 / 10');
+
+    engine.goToPage(99);
+    await Future<void>.delayed(Duration.zero);
+    expect(engine.pageLabel, '10 / 10');
+
+    engine.goToPage(0);
+    await Future<void>.delayed(Duration.zero);
+    expect(engine.pageLabel, '1 / 10');
   });
 
   test(

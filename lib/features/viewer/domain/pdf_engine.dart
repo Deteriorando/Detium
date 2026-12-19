@@ -189,21 +189,36 @@ class PdfEngine with ChangeNotifier {
     _goToPage(_pageNumber + 1);
   }
 
+  /// Navega para uma página específica, limitada ao total do documento.
+  ///
+  /// Usado pelos cards de anotação para voltar à página onde foram salvas.
+  void goToPage(int page) {
+    if (!hasDocument || _pageCount < 1) return;
+    _goToPage(page.clamp(1, _pageCount));
+  }
+
   /// Navega mantendo o zoom atual: o `goToPage` do pdfrx reduz o zoom para
   /// caber a página inteira, o que desfaria o zoom escolhido pelo usuário.
   void _goToPage(int page) {
+    final safePage = _pageCount > 0 ? page.clamp(1, _pageCount) : page;
     final controller = _pdfViewerController;
-    if (!controller.isReady) return;
+    if (!controller.isReady) {
+      if (safePage >= 1 && _pageNumber != safePage) {
+        _pageNumber = safePage;
+        _notifyLater();
+      }
+      return;
+    }
     final layouts = controller.layout.pageLayouts;
-    if (page < 1 || page > layouts.length) return;
+    if (safePage < 1 || safePage > layouts.length) return;
     final target = controller.calcMatrixFor(
-      layouts[page - 1].center,
+      layouts[safePage - 1].center,
       zoom: _baseZoom * _zoomLevel,
     );
     // Atualiza a página na hora: cliques seguidos não devem mirar a mesma
     // página enquanto a animação anterior não termina.
-    if (_pageNumber != page) {
-      _pageNumber = page;
+    if (_pageNumber != safePage) {
+      _pageNumber = safePage;
       _notifyLater();
     }
     unawaited(

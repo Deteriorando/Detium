@@ -1,0 +1,278 @@
+import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
+
+import 'package:detium/app/app.dart';
+import 'package:detium/features/annotations/data/in_memory_annotations_repository.dart';
+import 'package:detium/features/annotations/domain/annotation.dart';
+import 'package:detium/features/annotations/domain/annotations_controller.dart';
+import 'package:detium/features/annotations/presentation/widgets/annotation_card.dart';
+import 'package:detium/features/annotations/presentation/widgets/annotation_name_dialog.dart';
+import 'package:detium/features/annotations/presentation/widgets/annotations_panel.dart';
+import 'package:detium/features/history/data/in_memory_history_repository.dart';
+import 'package:detium/features/history/domain/reading_history.dart';
+import 'package:detium/features/viewer/domain/pdf_selection.dart';
+import 'package:detium/features/viewer/presentation/viewer_page.dart';
+
+void main() {
+  test('formatAnnotationCreatedAt usa data e hora fixas', () {
+    expect(
+      formatAnnotationCreatedAt(DateTime(2026, 1, 5, 9, 7)),
+      '05/01/2026 09:07',
+    );
+  });
+
+  testWidgets(
+    'AnnotationCard mostra nome, página, horário e responde ao toque',
+    (tester) async {
+      final annotation = Annotation(
+        id: 'a1',
+        documentPath: '/livros/estudo.pdf',
+        documentName: 'estudo.pdf',
+        name: 'Definição de entropia',
+        text: 'A entropia mede a desordem.',
+        page: 12,
+        createdAt: DateTime(2026, 12, 19, 14, 30),
+      );
+      var tapped = 0;
+
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(
+            body: AnnotationCard(annotation: annotation, onTap: () => tapped++),
+          ),
+        ),
+      );
+
+      expect(find.text('Definição de entropia'), findsOneWidget);
+      expect(find.text('A entropia mede a desordem.'), findsOneWidget);
+      expect(find.text('Página 12'), findsOneWidget);
+      expect(find.text('19/12/2026 14:30'), findsOneWidget);
+
+      await tester.tap(find.byType(AnnotationCard));
+      expect(tapped, 1);
+    },
+  );
+
+  testWidgets('AnnotationsPanel lista apenas o documento e abre a anotação', (
+    tester,
+  ) async {
+    final controller = AnnotationsController(
+      repository: InMemoryAnnotationsRepository(),
+    );
+    addTearDown(controller.dispose);
+    await controller.load();
+    final visible = await controller.add(
+      documentPath: '/doc/a.pdf',
+      documentName: 'a.pdf',
+      name: 'Nota do documento A',
+      text: 'Trecho A',
+      page: 4,
+    );
+    await controller.add(
+      documentPath: '/doc/b.pdf',
+      documentName: 'b.pdf',
+      name: 'Nota do documento B',
+      text: 'Trecho B',
+      page: 9,
+    );
+
+    Annotation? opened;
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: AnnotationsPanel(
+            controller: controller,
+            documentPath: '/doc/a.pdf',
+            onOpenAnnotation: (annotation) => opened = annotation,
+          ),
+        ),
+      ),
+    );
+
+    expect(find.text('Anotações'), findsOneWidget);
+    expect(find.text('Nota do documento A'), findsOneWidget);
+    expect(find.text('Nota do documento B'), findsNothing);
+    expect(find.text('Página 4'), findsOneWidget);
+
+    await tester.tap(find.byKey(ValueKey('annotation-card-${visible.id}')));
+    expect(opened, visible);
+  });
+
+  testWidgets('AnnotationsPanel mostra estados vazios', (tester) async {
+    final controller = AnnotationsController(
+      repository: InMemoryAnnotationsRepository(),
+    );
+    addTearDown(controller.dispose);
+    await controller.load();
+
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: AnnotationsPanel(
+            controller: controller,
+            documentPath: '/doc/a.pdf',
+            onOpenAnnotation: (_) {},
+          ),
+        ),
+      ),
+    );
+    expect(find.text('Nenhuma anotação neste documento.'), findsOneWidget);
+
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: AnnotationsPanel(
+            controller: controller,
+            documentPath: null,
+            onOpenAnnotation: (_) {},
+          ),
+        ),
+      ),
+    );
+    expect(find.text('Nenhum documento aberto.'), findsOneWidget);
+  });
+
+  testWidgets('AnnotationNameDialog valida nome e devolve valor aparado', (
+    tester,
+  ) async {
+    String? result = 'nao-abriu';
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Builder(
+          builder: (context) => Scaffold(
+            body: TextButton(
+              onPressed: () async {
+                result = await showDialog<String>(
+                  context: context,
+                  builder: (_) => const AnnotationNameDialog(
+                    selectedText: 'Texto selecionado no PDF',
+                    pageNumber: 3,
+                  ),
+                );
+              },
+              child: const Text('Abrir diálogo'),
+            ),
+          ),
+        ),
+      ),
+    );
+
+    await tester.tap(find.text('Abrir diálogo'));
+    await tester.pumpAndSettle();
+    expect(find.text('Nova anotação'), findsOneWidget);
+    expect(find.text('Trecho selecionado — página 3'), findsOneWidget);
+    expect(find.text('Texto selecionado no PDF'), findsOneWidget);
+
+    await tester.tap(find.text('Salvar'));
+    await tester.pump();
+    expect(find.text('Informe um nome para a anotação.'), findsOneWidget);
+    expect(result, 'nao-abriu');
+
+    await tester.enterText(
+      find.byKey(const ValueKey('annotation-name-field')),
+      '  Ideia principal  ',
+    );
+    await tester.tap(find.text('Salvar'));
+    await tester.pumpAndSettle();
+
+    expect(result, 'Ideia principal');
+    expect(find.byType(AnnotationNameDialog), findsNothing);
+  });
+
+  testWidgets(
+    'Lápis na AppBar ativa/desativa o painel abaixo dela',
+    (tester) async {
+      await tester.pumpWidget(
+        MaterialApp(
+          home: PdfViewerPage(
+            initialSelection: const PdfSelectionSuccess(
+              name: 'livro.pdf',
+              path: '/caminho/que/nao/existe.pdf',
+            ),
+            annotationsPanelBuilder: (context, documentPath, onGoToPage) {
+              return Container(
+                key: const ValueKey('painel-de-teste'),
+                alignment: Alignment.center,
+                child: TextButton(
+                  key: const ValueKey('ir-para-pagina'),
+                  onPressed: () => onGoToPage(5),
+                  child: const Text('Ir para página 5'),
+                ),
+              );
+            },
+          ),
+        ),
+      );
+      await tester.runAsync(
+        () => Future<void>.delayed(const Duration(milliseconds: 50)),
+      );
+      await tester.pump();
+
+      expect(find.byTooltip('Anotações'), findsOneWidget);
+      expect(find.byKey(const ValueKey('toggle-annotations')), findsOneWidget);
+      expect(find.byKey(const ValueKey('painel-de-teste')), findsNothing);
+
+      await tester.tap(find.byKey(const ValueKey('toggle-annotations')));
+      await tester.pumpAndSettle();
+      expect(find.byKey(const ValueKey('painel-de-teste')), findsOneWidget);
+
+      final appBarBottom = tester.getBottomLeft(find.byType(AppBar)).dy;
+      final panelTop = tester
+          .getTopLeft(find.byKey(const ValueKey('painel-de-teste')))
+          .dy;
+      expect(panelTop, greaterThanOrEqualTo(appBarBottom));
+
+      await tester.tap(find.byKey(const ValueKey('toggle-annotations')));
+      await tester.pumpAndSettle();
+      expect(find.byKey(const ValueKey('painel-de-teste')), findsNothing);
+
+      await tester.tap(find.byKey(const ValueKey('toggle-annotations')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const ValueKey('ir-para-pagina')));
+      await tester.pumpAndSettle();
+      expect(find.byKey(const ValueKey('painel-de-teste')), findsNothing);
+    },
+  );
+
+  testWidgets('DetiumApp injeta o painel de anotações no leitor', (
+    tester,
+  ) async {
+    final history = ReadingHistory(
+      repository: InMemoryReadingHistoryRepository(),
+    );
+    final annotations = AnnotationsController(
+      repository: InMemoryAnnotationsRepository(),
+    );
+    addTearDown(history.dispose);
+    addTearDown(annotations.dispose);
+    await annotations.load();
+
+    await tester.pumpWidget(
+      DetiumApp(
+        history: history,
+        annotations: annotations,
+        pickPdf: () async => const PdfSelectionSuccess(
+          name: 'livro.pdf',
+          path: '/caminho/que/nao/existe.pdf',
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('Abrir PDF'));
+    await tester.pump();
+    await tester.runAsync(
+      () => Future<void>.delayed(const Duration(milliseconds: 50)),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.byType(PdfViewerPage), findsOneWidget);
+
+    await tester.tap(find.byKey(const ValueKey('toggle-annotations')));
+    await tester.pumpAndSettle();
+
+    expect(find.byType(AnnotationsPanel), findsOneWidget);
+    expect(find.text('Anotações'), findsOneWidget);
+    expect(find.text('Nenhum documento aberto.'), findsOneWidget);
+  });
+}

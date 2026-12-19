@@ -24,6 +24,7 @@ void main() {
 
     expect(controller.clearSelection(), isFalse);
     await controller.copySelection();
+    expect(await controller.selectedText(), isNull);
     controller.selectAll();
 
     controller.handlePointerDown(
