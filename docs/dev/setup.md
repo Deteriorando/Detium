@@ -77,6 +77,9 @@ lib/
     │   ├── domain/                   # Annotation, controller e contrato do repositório
     │   └── presentation/
     │       └── widgets/              # card, diálogo e painel lateral direito
+    ├── markings/
+    │   ├── data/                     # JSON local e fábrica do repositório
+    │   └── domain/                   # Marking, enums, controller e contrato
     ├── home/
     │   └── presentation/
     │       ├── home_page.dart
@@ -89,6 +92,8 @@ lib/
         ├── domain/
         │   ├── pdf_engine.dart       # PdfEngine (ChangeNotifier)
         │   ├── pdf_selection.dart    # resultado do seletor/validação
+        │   ├── selection_markup.dart # texto + geometria da seleção
+        │   ├── marking_overlay.dart  # contrato de pintura das marcações
         │   ├── click_sequence.dart   # contagem de cliques múltiplos
         │   ├── text_selection_range.dart # linha/parágrafo por geometria
         │   └── pdf_tool.dart         # enum PdfTool
@@ -116,9 +121,12 @@ Dependências novas para o histórico: `sqflite_common_ffi` + `sqlite3` (banco),
 empacota `libsqlite3.so` junto do bundle.
 
 As anotações usam o mesmo `path_provider`/`path`, gravando JSON
-(`<suporte>/annotations/annotations.json`) com `dart:convert`/`dart:io`. Detalhes em
-[Anotações de texto](../doc_app/ux_annotations.md) e
-[Implementação](../doc_architecture/annotations.md).
+(`<suporte>/annotations/annotations.json`) com `dart:convert`/`dart:io`. As marcações
+seguem o mesmo padrão em `<suporte>/markings/markings.json`. Detalhes em
+[Anotações de texto](../doc_app/ux_annotations.md),
+[Marcações de texto](../doc_app/ux_markings.md) e nas implementações
+([anotações](../doc_architecture/annotations.md) e
+[marcações](../doc_architecture/markings.md)).
 
 Arquitetura feature-first: [Feature-first](../doc_architecture/feature_first.md).
 

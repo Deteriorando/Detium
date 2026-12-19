@@ -19,6 +19,7 @@ Muitas pessoas vão falar que já existem ferramentas parecidas ou iguais a um l
 - [Módulo Home](doc_app/ux_home.md) — ✅ desktop Linux (mobile em validação)
 - [Visualizador PDF & Ferramentas](doc_app/ux_viewer.md) — ✅ MVP implementado
 - [Anotações de texto](doc_app/ux_annotations.md) — ✅ implementado (JSON local)
+- [Marcações de texto](doc_app/ux_markings.md) — ✅ marcação livre e vinculada (JSON local)
 - [Configurações & Sobre](doc_app/ux_settings.md) — 🚧 planejado
 - [Concorrência e Isolates](doc_app/concurrency.md)
 
@@ -30,6 +31,7 @@ Muitas pessoas vão falar que já existem ferramentas parecidas ou iguais a um l
 ### 🪛 Arquitetura
 - [Feature-first](doc_architecture/feature_first.md)
 - [Sistema de anotações — implementação](doc_architecture/annotations.md)
+- [Sistema de marcações — implementação](doc_architecture/markings.md)
 
 ### 🔧 Desenvolvimento
 - [Guia de desenvolvimento](dev/setup.md) — ambiente, comandos, convenções

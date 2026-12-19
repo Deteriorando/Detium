@@ -19,14 +19,17 @@ em `data/` e todas as interfaces em `presentation/widgets/`.
 3. Escolha **Anotar**. O diálogo **Nova anotação** mostra o trecho selecionado, a
    página e pede um nome para a anotação.
 4. Ao salvar, a anotação entra na lista do documento e é gravada no arquivo JSON.
-   O leitor confirma com a mensagem "Anotação salva.".
+   O mesmo trecho também recebe uma **marcação vinculada** (marca-texto) no PDF,
+   ignorando áreas já marcadas; se tudo já estiver marcado, a marcação existente é
+   mantida. O leitor confirma com a mensagem "Anotação salva.".
 5. Toque no **lápis** na AppBar do leitor: o painel lateral direito é ativado como
    uma camada abaixo da AppBar com os cards das anotações do documento atual. Um
    novo toque no lápis desativa o painel.
 6. Toque em um card para fechar o painel e navegar até a página salva na anotação,
    mantendo o zoom atual.
 7. Para excluir, toque no ícone de **lixeira** no canto do card: a anotação sai do
-   painel na hora e é removida do arquivo JSON.
+   painel na hora e é removida do arquivo JSON. As marcações vinculadas a ela também
+   são removidas; marcações livres permanecem no PDF.
 
 ## Painel lateral direito
 
@@ -90,6 +93,9 @@ em `data/` e todas as interfaces em `presentation/widgets/`.
 - Anotações são ordenadas pelo horário de criação (mais recentes primeiro).
 - Itens inválidos dentro de um arquivo válido são ignorados; arquivo ausente, vazio
   ou com JSON corrompido resulta em lista vazia sem derrubar o app.
+- As marcações vinculadas ficam em um arquivo separado,
+  `<suporte>/markings/markings.json`, com `mode: "annotation"` e `annotationId`
+  apontando para a anotação. Detalhes em [Marcações de texto](ux_markings.md).
 
 ## Componentes e arquivos
 
@@ -104,15 +110,16 @@ em `data/` e todas as interfaces em `presentation/widgets/`.
 | Painel | [`lib/features/annotations/presentation/widgets/annotations_panel.dart`](../../lib/features/annotations/presentation/widgets/annotations_panel.dart) | Camada lateral direita (`AnnotationsPanel`) com loading, vazio e lista |
 | Card | [`lib/features/annotations/presentation/widgets/annotation_card.dart`](../../lib/features/annotations/presentation/widgets/annotation_card.dart) | Nome, página, horário estático, prévia, toque para abrir e botão de remover |
 | Diálogo | [`lib/features/annotations/presentation/widgets/annotation_name_dialog.dart`](../../lib/features/annotations/presentation/widgets/annotation_name_dialog.dart) | Nome da anotação e prévia do trecho selecionado |
-| Ligação com o app | [`lib/app/app.dart`](../../lib/app/app.dart) | Cria o controller, abre o diálogo, salva e injeta o painel/callback no leitor |
+| Ligação com o app | [`lib/app/app.dart`](../../lib/app/app.dart) | Cria os controllers, abre o diálogo, salva a anotação + marcação vinculada e injeta o painel/callbacks no leitor |
 | Integração com o leitor | [`lib/features/viewer/presentation/viewer_page.dart`](../../lib/features/viewer/presentation/viewer_page.dart) | Botão de lápis que ativa/desativa a camada no corpo abaixo da AppBar e navegação à página |
-| Menu de seleção | [`lib/features/viewer/presentation/selection/pdf_selection_menu.dart`](../../lib/features/viewer/presentation/selection/pdf_selection_menu.dart) | Item **Anotar** ao lado de Copiar/Selecionar tudo |
+| Menu de seleção | [`lib/features/viewer/presentation/selection/pdf_selection_menu.dart`](../../lib/features/viewer/presentation/selection/pdf_selection_menu.dart) | Itens **Marcar** e **Anotar** ao lado de Copiar/Selecionar tudo |
+| Marcação vinculada | [`lib/features/markings/domain/marking.dart`](../../lib/features/markings/domain/marking.dart) e [`markings_controller.dart`](../../lib/features/markings/domain/markings_controller.dart) | `MarkingMode.annotation`, `annotationId` e remoção em cascata |
 | Navegação | [`lib/features/viewer/domain/pdf_engine.dart`](../../lib/features/viewer/domain/pdf_engine.dart) | `goToPage(page)` com limite de páginas e zoom preservado |
 
 ## Limitações atuais
 
-- A anotação guarda um trecho de texto; marca-texto colorido, borracha e desenho
-  livre ainda não existem.
+- A anotação guarda um trecho de texto e cria uma marcação vinculada; ainda não há
+  escolha de cores, borracha ou desenho livre.
 - PDFs escaneados sem camada de texto não selecionam (e, portanto, não geram
   anotação de texto).
 - Ainda não há interface para editar o nome ou o texto de uma anotação (a exclusão

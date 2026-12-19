@@ -14,6 +14,7 @@ Leitor de documentos PDF multiplataforma (desktop Linux/Windows e mobile) desenv
 - Ferramenta de movimentação da página (*pan*).
 - Seleção de texto.
 - Anotações de texto nomeadas, com painel lateral direito, cards por documento, remoção pelo card e navegação à página salva; persistência em JSON no desktop/mobile.
+- Marcações de texto (marca-texto) em dois modos: livres, criadas por botão/menu sem anotação, e vinculadas às anotações; geometria persistida em JSON e repintada sobre o PDF em qualquer zoom.
 - Controle de zoom entre 100% e 300%, com botões de ajuste e opção de redefinição.
 - Navegação entre páginas, com indicador da página atual e do total de páginas.
 
@@ -91,6 +92,7 @@ lib/
 │   └── widgets/                      # Overlays e mensagens de espera genéricos
 └── features/
     ├── annotations/                  # Anotações de texto (JSON no desktop/mobile)
+    ├── markings/                     # Marcações/marca-texto (JSON no desktop/mobile)
     ├── history/                      # Histórico de leitura (SQLite)
     ├── home/                         # Home e livros recentes
     └── viewer/
@@ -108,7 +110,7 @@ docs/                                 # Documentação técnica
 
 A documentação técnica está localizada no diretório [`docs/`](docs/README.md).
 
-Ela contém informações sobre arquitetura, renderização, concorrência, gerenciamento de memória e especificações da interface, incluindo as [anotações de texto](docs/doc_app/ux_annotations.md) e sua [implementação](docs/doc_architecture/annotations.md).
+Ela contém informações sobre arquitetura, renderização, concorrência, gerenciamento de memória e especificações da interface, incluindo as [anotações de texto](docs/doc_app/ux_annotations.md), as [marcações de texto](docs/doc_app/ux_markings.md) e suas implementações ([anotações](docs/doc_architecture/annotations.md) e [marcações](docs/doc_architecture/markings.md)).
 
 ## Licença
 

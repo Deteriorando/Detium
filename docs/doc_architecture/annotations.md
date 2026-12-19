@@ -30,6 +30,11 @@ A feature não importa o leitor. A composição fica em `lib/app/app.dart`, que 
 Assim o leitor só conhece contratos genéricos e a feature-first continua valendo:
 `viewer` não importa a `presentation` de `annotations`.
 
+Ao salvar uma anotação, o app também cria uma marcação vinculada na feature
+`markings` (`MarkingMode.annotation`, com `annotationId`). A anotação continua sendo
+o registro nomeado do painel; a marcação é o destaque visual no PDF. Detalhes em
+[Sistema de marcações — implementação](markings.md).
+
 ## Domínio
 
 ### `Annotation`
@@ -148,17 +153,22 @@ some com o card na hora) e enfileira a regravação do JSON.
 
 ### 4. Criação a partir da seleção de texto
 
-- `PdfSelectionController.selectedText()` lê `delegate.getSelectedText()`, apara
-  espaços e devolve `null` se não houver documento pronto/seleção.
-- `buildPdfSelectionContextMenu` ganhou o parâmetro opcional `onAnnotate`; quando
-  informado e há texto selecionado, inclui o item **Anotar** (tipo custom com
-  `label`). O item chama `dismissContextMenu()` e o callback.
+- `PdfSelectionController.selectedMarkup()` lê
+  `delegate.getSelectedTextRanges()` e devolve `SelectionMarkup` com o texto e os
+  retângulos de cada página (usados também pelas marcações).
+- `buildPdfSelectionContextMenu` ganhou os parâmetros opcionais `onAnnotate` e
+  `onMark`; quando informados e há texto selecionado, inclui **Anotar** e **Marcar**
+  (tipo custom com `label`). Cada item chama `dismissContextMenu()` e o callback.
 - `PdfRenderView` recebe `onAnnotateSelection` opcional; ao acionar o item, obtém o
-  texto pelo controller de seleção e repassa ao `PdfViewerPage`.
-- `PdfViewerPage._handleAnnotateSelection` descobre caminho/nome/página atuais e
-  chama o callback do app. O app abre o `AnnotationNameDialog`, que valida nome não
-  vazio (máximo 80 caracteres), mostra prévia do trecho e página, e devolve o nome
-  aparado.
+  `SelectionMarkup` pelo controller de seleção e repassa ao `PdfViewerPage`.
+- `PdfViewerPage._handleAnnotateSelection` descobre caminho/nome atuais e chama o
+  callback do app. O app abre o `AnnotationNameDialog`, que valida nome não vazio
+  (máximo 80 caracteres), mostra prévia do trecho e página, e devolve o nome aparado.
+- Depois de salvar a anotação, `DetiumApp._annotateSelection` chama
+  `MarkingsController.unmarkedSpans` para descontar as áreas já marcadas. Se restar
+  algum retângulo novo, chama `MarkingsController.add` com `MarkingMode.annotation` e
+  o id da anotação; se tudo já estiver marcado, mantém a marcação existente sem
+  duplicar. A remoção da anotação remove as marcações vinculadas.
 
 ## Testes
 
