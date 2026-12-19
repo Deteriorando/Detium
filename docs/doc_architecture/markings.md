@@ -208,10 +208,25 @@ do mesmo documento em duas etapas:
    retângulos da marcação, na mesma página (tolerância de 1 ponto do PDF). Assim, a
    mesma palavra em outro lugar da página ainda pode ser marcada.
 
-Só quando as duas condições valem para a mesma marcação a seleção é considerada
-repetida; nesse caso o app não grava nada e mostra
-**"esta parte do texto já está marcada."**. `MarkingsController.isAlreadyMarked`
-aplica a verificação apenas às marcações do documento informado.
+`MarkingsController.isAlreadyMarked` aplica a verificação apenas às marcações do
+documento informado; quando ela detecta um trecho já coberto, o app mostra
+**"esta parte do texto já está marcada."**.
+
+#### Alternância da marcação livre (remover ao marcar de novo)
+
+Quando a seleção tem **exatamente os mesmos caracteres** e a mesma geometria de
+uma marcação livre existente, `DetiumApp._freeMarking` chama
+`MarkingsController.removeMatchingFreeMarking`. A marcação é removida do estado e
+do JSON, funcionando como alternância (clicar em **Marcar** sobre o mesmo trecho
+liga/desliga o destaque).
+
+`findMatchingMarking` compara os runas sem espaços para exigir igualdade exata dos
+caracteres e confere a cobertura geométrica. `removeMatchingFreeMarking` só age
+quando `marking.mode == MarkingMode.free`; uma marcação vinculada à anotação
+(`MarkingMode.annotation`) retorna `false`, o app mostra o aviso de trecho já
+marcado e a marcação permanece. Marcações vinculadas só são removidas por
+`DetiumApp._removeAnnotation` (botão de lixeira do painel) via
+`removeByAnnotationId`.
 
 #### Remoção das áreas já marcadas
 
@@ -295,7 +310,7 @@ O leitor continua conhecendo apenas `Listenable`, `MarkingOverlayBuilder`,
 
 | Arquivo | Cobertura |
 |---|---|
-| `test/markings_controller_test.dart` | Serialização do modelo, enums, retângulos inválidos, ordenação, filtros por documento/anotação, remoção vinculada, persistência JSON, criação durante a carga, verificação caractere a caractere/geométrica de marcação repetida e subtração das áreas já marcadas |
+| `test/markings_controller_test.dart` | Serialização do modelo, enums, retângulos inválidos, ordenação, filtros por documento/anotação, remoção vinculada, persistência JSON, criação durante a carga, verificação caractere a caractere/geométrica de marcação repetida, subtração das áreas já marcadas e alternância/remoção apenas de marcação livre |
 | `test/json_markings_repository_test.dart` | Caminho `markings/markings.json`, conteúdo versionado, persistência entre instâncias, tolerância a itens/arquivo inválidos |
 | `test/widget_test.dart` | Botão **Marcar seleção** da barra flutuante |
 | `test/annotations_widget_test.dart` | Painel delegando a remoção ao callback do app (usado para remover marcações vinculadas) |

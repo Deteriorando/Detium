@@ -195,6 +195,28 @@ bool isSelectionAlreadyMarked({
   return false;
 }
 
+/// Devolve a marcação existente que tem exatamente os mesmos caracteres da
+/// seleção (ignorando espaços) e cobre toda a sua geometria; ou `null` se
+/// nenhuma corresponder. Usado para alternar uma marcação livre ao clicar de
+/// novo no mesmo trecho.
+Marking? findMatchingMarking({
+  required String text,
+  required List<MarkingSpan> spans,
+  required Iterable<Marking> existing,
+}) {
+  final candidate = _charactersWithoutWhitespace(text);
+  if (candidate.isEmpty || !spans.any((span) => span.rects.isNotEmpty)) {
+    return null;
+  }
+
+  for (final marking in existing) {
+    final marked = _charactersWithoutWhitespace(marking.text);
+    if (!listEquals(marked, candidate)) continue;
+    if (_geometryCovered(spans, marking.spans)) return marking;
+  }
+  return null;
+}
+
 List<int> _charactersWithoutWhitespace(String text) {
   final compact = text.replaceAll(RegExp(r'\s+', unicode: true), '');
   return compact.runes.toList(growable: false);

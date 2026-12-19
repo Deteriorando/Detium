@@ -29,12 +29,18 @@ O modo fica salvo no campo `mode` (`free`/`annotation`). No modo vinculado, o ca
    - abra o menu de contexto e escolha **Marcar**.
 4. O destaque aparece imediatamente. Se a seleção incluir texto já marcado, os
    quadrados já cobertos são ignorados e só as áreas novas são destacadas — não há
-   sobreposição nem escurecimento acumulado. Se tudo já estiver marcado, o app não
-   duplica a marcação e mostra **"esta parte do texto já está marcada."**.
+   sobreposição nem escurecimento acumulado.
+   - Se a seleção corresponder exatamente a uma **marcação livre**, clicar em
+     **Marcar** de novo remove a marcação (alterna liga/desliga).
+   - Se a seleção já estiver toda coberta por outras marcações (por exemplo, só um
+     trecho de uma marcação livre maior ou uma marcação vinculada a anotação), o
+     app mostra **"esta parte do texto já está marcada."**.
 5. Para criar uma anotação já com marcação, escolha **Anotar** no menu de contexto,
    dê um nome e salve. A anotação e o destaque são criados juntos; áreas já marcadas
    são ignoradas e, se o trecho inteiro já estiver marcado, a anotação é salva e a
-   marcação existente é mantida.
+   marcação existente é mantida. Marcações vinculadas a anotações não são removidas
+   ao marcar o trecho de novo: só saem quando a anotação é excluída pelo botão de
+   lixeira do painel.
 
 Se o botão for acionado sem seleção, o app mostra **"Selecione um texto para
 marcar."**. Se a seleção não tiver geometria utilizável, mostra **"Não foi possível

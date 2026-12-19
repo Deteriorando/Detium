@@ -57,6 +57,39 @@ class MarkingsController extends ChangeNotifier {
     );
   }
 
+  /// Devolve a marcação do documento com exatamente os mesmos caracteres e
+  /// geometria da seleção, se existir.
+  Marking? matchingMarking({
+    required String documentPath,
+    required String text,
+    required List<MarkingSpan> spans,
+  }) {
+    return findMatchingMarking(
+      text: text,
+      spans: spans,
+      existing: forDocument(documentPath),
+    );
+  }
+
+  /// Alterna uma marcação livre: remove e devolve `true` quando a seleção
+  /// corresponde a uma marcação `free`. Marcações vinculadas a anotações
+  /// (`annotation`) não são removidas por aqui — só quando a anotação é
+  /// excluída pelo botão do painel.
+  Future<bool> removeMatchingFreeMarking({
+    required String documentPath,
+    required String text,
+    required List<MarkingSpan> spans,
+  }) async {
+    final match = matchingMarking(
+      documentPath: documentPath,
+      text: text,
+      spans: spans,
+    );
+    if (match == null || match.mode != MarkingMode.free) return false;
+    await remove(match.id);
+    return true;
+  }
+
   /// Retângulos da seleção que ainda não estão cobertos por marcações do
   /// documento; os quadrados já marcados são ignorados.
   List<MarkingSpan> unmarkedSpans({

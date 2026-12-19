@@ -232,6 +232,17 @@ class _DetiumAppState extends State<DetiumApp> {
         );
       return;
     }
+    // Clicar de novo no mesmo trecho de uma marcação livre remove o destaque.
+    // Marcações vinculadas a anotações só saem quando a anotação é excluída
+    // pelo botão do painel de anotações.
+    if (await _markings.removeMatchingFreeMarking(
+      documentPath: documentPath,
+      text: selection.text,
+      spans: spans,
+    )) {
+      return;
+    }
+    if (!context.mounted) return;
     if (_markings.isAlreadyMarked(
       documentPath: documentPath,
       text: selection.text,

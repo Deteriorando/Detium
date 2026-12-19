@@ -114,9 +114,12 @@ Detalhes de dados e arquivos em [Anotações de texto](ux_annotations.md) e
    `PdfRenderView` lê `selectedMarkup()` e entrega o texto + geometria ao app.
 3. O app converte os retângulos para `MarkingSpan`, verifica se os caracteres já
    estão cobertos por uma marcação na mesma posição e subtrai as áreas já marcadas.
-   Se restar algum quadrado novo, salva só essas áreas com `MarkingMode.free` em
-   `<suporte>/markings/markings.json` (sem popup de sucesso). Se tudo já estiver
-   marcado, mostra "esta parte do texto já está marcada.".
+   - Se a seleção corresponder a uma marcação livre, remove-a (alternância).
+   - Se restar algum quadrado novo, salva só essas áreas com `MarkingMode.free` em
+     `<suporte>/markings/markings.json` (sem popup de sucesso).
+   - Se tudo já estiver coberto (inclusive marcação vinculada a anotação), mostra
+     "esta parte do texto já está marcada.". Marcações vinculadas só saem quando a
+     anotação é excluída pelo botão de lixeira do painel.
 4. Para uma marcação vinculada, salvar uma anotação: o app cria a marcação com
    `MarkingMode.annotation` e `annotationId` usando apenas as áreas ainda não
    marcadas; se o trecho já estiver todo marcado, mantém a marcação existente.

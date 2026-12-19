@@ -213,6 +213,76 @@ void main() {
     );
   });
 
+  test('removeMatchingFreeMarking alterna livre e preserva marcação vinculada', () async {
+    final controller = MarkingsController(repository: _DelayedRepository([]));
+    addTearDown(controller.dispose);
+    await controller.load();
+    const spans = [
+      MarkingSpan(
+        page: 2,
+        rects: [MarkingRect(left: 10, top: 100, right: 50, bottom: 90)],
+      ),
+    ];
+    final free = await controller.add(
+      documentPath: '/doc/a.pdf',
+      documentName: 'a.pdf',
+      mode: MarkingMode.free,
+      text: 'Trecho marcado',
+      page: 2,
+      spans: spans,
+    );
+    final linked = await controller.add(
+      documentPath: '/doc/a.pdf',
+      documentName: 'a.pdf',
+      mode: MarkingMode.annotation,
+      annotationId: 'a1',
+      text: 'Outro trecho',
+      page: 2,
+      spans: spans,
+    );
+
+    // Só considera correspondência exata dos caracteres.
+    expect(
+      controller.matchingMarking(
+        documentPath: '/doc/a.pdf',
+        text: 'Trecho',
+        spans: spans,
+      ),
+      isNull,
+    );
+    expect(
+      controller.matchingMarking(
+        documentPath: '/doc/a.pdf',
+        text: 'Trecho marcado',
+        spans: spans,
+      ),
+      free,
+    );
+
+    // Marcação livre é removida ao marcar o mesmo trecho de novo.
+    expect(
+      await controller.removeMatchingFreeMarking(
+        documentPath: '/doc/a.pdf',
+        text: 'Trecho marcado',
+        spans: spans,
+      ),
+      isTrue,
+    );
+    expect(controller.markings.map((m) => m.id), isNot(contains(free.id)));
+
+    // Marcação vinculada à anotação não é removida por aqui.
+    expect(
+      await controller.removeMatchingFreeMarking(
+        documentPath: '/doc/a.pdf',
+        text: 'Outro trecho',
+        spans: spans,
+      ),
+      isFalse,
+    );
+    expect(controller.markings.map((m) => m.id), contains(linked.id));
+    await controller.flush();
+  });
+
   test('MarkingsController.isAlreadyMarked considera só o documento atual', () async {
     final repository = _DelayedRepository([]);
     final controller = MarkingsController(repository: repository);
