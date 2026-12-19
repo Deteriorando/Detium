@@ -114,4 +114,4 @@ Ela contém informações sobre arquitetura, renderização, concorrência, gere
 
 Este projeto está sob a licença [MIT](LICENSE).
 
-© 2026 Arthur Machado.
+© 2026 Deteriorando
