@@ -19,8 +19,9 @@
 - `PdfEngine.clear()` revoga o Blob URL, anula `_pdfBytes`, `_pdfUrl`, `_pdfFile` e
   `_archiveName`, incrementa a `documentRevision` e reseta página/zoom. Trocar
   `documentRevision` desmonta o `PdfViewer`, que libera o documento PDFium.
-- A AppBar do leitor não tem ações de abrir/fechar; voltar para a Home desmonta a
-  `PdfViewerPage` e o `dispose` da engine libera documento, URL e cache.
+- A AppBar do leitor não tem ações de abrir/fechar (apenas o botão de anotações);
+  voltar para a Home desmonta a `PdfViewerPage` e o `dispose` da engine libera
+  documento, URL e cache.
 - `PdfEngine.dispose()` cancela timers, remove o listener do controller, revoga a URL
   e marca a engine como descartada (notificações tardias são ignoradas).
 - O zoom máximo é **300%** (`PdfEngine.maxZoom`). O custo de um raster cresce com o

@@ -25,6 +25,22 @@ lib/
 │       ├── blocking_wait_overlay.dart # bloqueio modal de espera
 │       └── waiting_messages.dart      # mensagens de espera
 └── features/
+    ├── annotations/
+    │   ├── data/
+    │   │   ├── annotations_repository_factory.dart # import condicional
+    │   │   ├── annotations_repository_io.dart      # desktop: JSON
+    │   │   ├── annotations_repository_stub.dart    # web: memória
+    │   │   ├── json_annotations_repository.dart    # <suporte>/annotations/annotations.json
+    │   │   └── in_memory_annotations_repository.dart
+    │   ├── domain/
+    │   │   ├── annotation.dart                     # modelo + JSON
+    │   │   ├── annotations_controller.dart         # ChangeNotifier + fila de gravação
+    │   │   └── annotations_repository.dart         # contrato de persistência
+    │   └── presentation/
+    │       └── widgets/
+    │           ├── annotation_card.dart
+    │           ├── annotation_name_dialog.dart
+    │           └── annotations_panel.dart
     ├── home/
     │   └── presentation/
     │       ├── home_page.dart
@@ -80,12 +96,20 @@ O `ReadingHistory` também não importa widgets: depende de `foundation` e do co
 
 ### Fluxo entre features
 
-- `app/app.dart` é a camada de composição: cria o `ReadingHistory`, monta a
-  `HomePage` e só abre a `PdfViewerPage` depois que o seletor devolve um
-  `PdfSelectionSuccess` ou que um caminho recente passa em `validatePdfPath`.
-- O `viewer` não conhece o histórico: expõe callbacks (`onDocumentOpened`,
-  `onProgressChanged`) que o `app` conecta ao `ReadingHistory`; por enquanto eles só
-  são disparados para documentos locais (desktop).
+- `app/app.dart` é a camada de composição: cria o `ReadingHistory` e o
+  `AnnotationsController`, monta a `HomePage` e só abre a `PdfViewerPage` depois que
+  o seletor devolve um `PdfSelectionSuccess` ou que um caminho recente passa em
+  `validatePdfPath`.
+- O `viewer` não conhece o histórico nem a feature de anotações: expõe callbacks
+  (`onDocumentOpened`, `onProgressChanged`) conectados ao `ReadingHistory`, e recebe
+  do app um `AnnotationsPanelBuilder` e um `AnnotateSelectionCallback` genéricos.
+  Assim o lápis na AppBar ativa/desativa a camada montada pelo app com
+  `AnnotationsPanel` dentro do corpo abaixo da AppBar, e o item "Anotar" do menu de
+  seleção só aparece quando o app injeta o callback de criação.
+- A feature `annotations` mantém todos os seus widgets em
+  `presentation/widgets/`; o controller e o repositório JSON são independentes do
+  leitor. O app abre o `AnnotationNameDialog`, chama `AnnotationsController.add` e
+  persiste via `JsonAnnotationsRepository` no desktop (memória na web).
 - A `home` conhece o domínio de `history` (`ReadingHistory`/`ReadingHistoryEntry`),
   mas não abre o `viewer` diretamente: recebe callbacks assíncronos
   `onOpenPdf`/`onOpenRecent` (`Future<String?>`, erro ou `null`) e mostra a espera
@@ -109,17 +133,16 @@ O `ReadingHistory` também não importa widgets: depende de `foundation` e do co
 
 ## Próximas features
 
-Quando Configurações e Anotações forem criadas, devem nascer como:
+`annotations` foi criada seguindo essa estrutura (`domain/`, `data/` e
+`presentation/widgets/`). Quando `settings` for criada, deve nascer como:
 
 ```
 features/
 ├── home/         # já existe
 ├── history/      # já existe
 ├── viewer/       # já existe
-├── settings/
-│   ├── domain/
-│   └── presentation/
-└── annotations/
+├── annotations/  # já existe
+└── settings/
     ├── domain/
     └── presentation/
 ```
@@ -144,4 +167,10 @@ features/
   seleção de linha/parágrafo por geometria, sequência de cliques e segurança das ações
   do controller sem documento.
 - `test/pdf_viewer_states_test.dart`: estados de carregamento/vazio/erro do viewer.
+- `test/annotations_controller_test.dart`: JSON do modelo, validações, carga/
+  ordenação/filtro, adição/remoção, persistência e merge durante o carregamento.
+- `test/json_annotations_repository_test.dart`: caminho e formato do arquivo JSON,
+  persistência entre instâncias e tolerância a dados inválidos.
+- `test/annotations_widget_test.dart`: card, painel, diálogo, botão de lápis
+  ativando/desativando a camada abaixo da AppBar e injeção do painel via `DetiumApp`.
 - Regras de negócio novas devem entrar como testes unitários de domínio, sem UI.

@@ -13,6 +13,7 @@ Leitor de documentos PDF multiplataforma desenvolvido com **Flutter** e **Dart**
 - Barra de ferramentas flutuante com efeito de vidro (*backdrop blur*).
 - Ferramenta de movimentação da página (*pan*).
 - Seleção de texto.
+- Anotações de texto nomeadas, com painel lateral direito, cards por documento e navegação à página salva; persistência em JSON no desktop.
 - Controle de zoom entre 100% e 300%, com botões de ajuste e opção de redefinição.
 - Navegação entre páginas, com indicador da página atual e do total de páginas.
 
@@ -105,7 +106,7 @@ docs/                                 # Documentação técnica
 
 A documentação técnica está localizada no diretório [`docs/`](docs/README.md).
 
-Ela contém informações sobre arquitetura, renderização, concorrência, gerenciamento de memória e especificações da interface.
+Ela contém informações sobre arquitetura, renderização, concorrência, gerenciamento de memória e especificações da interface, incluindo as [anotações de texto](docs/doc_app/ux_annotations.md) e sua [implementação](docs/doc_architecture/annotations.md).
 
 ## Licença
 

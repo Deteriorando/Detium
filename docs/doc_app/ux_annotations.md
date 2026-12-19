@@ -1,0 +1,123 @@
+[← Voltar ao índice](../README.md)
+
+# Anotações de texto
+
+> **Status:** ✅ implementado no desktop. Na web as anotações funcionam em memória
+> (sem persistência entre execuções) porque não há um caminho local estável.
+
+O Detium permite guardar trechos selecionados de um PDF como anotações nomeadas e
+voltar depois à página onde cada uma foi criada. O sistema vive em uma feature
+separada (`lib/features/annotations/`), com as regras em `domain/`, a persistência
+em `data/` e todas as interfaces em `presentation/widgets/`.
+
+## Como usar
+
+1. Abra um PDF no leitor e ative a ferramenta **Selecionar texto** na barra
+   flutuante.
+2. Selecione um trecho (arrastando, duplo clique para palavra, triplo para linha ou
+   quádruplo para parágrafo) e abra o menu de contexto.
+3. Escolha **Anotar**. O diálogo **Nova anotação** mostra o trecho selecionado, a
+   página e pede um nome para a anotação.
+4. Ao salvar, a anotação entra na lista do documento e é gravada no arquivo JSON.
+   O leitor confirma com a mensagem "Anotação salva.".
+5. Toque no **lápis** na AppBar do leitor: o painel lateral direito é ativado como
+   uma camada abaixo da AppBar com os cards das anotações do documento atual. Um
+   novo toque no lápis desativa o painel.
+6. Toque em um card para fechar o painel e navegar até a página salva na anotação,
+   mantendo o zoom atual.
+
+## Painel lateral direito
+
+- É uma camada (`Positioned` dentro do `Stack` do corpo do leitor), posicionada à
+  direita e **abaixo da AppBar** (não é mais um `Scaffold.endDrawer`).
+- O botão de lápis (`Icons.edit`, tooltip **Anotações**, chave `toggle-annotations`)
+  na AppBar **ativa e desativa** o painel; quando ativo, o botão fica destacado
+  (`isSelected`).
+- Enquanto o painel está fechado o widget nem é montado; a largura da camada é de
+  360 px e ela cobre o viewer/barra flutuante sem deslocar a página.
+- Lista apenas as anotações do documento aberto, das mais recentes para as mais
+  antigas.
+- Cada card exibe:
+  - **nome da anotação**;
+  - **página salva** (`Página N`);
+  - **horário de criação estático** (`dd/MM/aaaa HH:mm`), diferente do histórico
+    da Home, que usa tempo relativo;
+  - o trecho selecionado como prévia (limitado a três linhas).
+- O card inteiro é clicável e leva à página correspondente.
+- Estados: progresso enquanto o JSON é carregado, mensagem de lista vazia no
+  documento e mensagem quando nenhum documento está disponível.
+
+## Dados e arquivo JSON
+
+- **Arquivo (desktop):** `<diretório de suporte do app>/annotations/annotations.json`
+  (no Linux, dentro de `~/.local/share/` seguindo o diretório do app).
+- **Formato:** um objeto UTF-8 com versão de schema e a lista de anotações:
+
+```json
+{
+  "version": 1,
+  "annotations": [
+    {
+      "id": "1766155800000000-0",
+      "documentPath": "/caminho/livro.pdf",
+      "documentName": "livro.pdf",
+      "name": "Definição de entropia",
+      "text": "A entropia mede a desordem do sistema.",
+      "page": 12,
+      "createdAt": "2026-12-19T14:30:00.000"
+    }
+  ]
+}
+```
+
+| Campo | Significado |
+|---|---|
+| `id` | Identificador único gerado na criação |
+| `documentPath` | Caminho local do PDF no desktop (ou identificador de memória na web) |
+| `documentName` | Nome do documento exibido no leitor |
+| `name` | Nome da anotação informado pelo usuário |
+| `text` | Texto selecionado no PDF no momento da anotação |
+| `page` | Página salva (1-based) |
+| `createdAt` | Data/hora ISO 8601 da criação, exibida de forma estática |
+
+- O arquivo é reescrito em JSON legível (`JsonEncoder.withIndent`) e as gravações
+  são encadeadas em segundo plano para não bloquear a interface.
+- Anotações são ordenadas pelo horário de criação (mais recentes primeiro).
+- Itens inválidos dentro de um arquivo válido são ignorados; arquivo ausente, vazio
+  ou com JSON corrompido resulta em lista vazia sem derrubar o app.
+- Na web o repositório é em memória; não há persistência entre recarregamentos.
+
+## Componentes e arquivos
+
+| Componente | Arquivo | Responsabilidade |
+|---|---|---|
+| Modelo | [`lib/features/annotations/domain/annotation.dart`](../../lib/features/annotations/domain/annotation.dart) | `Annotation`: campos, `toJson`/`fromJson` e igualdade |
+| Estado | [`lib/features/annotations/domain/annotations_controller.dart`](../../lib/features/annotations/domain/annotations_controller.dart) | `ChangeNotifier`: carregar, ordenar, filtrar por documento, adicionar, remover e fila de gravação |
+| Contrato | [`lib/features/annotations/domain/annotations_repository.dart`](../../lib/features/annotations/domain/annotations_repository.dart) | Interface `loadAll`/`saveAll`/`close` |
+| JSON (desktop) | [`lib/features/annotations/data/json_annotations_repository.dart`](../../lib/features/annotations/data/json_annotations_repository.dart) | Lê/grava o arquivo JSON tolerante a falhas |
+| Memória (web/testes) | [`lib/features/annotations/data/in_memory_annotations_repository.dart`](../../lib/features/annotations/data/in_memory_annotations_repository.dart) | Mesma semântica sem disco |
+| Fábrica | [`lib/features/annotations/data/annotations_repository_factory.dart`](../../lib/features/annotations/data/annotations_repository_factory.dart) | Import condicional IO × web |
+| Painel | [`lib/features/annotations/presentation/widgets/annotations_panel.dart`](../../lib/features/annotations/presentation/widgets/annotations_panel.dart) | Camada lateral direita (`AnnotationsPanel`) com loading, vazio e lista |
+| Card | [`lib/features/annotations/presentation/widgets/annotation_card.dart`](../../lib/features/annotations/presentation/widgets/annotation_card.dart) | Nome, página, horário estático, prévia e toque |
+| Diálogo | [`lib/features/annotations/presentation/widgets/annotation_name_dialog.dart`](../../lib/features/annotations/presentation/widgets/annotation_name_dialog.dart) | Nome da anotação e prévia do trecho selecionado |
+| Ligação com o app | [`lib/app/app.dart`](../../lib/app/app.dart) | Cria o controller, abre o diálogo, salva e injeta o painel/callback no leitor |
+| Integração com o leitor | [`lib/features/viewer/presentation/viewer_page.dart`](../../lib/features/viewer/presentation/viewer_page.dart) | Botão de lápis que ativa/desativa a camada no corpo abaixo da AppBar e navegação à página |
+| Menu de seleção | [`lib/features/viewer/presentation/selection/pdf_selection_menu.dart`](../../lib/features/viewer/presentation/selection/pdf_selection_menu.dart) | Item **Anotar** ao lado de Copiar/Selecionar tudo |
+| Navegação | [`lib/features/viewer/domain/pdf_engine.dart`](../../lib/features/viewer/domain/pdf_engine.dart) | `goToPage(page)` com limite de páginas e zoom preservado |
+
+## Limitações atuais
+
+- A anotação guarda um trecho de texto; marca-texto colorido, borracha e desenho
+  livre ainda não existem.
+- PDFs escaneados sem camada de texto não selecionam (e, portanto, não geram
+  anotação de texto).
+- Ainda não há interface para editar ou excluir anotações (o controller já expõe
+  `remove` para uma próxima etapa).
+- A persistência JSON é do desktop; na web as anotações ficam em memória.
+
+## Veja também
+
+- [Implementação do sistema de anotações](../doc_architecture/annotations.md)
+- [Visualizador PDF & Ferramentas](ux_viewer.md)
+- [Módulo Home e histórico](ux_home.md)
+- [Arquitetura Feature-first](../doc_architecture/feature_first.md)

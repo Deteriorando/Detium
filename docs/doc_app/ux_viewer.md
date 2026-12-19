@@ -2,7 +2,7 @@
 
 # Módulo de Visualização do PDF e Ferramentas (Viewer Feature)
 
-> **Status:** ✅ funcional (MVP). A Home lista os livros recentes; o visualizador abre PDFs, retoma a última página pelo histórico, navega páginas, aplica zoom e alterna entre mover e selecionar texto.
+> **Status:** ✅ funcional (MVP). A Home lista os livros recentes; o visualizador abre PDFs, retoma a última página pelo histórico, navega páginas, aplica zoom, alterna entre mover e selecionar texto e salva anotações em um painel lateral direito.
 > O restante desta página separa o que **já existe** do que é **visão de produto**.
 
 ## ✅ Estado atual (implementado)
@@ -10,7 +10,7 @@
 | Recurso | Comportamento |
 |---|---|
 | Abertura | Botão "Abrir PDF" na [Home](ux_home.md) valida o arquivo antes de empurrar o viewer |
-| Abrir outro PDF | Apenas nos estados vazio/erro do `PdfRenderView`; bloqueia o app durante a seleção e só troca o documento após validar. A AppBar do leitor não tem ações |
+| Abrir outro PDF | Apenas nos estados vazio/erro do `PdfRenderView`; bloqueia o app durante a seleção e só troca o documento após validar. A AppBar do leitor tem o botão de lápis das anotações |
 | Retomar leitura | Item do histórico é validado na Home e abre o arquivo direto na última página lida |
 | Fechar PDF | Sair do leitor pela seta de voltar do `Scaffold`; o `dispose` descarrega o progresso e libera documento/URL |
 | Renderização | `PdfViewer` do pdfrx (arquivo local no desktop; Blob URL na web) |
@@ -19,7 +19,8 @@
 | Ferramenta seleção | `textSelectionParams.enabled: true`; arrastar seleciona texto (inclusive entre páginas), duplo clique seleciona a palavra, triplo clique seleciona a linha, quatro cliques selecionam o parágrafo e o clique simples limpa a seleção |
 | Seleção por linha/parágrafo | Triplo/quádruplo clique convertem o ponto clicado para coordenadas da página, carregam o texto estruturado do `pdfrx` (`PdfPageTextCache`) e aplicam `setTextSelectionPointRange`; a linha visual vai até a quebra `\n` e o parágrafo é delimitado por linha vazia, espaçamento vertical maior, mudança de alinhamento/indentação ou linha anterior curta |
 | Copiar texto | Menu de contexto (botão direito) e `Ctrl/Cmd+C` copiam a seleção mantendo-a ativa, com aviso "Texto copiado." em `SnackBar`; `Ctrl/Cmd+A` seleciona tudo e `Esc` limpa; PDFs sem permissão de cópia mostram "Este PDF não permite copiar texto." |
-| Menu de contexto | Itens próprios em português ("Copiar" e "Selecionar tudo") via `buildContextMenu` |
+| Menu de contexto | Itens próprios em português ("Anotar", "Copiar" e "Selecionar tudo") via `buildContextMenu` |
+| Anotações | Seleção de texto → **Anotar** no menu de contexto abre o diálogo de nome e salva em `<suporte>/annotations/annotations.json`; o lápis na AppBar abre o painel lateral direito com cards (nome, página e horário estático) que navegam à página salva. Detalhes em [Anotações de texto](ux_annotations.md) |
 | Zoom | Botões −/+ em passos de 25%, faixa de 100% a 300%; clicar no percentual volta a 100% |
 | Zoom pelo teclado | `Ctrl/Cmd +` (`=` ou `+` do teclado numérico) aumenta, `Ctrl/Cmd -` diminui e `Ctrl/Cmd 0` volta a 100%, usando os mesmos passos e limites da barra, com o viewer ou os botões focados |
 | Páginas | Botões ◀/▶ e indicador `atual / total`, sincronizados com o scroll |
@@ -30,8 +31,8 @@
 
 | Componente | Arquivo | Responsabilidade |
 |---|---|---|
-| Página | [`lib/features/viewer/presentation/viewer_page.dart`](../../lib/features/viewer/presentation/viewer_page.dart) | Scaffold, AppBar, composição do viewer + barra, bloqueio na troca de PDF, callbacks e debounce da página |
-| Estado | [`lib/features/viewer/domain/pdf_engine.dart`](../../lib/features/viewer/domain/pdf_engine.dart) | `PdfEngine` (`ChangeNotifier`): documento, `loadSelection`, página inicial, erro de abertura, ferramenta, zoom, página |
+| Página | [`lib/features/viewer/presentation/viewer_page.dart`](../../lib/features/viewer/presentation/viewer_page.dart) | Scaffold, AppBar com lápis que ativa/desativa as anotações, camada do painel no `Stack` do corpo (abaixo da AppBar), composição do viewer + barra, bloqueio na troca de PDF, callbacks e debounce da página |
+| Estado | [`lib/features/viewer/domain/pdf_engine.dart`](../../lib/features/viewer/domain/pdf_engine.dart) | `PdfEngine` (`ChangeNotifier`): documento, `loadSelection`, página inicial, erro de abertura, ferramenta, zoom, página e `goToPage` para os cards de anotação |
 | Resultado da seleção | [`lib/features/viewer/domain/pdf_selection.dart`](../../lib/features/viewer/domain/pdf_selection.dart) | `PdfSelectionResult` (cancelado/falha/sucesso) e `PdfPicker` |
 | Seletor + validação | [`lib/features/viewer/data/pdf_file_picker.dart`](../../lib/features/viewer/data/pdf_file_picker.dart) | `pickValidatedPdf`, `validatePdfPath` (extensão, existência, não vazio) e `validatePdfBytes` |
 | Overlay de bloqueio | [`lib/core/widgets/blocking_wait_overlay.dart`](../../lib/core/widgets/blocking_wait_overlay.dart) | `ModalBarrier` + progresso + mensagem |
@@ -40,10 +41,13 @@
 | Injeção | [`lib/features/viewer/presentation/pdf_engine_provider.dart`](../../lib/features/viewer/presentation/pdf_engine_provider.dart) | `InheritedNotifier` que expõe a engine aos widgets |
 | Seleção (linha/parágrafo) | [`lib/features/viewer/domain/text_selection_range.dart`](../../lib/features/viewer/domain/text_selection_range.dart) | `findClosestTextIndex`, `selectLineAt` e `selectParagraphAt`: localiza o caractere clicado e monta o intervalo de texto por geometria/quebras |
 | Sequência de cliques | [`lib/features/viewer/domain/click_sequence.dart`](../../lib/features/viewer/domain/click_sequence.dart) | `ClickSequenceTracker`: 3 cliques = linha, 4+ = parágrafo, com limite de tempo/distância |
-| Controller de seleção | [`lib/features/viewer/presentation/selection/pdf_selection_controller.dart`](../../lib/features/viewer/presentation/selection/pdf_selection_controller.dart) | Estado/ações de seleção: cliques múltiplos, supressão do tap que limparia a seleção, linha/parágrafo, copiar, selecionar tudo e limpar; recebe callbacks de mensagem/clipboard para ser testável |
+| Controller de seleção | [`lib/features/viewer/presentation/selection/pdf_selection_controller.dart`](../../lib/features/viewer/presentation/selection/pdf_selection_controller.dart) | Estado/ações de seleção: cliques múltiplos, supressão do tap que limparia a seleção, linha/parágrafo, copiar, selecionar tudo, limpar e `selectedText()` para anotar; recebe callbacks de mensagem/clipboard para ser testável |
 | Atalhos do leitor | [`lib/features/viewer/presentation/pdf_viewer_key_handler.dart`](../../lib/features/viewer/presentation/pdf_viewer_key_handler.dart) | Traduz teclas do `PdfViewer` em zoom (`keyboard_zoom.dart`), `Esc` para limpar seleção e `Ctrl/Cmd+C`/`A` para copiar/selecionar tudo |
-| Menu de contexto | [`lib/features/viewer/presentation/selection/pdf_selection_menu.dart`](../../lib/features/viewer/presentation/selection/pdf_selection_menu.dart) | `buildPdfSelectionContextMenu`: monta o menu pt-BR ("Copiar" e "Selecionar tudo") e omite cópia sem permissão |
-| Renderização | [`lib/features/viewer/presentation/pdf_render_view.dart`](../../lib/features/viewer/presentation/pdf_render_view.dart) | Ciclo de vida/assinatura estrutural, escolha de `PdfViewer.uri`/`.file`/`.data`, `initialPageNumber`, tema de seleção e ligação dos callbacks com controller/menu/atalhos |
+| Menu de contexto | [`lib/features/viewer/presentation/selection/pdf_selection_menu.dart`](../../lib/features/viewer/presentation/selection/pdf_selection_menu.dart) | `buildPdfSelectionContextMenu`: monta o menu pt-BR ("Anotar", "Copiar" e "Selecionar tudo"), omite cópia sem permissão e só inclui "Anotar" quando há callback de anotações |
+| Anotações (modelo/estado) | [`lib/features/annotations/domain/annotation.dart`](../../lib/features/annotations/domain/annotation.dart) e [`annotations_controller.dart`](../../lib/features/annotations/domain/annotations_controller.dart) | `Annotation` (JSON) e `AnnotationsController` (`ChangeNotifier`) com fila de gravação e filtro por documento |
+| Anotações (persistência) | [`lib/features/annotations/data/json_annotations_repository.dart`](../../lib/features/annotations/data/json_annotations_repository.dart) | Grava/lê `<suporte>/annotations/annotations.json`; memória na web |
+| Anotações (painel) | [`lib/features/annotations/presentation/widgets/`](../../lib/features/annotations/presentation/widgets/) | `AnnotationsPanel` (camada lateral direita abaixo da AppBar), `AnnotationCard` e `AnnotationNameDialog` (todos os componentes da feature) |
+| Renderização | [`lib/features/viewer/presentation/pdf_render_view.dart`](../../lib/features/viewer/presentation/pdf_render_view.dart) | Ciclo de vida/assinatura estrutural, escolha de `PdfViewer.uri`/`.file`/`.data`, `initialPageNumber`, tema de seleção e ligação dos callbacks com controller/menu/atalhos, inclusive `onAnnotateSelection` |
 | Estados do viewer | [`lib/features/viewer/presentation/widgets/pdf_viewer_states.dart`](../../lib/features/viewer/presentation/widgets/pdf_viewer_states.dart) | `PdfViewerLoadingState` e `PdfViewerEmptyState` (estado vazio e erro com ação de abrir outro PDF) |
 | Home | [`lib/features/home/presentation/home_page.dart`](../../lib/features/home/presentation/home_page.dart) | Tela inicial, "Abrir PDF" e lista de recentes |
 | Histórico | [`lib/features/history/domain/reading_history.dart`](../../lib/features/history/domain/reading_history.dart) | Estado/persistência do histórico (SQLite no desktop) |
@@ -64,7 +68,8 @@
    "Abrir outro PDF") também bloqueiam o app durante a seleção/validação e só
    substituem o documento atual depois de um `PdfSelectionSuccess`; cancelar/falhar
    mantém o documento/estado anterior e mostra o erro em `SnackBar`. A AppBar do
-   leitor tem somente o título (com a seta de voltar), sem botões de abrir/fechar.
+   leitor tem o título (com a seta de voltar) e o botão de lápis que abre o painel
+   lateral direito de anotações.
 4. `PdfRenderView` escolhe `PdfViewer.file`, `PdfViewer.uri` ou `PdfViewer.data` e passa `initialPageNumber` para retomar a página.
 5. O viewer devolve `onViewerReady` e `onPageChanged`, e o listener do controller
    informa o zoom; tudo sincroniza a engine (contagem de páginas, página atual, zoom).
@@ -75,6 +80,24 @@
    e o viewer mostra "Arquivo não encontrado" com botão para abrir outro PDF.
 8. A barra flutuante reage ao estado da engine.
 
+### Fluxo de anotações
+
+1. Com a ferramenta **Selecionar texto** ativa, selecionar um trecho e escolher
+   **Anotar** no menu de contexto (o item só aparece quando há seleção e o leitor
+   recebeu o callback de anotação do app).
+2. O texto selecionado é lido por `PdfSelectionController.selectedText()`, o app
+   abre `AnnotationNameDialog` com a prévia e a página atual, e salva no
+   `AnnotationsController` (JSON no desktop).
+3. O lápis da AppBar ativa/desativa o painel de anotações, renderizado como uma
+   camada no `Stack` do corpo (abaixo da AppBar, sem deslocar o viewer). O
+   `AnnotationsPanel` escuta o controller e mostra os cards do documento atual com
+   nome, página, horário estático e prévia do trecho.
+4. Tocar em um card desativa o painel e chama `PdfEngine.goToPage(annotation.page)`,
+   que limita a página ao total do documento e mantém o zoom relativo atual.
+
+Detalhes de dados e arquivos em [Anotações de texto](ux_annotations.md) e
+[Implementação das anotações](../doc_architecture/annotations.md).
+
 ### Limitações conhecidas
 
 - **Sem abas**: apenas um documento por vez.
@@ -84,7 +107,9 @@
 - **Zoom não é restaurado** ao retomar pelo histórico (apenas a página).
 - **Pan é passivo**: a ferramenta "mover" só desativa a seleção; não há arrasto livre
   da página com o mouse (a rolagem é a do viewer).
-- **Sem anotações**: marca-texto, borracha e desenho ainda não existem.
+- **Sem marca-texto, borracha ou desenho livre**: as anotações atuais são de texto
+  (nome + trecho selecionado + página + horário) e ainda não têm edição/exclusão
+  pela interface; na web ficam apenas em memória.
 - **Seleção por linha/parágrafo é por página e heurística**: triplo/quádruplo clique
   não atravessa páginas; o parágrafo é inferido por quebras de linha e geometria dos
   caracteres (linha vazia, espaçamento, indentação ou linha curta), sem metadados de
@@ -138,7 +163,8 @@ O usuário poderá alternar entre duas propostas de interação nas configuraç�
 ## Próximos passos
 
 - [ ] Abas de múltiplos documentos (uma `PdfEngine` por aba)
-- [ ] Painéis de sumário/miniaturas e notas
+- [x] Painel lateral direito de anotações de texto persistidas em JSON
+- [ ] Sumário, miniaturas e edição/exclusão de anotações
 - [ ] Ferramentas de anotação (marca-texto, borracha, desenho)
 - [ ] Modo Zen
 - [ ] Arrastar e soltar arquivo na janela

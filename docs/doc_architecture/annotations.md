@@ -1,0 +1,188 @@
+[← Voltar ao índice](../README.md)
+
+# Sistema de anotações — implementação
+
+> **Status:** ✅ implementado. Explica como a feature `annotations` foi feita e como
+> ela se conecta ao leitor sem misturar regras de seleção com persistência.
+
+## Estrutura da feature
+
+```text
+lib/features/annotations/
+├── data/
+│   ├── annotations_repository_factory.dart  # import condicional IO × web
+│   ├── annotations_repository_io.dart       # desktop: JsonAnnotationsRepository
+│   ├── annotations_repository_stub.dart     # web: InMemoryAnnotationsRepository
+│   ├── json_annotations_repository.dart     # <suporte>/annotations/annotations.json
+│   └── in_memory_annotations_repository.dart
+├── domain/
+│   ├── annotation.dart                      # modelo + toJson/fromJson
+│   ├── annotations_controller.dart          # ChangeNotifier + fila de gravação
+│   └── annotations_repository.dart          # contrato de persistência
+└── presentation/
+    └── widgets/                             # todas as interfaces da feature
+        ├── annotation_card.dart
+        ├── annotation_name_dialog.dart
+        └── annotations_panel.dart
+```
+
+A feature não importa o leitor. A composição fica em `lib/app/app.dart`, que cria o
+`AnnotationsController` e entrega ao `PdfViewerPage` um construtor de painel
+(`AnnotationsPanelBuilder`) e um callback de criação (`AnnotateSelectionCallback`).
+Assim o leitor só conhece contratos genéricos e a feature-first continua valendo:
+`viewer` não importa a `presentation` de `annotations`.
+
+## Domínio
+
+### `Annotation`
+
+Modelo imutável com `id`, `documentPath`, `documentName`, `name`, `text`, `page` e
+`createdAt`. `toJson` grava a data em ISO 8601; `fromJson` valida tipos e campos
+obrigatórios e lança `FormatException` em registros inválidos. Página menor que 1 é
+normalizada para 1.
+
+### `AnnotationsRepository`
+
+Contrato com três operações assíncronas:
+
+```dart
+abstract interface class AnnotationsRepository {
+  Future<List<Annotation>> loadAll();
+  Future<void> saveAll(List<Annotation> annotations);
+  Future<void> close();
+}
+```
+
+### `AnnotationsController`
+
+`ChangeNotifier` responsável pelo estado em memória:
+
+- `load()` lê o repositório uma única vez (guarda `_loadFuture`), mescla o que já
+  estava em memória com o carregado (evita perder anotações criadas durante a
+  leitura) e ordena por `createdAt` decrescente.
+- `forDocument(documentPath)` filtra a lista para o painel do documento atual.
+- `add(...)` gera o id com `microsecondsSinceEpoch` + contador, normaliza nome/texto
+  e página, atualiza a lista na hora e enfileira a gravação. Se o carregamento
+  inicial ainda não terminou, espera por ele antes de gravar para não sobrescrever
+  o arquivo com uma lista parcial.
+- `remove(id)` remove da memória e persiste; já está pronto para uma futura ação de
+  exclusão no painel.
+- `_enqueue` encadeia as escritas em `_writes`, evitando gravações simultâneas no
+  mesmo arquivo. Erros de disco são registrados com `debugPrint` sem quebrar a UI.
+- `flush()` aguarda as gravações pendentes (útil em testes) e `close()` aguarda e
+  fecha o repositório no `dispose`.
+
+### Persistência JSON
+
+`JsonAnnotationsRepository` (usado no desktop/mobile) resolve o arquivo em
+`<getApplicationSupportDirectory()>/annotations/annotations.json`. A pasta é criada
+recursivamente na primeira gravação e o conteúdo é:
+
+```json
+{
+  "version": 1,
+  "annotations": [ /* Annotation.toJson() */ ]
+}
+```
+
+- `saveAll` serializa com `JsonEncoder.withIndent('  ')` e `flush: true`.
+- `loadAll` aceita o objeto com `annotations` e também uma lista raiz. Itens
+  inválidos são ignorados individualmente; arquivo ausente, vazio ou JSON
+  corrompido retorna lista vazia e registra o motivo no log.
+- `InMemoryAnnotationsRepository` implementa o mesmo contrato na web e em testes.
+- `annotations_repository_factory.dart` usa import condicional
+  (`dart.library.io`) como o histórico, então o build web não compila `dart:io`.
+
+## Fluxo no código
+
+### 1. Composição no app
+
+`DetiumApp` aceita `annotations` injetável (testes) e, em produção, cria
+`AnnotationsController(repository: createAnnotationsRepository())`, chama `load()`
+sem bloquear a UI e libera no `dispose` quando é dono do controller.
+
+Ao empurrar `PdfViewerPage` (tanto em `_openPdf` quanto em `_openRecent`), o app
+passa:
+
+- `annotationsPanelBuilder: _buildAnnotationsPanel` → monta `AnnotationsPanel`
+  com o controller, o `documentPath` atual e um callback que devolve a página da
+  anotação;
+- `onAnnotateSelection: _annotateSelection` → abre `AnnotationNameDialog`, chama
+  `_annotations.add(...)` e mostra `SnackBar` "Anotação salva.".
+
+### 2. Botão de lápis e painel lateral direito
+
+`PdfViewerPage` mantém um `ValueNotifier<bool> _isAnnotationsOpen` e configura:
+
+- **AppBar:** `_ViewerAppBar` recebe o `ValueNotifier` e desenha o `IconButton` com
+  `Icons.edit`, tooltip **Anotações**, chave `toggle-annotations`, `isSelected`
+  destacando o estado ativo e um callback que alterna o valor (`_toggleAnnotations`).
+- **Painel:** dentro do `Scaffold.body` há um `Stack`; como última camada, um
+  `Positioned(top: 0, right: 0, bottom: 0)` com largura de 360 px aparece somente
+  quando `_isAnnotationsOpen` é `true`. Assim o painel fica **abaixo da AppBar**
+  (o `body` começa abaixo dela) e sobrepõe o viewer/barra flutuante sem deslocar a
+  página. Um `ListenableBuilder` na engine recalcula o documento atual a cada
+  troca/abertura e chama o builder do app.
+
+O `documentPath` atual é o caminho de `engine.pdfFile` no desktop; sem arquivo local
+(web/memória) usa `memoria:<nome>`. O callback de navegação `_goToAnnotationPage(page)`
+desativa o painel (`_isAnnotationsOpen.value = false`) e chama
+`PdfEngine.goToPage(page)`.
+
+### 3. Navegação para a página salva
+
+`PdfEngine.goToPage(int page)` ignora chamadas sem documento, limita a página entre
+1 e `pageCount` e delega a `_goToPage`, que:
+
+- atualiza `_pageNumber` imediatamente (mesmo antes do renderizador ficar pronto,
+  importante para testes e feedback);
+- quando o `PdfViewerController` está pronto, calcula a matriz preservando o zoom
+  relativo (`_baseZoom * _zoomLevel`) e anima `goTo` em 150 ms.
+
+O `onPageChanged` do viewer continua sincronizando a página e o histórico de leitura.
+O card em si é um `InkWell` que chama `onOpenAnnotation(annotation)`; o painel apenas
+repassa `annotation.page` ao callback do leitor.
+
+### 4. Criação a partir da seleção de texto
+
+- `PdfSelectionController.selectedText()` lê `delegate.getSelectedText()`, apara
+  espaços e devolve `null` se não houver documento pronto/seleção.
+- `buildPdfSelectionContextMenu` ganhou o parâmetro opcional `onAnnotate`; quando
+  informado e há texto selecionado, inclui o item **Anotar** (tipo custom com
+  `label`). O item chama `dismissContextMenu()` e o callback.
+- `PdfRenderView` recebe `onAnnotateSelection` opcional; ao acionar o item, obtém o
+  texto pelo controller de seleção e repassa ao `PdfViewerPage`.
+- `PdfViewerPage._handleAnnotateSelection` descobre caminho/nome/página atuais e
+  chama o callback do app. O app abre o `AnnotationNameDialog`, que valida nome não
+  vazio (máximo 80 caracteres), mostra prévia do trecho e página, e devolve o nome
+  aparado.
+
+## Testes
+
+| Arquivo | Cobertura |
+|---|---|
+| `test/annotations_controller_test.dart` | Modelo/JSON inválido, carga, normalização, ordenação, filtro por documento, remoção, persistência e criação durante carga |
+| `test/json_annotations_repository_test.dart` | Caminho `annotations/annotations.json`, conteúdo versionado, persistência entre instâncias, tolerância a itens/arquivo inválidos |
+| `test/annotations_widget_test.dart` | Card, painel (filtro, vazio, toque), diálogo (validação e retorno), lápis ativando/desativando a camada abaixo da AppBar e injeção via `DetiumApp` |
+| `test/pdf_engine_test.dart` | `goToPage` com documento, limites e segurança sem documento |
+| `test/pdf_selection_controller_test.dart` | `selectedText()` sem documento retorna `null` |
+
+## Como estender
+
+- **Excluir/editar pelo painel:** chame `controller.remove(annotation.id)` a partir
+  de uma ação no `AnnotationCard`; a persistência e o `ListenableBuilder` já
+  reagem. Para editar, crie um método no controller que substitua o registro e
+  persista.
+- **Outras plataformas:** implemente `AnnotationsRepository` (por exemplo
+  `shared_preferences`/arquivo no mobile) e ajuste a fábrica condicional. O
+  controller e a UI não mudam.
+- **Outros tipos de anotação (marca-texto/desenho):** adicione campos ou um tipo
+  selado em `Annotation` com migração de `version` no repositório, mantendo o
+  painel desacoplado do formato.
+
+## Veja também
+
+- [Anotações de texto — comportamento e dados](../doc_app/ux_annotations.md)
+- [Visualizador PDF & Ferramentas](../doc_app/ux_viewer.md)
+- [Arquitetura Feature-first](feature_first.md)
+- [Guia de desenvolvimento](../dev/setup.md)
