@@ -110,6 +110,31 @@ void main() {
     expect(find.byTooltip('Fechar PDF'), findsNothing);
   });
 
+  testWidgets('Barra flutuante aciona a marcação livre', (
+    WidgetTester tester,
+  ) async {
+    final engine = PdfEngine();
+    addTearDown(engine.dispose);
+    var marks = 0;
+
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: PdfEngineProvider(
+            engine: engine,
+            child: FloatingToolbar(onMarkSelection: () => marks++),
+          ),
+        ),
+      ),
+    );
+
+    expect(find.byTooltip('Marcar seleção'), findsOneWidget);
+    await tester.tap(find.byKey(const ValueKey('create-free-marking')));
+    await tester.pump();
+
+    expect(marks, 1);
+  });
+
   testWidgets('Barra flutuante reflete o estado da engine', (
     WidgetTester tester,
   ) async {

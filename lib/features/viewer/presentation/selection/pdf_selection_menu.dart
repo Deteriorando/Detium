@@ -9,9 +9,20 @@ Widget? buildPdfSelectionContextMenu(
   required VoidCallback onCopy,
   required VoidCallback onSelectAll,
   VoidCallback? onAnnotate,
+  VoidCallback? onMark,
 }) {
   final delegate = params.textSelectionDelegate;
   final items = <ContextMenuButtonItem>[
+    if (onMark != null &&
+        params.isTextSelectionEnabled &&
+        delegate.hasSelectedText)
+      ContextMenuButtonItem(
+        label: 'Marcar',
+        onPressed: () {
+          params.dismissContextMenu();
+          onMark();
+        },
+      ),
     if (onAnnotate != null &&
         params.isTextSelectionEnabled &&
         delegate.hasSelectedText)

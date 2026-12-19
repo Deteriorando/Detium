@@ -8,7 +8,11 @@ import 'toolbar_button.dart';
 
 /// Barra de ferramentas flutuante (estilo Figma) com efeito de vidro fosco.
 class FloatingToolbar extends StatelessWidget {
-  const FloatingToolbar({super.key});
+  const FloatingToolbar({super.key, this.onMarkSelection});
+
+  /// Ação do botão de marcação livre. Nulo desativa o botão (ex.: testes ou
+  /// leitor sem a feature de marcações injetada).
+  final VoidCallback? onMarkSelection;
 
   @override
   Widget build(BuildContext context) {
@@ -49,6 +53,12 @@ class FloatingToolbar extends StatelessWidget {
                   tooltip: 'Selecionar texto',
                   selected: selectionActive,
                   onPressed: () => engine.setTool(PdfTool.selection),
+                ),
+                ToolbarButton(
+                  key: const ValueKey('create-free-marking'),
+                  icon: Icons.highlight_alt,
+                  tooltip: 'Marcar seleção',
+                  onPressed: onMarkSelection,
                 ),
                 const ToolbarDivider(),
                 ToolbarButton(

@@ -7,6 +7,7 @@ import 'package:pdfrx/pdfrx.dart';
 
 import '../../domain/click_sequence.dart';
 import '../../domain/pdf_engine.dart';
+import '../../domain/selection_markup.dart';
 import '../../domain/text_selection_range.dart';
 
 typedef SelectionMessageCallback = void Function(String message);
@@ -147,6 +148,40 @@ class PdfSelectionController {
     final text = (await delegate.getSelectedText()).trim();
     if (_disposed || text.isEmpty) return null;
     return text;
+  }
+
+  /// Devolve o texto selecionado com a geometria de cada página.
+  ///
+  /// A geometria é usada pelas marcações (marca-texto) para desenhar os
+  /// retângulos sobre o PDF em qualquer zoom. Retorna `null` quando não há
+  /// documento pronto, seleção ou texto útil.
+  Future<SelectionMarkup?> selectedMarkup() async {
+    if (_disposed) return null;
+    final controller = engine.pdfViewerController;
+    if (!controller.isReady) return null;
+    final delegate = controller.textSelectionDelegate;
+    if (!delegate.hasSelectedText) return null;
+
+    final ranges = await delegate.getSelectedTextRanges();
+    if (_disposed || ranges.isEmpty) return null;
+
+    final spans = <SelectionSpan>[];
+    for (final range in ranges) {
+      final rects = <PdfRect>[
+        for (final fragment in range.enumerateFragmentBoundingRects())
+          if (fragment.bounds.isNotEmpty) fragment.bounds,
+      ];
+      if (rects.isNotEmpty) {
+        spans.add(SelectionSpan(page: range.pageNumber, rects: rects));
+      }
+    }
+
+    final text = ranges.map((range) => range.text).join().trim();
+    if (text.isEmpty) return null;
+    return SelectionMarkup(
+      text: text,
+      spans: List<SelectionSpan>.unmodifiable(spans),
+    );
   }
 
   Future<void> _selectTextUnitAtPosition(

@@ -1,8 +1,10 @@
 import 'dart:async';
 
 import 'package:material_ui/material_ui.dart';
+import 'package:pdfrx/pdfrx.dart';
 
 import '../features/annotations/data/annotations_repository_factory.dart';
+import '../features/annotations/domain/annotation.dart';
 import '../features/annotations/domain/annotations_controller.dart';
 import '../features/annotations/presentation/widgets/annotation_name_dialog.dart';
 import '../features/annotations/presentation/widgets/annotations_panel.dart';
@@ -10,8 +12,13 @@ import '../features/history/data/history_repository_factory.dart';
 import '../features/history/domain/reading_history.dart';
 import '../features/history/domain/reading_history_entry.dart';
 import '../features/home/presentation/home_page.dart';
+import '../features/markings/data/markings_repository_factory.dart';
+import '../features/markings/domain/marking.dart';
+import '../features/markings/domain/markings_controller.dart';
 import '../features/viewer/data/pdf_file_picker.dart';
+import '../features/viewer/domain/marking_overlay.dart';
 import '../features/viewer/domain/pdf_selection.dart';
+import '../features/viewer/domain/selection_markup.dart';
 import '../features/viewer/presentation/viewer_page.dart';
 
 class DetiumApp extends StatefulWidget {
@@ -20,6 +27,7 @@ class DetiumApp extends StatefulWidget {
     this.history,
     this.pickPdf,
     this.annotations,
+    this.markings,
   });
 
   /// Histórico injetável (testes). Em produção usa o repositório da plataforma.
@@ -32,6 +40,10 @@ class DetiumApp extends StatefulWidget {
   /// diretório de suporte do app (desktop/mobile).
   final AnnotationsController? annotations;
 
+  /// Controlador de marcações injetável (testes). Em produção usa JSON no
+  /// diretório de suporte do app (desktop/mobile).
+  final MarkingsController? markings;
+
   @override
   State<DetiumApp> createState() => _DetiumAppState();
 }
@@ -42,6 +54,8 @@ class _DetiumAppState extends State<DetiumApp> {
   late final bool _ownsHistory;
   late final AnnotationsController _annotations;
   late final bool _ownsAnnotations;
+  late final MarkingsController _markings;
+  late final bool _ownsMarkings;
 
   PdfPicker get _pickPdf => widget.pickPdf ?? pickValidatedPdf;
 
@@ -59,12 +73,19 @@ class _DetiumAppState extends State<DetiumApp> {
         widget.annotations ??
         AnnotationsController(repository: createAnnotationsRepository());
     unawaited(_annotations.load());
+
+    _ownsMarkings = widget.markings == null;
+    _markings =
+        widget.markings ??
+        MarkingsController(repository: createMarkingsRepository());
+    unawaited(_markings.load());
   }
 
   @override
   void dispose() {
     if (_ownsHistory) _history.dispose();
     if (_ownsAnnotations) _annotations.dispose();
+    if (_ownsMarkings) _markings.dispose();
     super.dispose();
   }
 
@@ -103,35 +124,157 @@ class _DetiumAppState extends State<DetiumApp> {
       controller: _annotations,
       documentPath: documentPath,
       onOpenAnnotation: (annotation) => onGoToPage(annotation.page),
+      onRemove: _removeAnnotation,
     );
+  }
+
+  /// Converte a geometria da seleção para o modelo persistido de marcação.
+  List<MarkingSpan> _toMarkingSpans(SelectionMarkup selection) {
+    return [
+      for (final span in selection.spans)
+        if (span.rects.isNotEmpty)
+          MarkingSpan(
+            page: span.page,
+            rects: [
+              for (final rect in span.rects)
+                MarkingRect(
+                  left: rect.left,
+                  top: rect.top,
+                  right: rect.right,
+                  bottom: rect.bottom,
+                ),
+            ],
+          ),
+    ];
+  }
+
+  /// Entrega ao viewer as marcações do documento em coordenadas de pintura.
+  List<MarkingOverlaySpan> _buildMarkingsOverlay(String documentPath) {
+    final result = <MarkingOverlaySpan>[];
+    for (final marking in _markings.forDocument(documentPath)) {
+      for (final span in marking.spans) {
+        if (span.rects.isEmpty) continue;
+        result.add(
+          MarkingOverlaySpan(
+            page: span.page,
+            colorArgb: marking.color.argb,
+            rects: [
+              for (final rect in span.rects)
+                PdfRect(rect.left, rect.top, rect.right, rect.bottom),
+            ],
+          ),
+        );
+      }
+    }
+    return result;
   }
 
   Future<void> _annotateSelection(
     BuildContext context,
     String documentPath,
     String documentName,
-    int page,
-    String text,
+    SelectionMarkup selection,
   ) async {
     final name = await showDialog<String>(
       context: context,
       builder: (_) => AnnotationNameDialog(
-        selectedText: text,
-        pageNumber: page,
+        selectedText: selection.text,
+        pageNumber: selection.page,
       ),
     );
     if (name == null || !mounted) return;
-    await _annotations.add(
+    final annotation = await _annotations.add(
       documentPath: documentPath,
       documentName: documentName,
       name: name,
-      text: text,
-      page: page,
+      text: selection.text,
+      page: selection.page,
     );
+    // Toda anotação nasce com uma marcação vinculada, usando o mesmo trecho.
+    // Quadrados já marcados são ignorados: só as áreas novas são salvas; se
+    // nada sobrar, a marcação existente é mantida sem duplicar.
+    final spans = _toMarkingSpans(selection);
+    final unmarked = _markings.unmarkedSpans(
+      documentPath: documentPath,
+      spans: spans,
+    );
+    if (unmarked.isNotEmpty) {
+      await _markings.add(
+        documentPath: documentPath,
+        documentName: documentName,
+        mode: MarkingMode.annotation,
+        annotationId: annotation.id,
+        text: selection.text,
+        page: selection.page,
+        spans: unmarked,
+      );
+    }
     if (!context.mounted) return;
     ScaffoldMessenger.of(context)
       ..hideCurrentSnackBar()
       ..showSnackBar(const SnackBar(content: Text('Anotação salva.')));
+  }
+
+  Future<void> _freeMarking(
+    BuildContext context,
+    String documentPath,
+    String documentName,
+    SelectionMarkup selection,
+  ) async {
+    final spans = _toMarkingSpans(selection);
+    if (!context.mounted) return;
+    if (spans.isEmpty) {
+      // Sem geometria a marcação não teria onde ser pintada nem removida.
+      ScaffoldMessenger.of(context)
+        ..hideCurrentSnackBar()
+        ..showSnackBar(
+          const SnackBar(content: Text('Não foi possível marcar este trecho.')),
+        );
+      return;
+    }
+    if (_markings.isAlreadyMarked(
+      documentPath: documentPath,
+      text: selection.text,
+      spans: spans,
+    )) {
+      ScaffoldMessenger.of(context)
+        ..hideCurrentSnackBar()
+        ..showSnackBar(
+          const SnackBar(
+            content: Text('esta parte do texto já está marcada.'),
+          ),
+        );
+      return;
+    }
+    // Se a seleção mistura trecho novo com trecho já marcado, salva apenas as
+    // áreas ainda não cobertas; os quadrados já marcados são ignorados.
+    final unmarked = _markings.unmarkedSpans(
+      documentPath: documentPath,
+      spans: spans,
+    );
+    if (unmarked.isEmpty) {
+      ScaffoldMessenger.of(context)
+        ..hideCurrentSnackBar()
+        ..showSnackBar(
+          const SnackBar(
+            content: Text('esta parte do texto já está marcada.'),
+          ),
+        );
+      return;
+    }
+    await _markings.add(
+      documentPath: documentPath,
+      documentName: documentName,
+      mode: MarkingMode.free,
+      text: selection.text,
+      page: selection.page,
+      spans: unmarked,
+    );
+  }
+
+  Future<void> _removeAnnotation(Annotation annotation) async {
+    await _annotations.remove(annotation.id);
+    await _markings.removeByAnnotationId(annotation.id);
   }
 
   /// Só empurra o leitor depois que o seletor devolve um PDF validado.
@@ -159,6 +302,9 @@ class _DetiumAppState extends State<DetiumApp> {
                 onProgressChanged: _handleProgressChanged,
                 annotationsPanelBuilder: _buildAnnotationsPanel,
                 onAnnotateSelection: _annotateSelection,
+                markingsListenable: _markings,
+                markingsOverlayBuilder: _buildMarkingsOverlay,
+                onFreeMarking: _freeMarking,
               ),
             ),
           ),
@@ -188,6 +334,9 @@ class _DetiumAppState extends State<DetiumApp> {
             onProgressChanged: _handleProgressChanged,
             annotationsPanelBuilder: _buildAnnotationsPanel,
             onAnnotateSelection: _annotateSelection,
+            markingsListenable: _markings,
+            markingsOverlayBuilder: _buildMarkingsOverlay,
+            onFreeMarking: _freeMarking,
           ),
         ),
       ),

@@ -149,6 +149,45 @@ void main() {
     expect(await repository.loadAll(), isEmpty);
   });
 
+  testWidgets('AnnotationsPanel delega a remoção ao callback do app', (
+    tester,
+  ) async {
+    final controller = AnnotationsController(
+      repository: InMemoryAnnotationsRepository(),
+    );
+    addTearDown(controller.dispose);
+    await controller.load();
+    final annotation = await controller.add(
+      documentPath: '/doc/a.pdf',
+      documentName: 'a.pdf',
+      name: 'Nota vinculada',
+      text: 'Trecho',
+      page: 2,
+    );
+    Annotation? removed;
+
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: AnnotationsPanel(
+            controller: controller,
+            documentPath: '/doc/a.pdf',
+            onOpenAnnotation: (_) {},
+            onRemove: (item) async => removed = item,
+          ),
+        ),
+      ),
+    );
+
+    await tester.tap(
+      find.byKey(ValueKey('remove-annotation-${annotation.id}')),
+    );
+    await tester.pump();
+
+    expect(removed, annotation);
+    expect(controller.annotations, hasLength(1));
+  });
+
   testWidgets('AnnotationsPanel mostra estados vazios', (tester) async {
     final controller = AnnotationsController(
       repository: InMemoryAnnotationsRepository(),

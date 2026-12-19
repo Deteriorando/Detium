@@ -7,11 +7,14 @@ import 'package:path/path.dart' as p;
 import '../../../core/widgets/blocking_wait_overlay.dart';
 import '../../../core/widgets/waiting_messages.dart';
 import '../data/pdf_file_picker.dart';
+import '../domain/marking_overlay.dart';
 import '../domain/pdf_engine.dart';
 import '../domain/pdf_selection.dart';
+import '../domain/selection_markup.dart';
 import 'keyboard_zoom.dart';
 import 'pdf_engine_provider.dart';
 import 'pdf_render_view.dart';
+import 'selection/pdf_selection_controller.dart';
 import 'widgets/floating_toolbar.dart';
 
 typedef DocumentOpenedCallback =
@@ -37,8 +40,16 @@ typedef AnnotateSelectionCallback =
       BuildContext context,
       String documentPath,
       String documentName,
-      int page,
-      String text,
+      SelectionMarkup selection,
+    );
+
+/// Pede ao app para salvar uma marcação livre da seleção atual.
+typedef FreeMarkingCallback =
+    Future<void> Function(
+      BuildContext context,
+      String documentPath,
+      String documentName,
+      SelectionMarkup selection,
     );
 
 class PdfViewerPage extends StatefulWidget {
@@ -51,6 +62,9 @@ class PdfViewerPage extends StatefulWidget {
     this.onProgressChanged,
     this.annotationsPanelBuilder,
     this.onAnnotateSelection,
+    this.markingsListenable,
+    this.markingsOverlayBuilder,
+    this.onFreeMarking,
   });
 
   /// PDF já selecionado e validado que será aberto ao entrar no leitor.
@@ -72,6 +86,15 @@ class PdfViewerPage extends StatefulWidget {
   /// Salva uma anotação a partir do texto selecionado (injetado pelo app).
   final AnnotateSelectionCallback? onAnnotateSelection;
 
+  /// Notifica o renderizador quando as marcações mudam.
+  final Listenable? markingsListenable;
+
+  /// Converte as marcações do documento para o formato de pintura.
+  final MarkingOverlayBuilder? markingsOverlayBuilder;
+
+  /// Salva uma marcação livre a partir da seleção (injetado pelo app).
+  final FreeMarkingCallback? onFreeMarking;
+
   @override
   State<PdfViewerPage> createState() => _PdfViewerPageState();
 }
@@ -81,6 +104,7 @@ class _PdfViewerPageState extends State<PdfViewerPage> {
 
   final PdfEngine _pdfEngine = PdfEngine();
   final ValueNotifier<bool> _isAnnotationsOpen = ValueNotifier<bool>(false);
+  PdfSelectionController? _selectionController;
   int _handledRevision = -1;
   int _lastReportedPage = 1;
   Timer? _progressTimer;
@@ -179,21 +203,48 @@ class _PdfViewerPageState extends State<PdfViewerPage> {
   /// Chave estável do documento atual para filtrar/gravar anotações.
   String? _currentDocumentId() => _pdfEngine.pdfFile?.path;
 
-  Future<void> _handleAnnotateSelection(String text) async {
+  String _currentDocumentName(String documentPath) {
+    return _pdfEngine.archiveName ??
+        (documentPath.isEmpty ? 'Documento' : p.basename(documentPath));
+  }
+
+  Future<void> _handleAnnotateSelection(SelectionMarkup selection) async {
     final callback = widget.onAnnotateSelection;
     if (callback == null) return;
     final documentPath = _currentDocumentId();
     if (documentPath == null) return;
-    final documentName =
-        _pdfEngine.archiveName ??
-        (documentPath.isEmpty ? 'Documento' : p.basename(documentPath));
     await callback(
       context,
       documentPath,
-      documentName,
-      _pdfEngine.pageNumber,
-      text,
+      _currentDocumentName(documentPath),
+      selection,
     );
+  }
+
+  Future<void> _handleFreeMarking(SelectionMarkup selection) async {
+    final callback = widget.onFreeMarking;
+    if (callback == null) return;
+    final documentPath = _currentDocumentId();
+    if (documentPath == null) return;
+    await callback(
+      context,
+      documentPath,
+      _currentDocumentName(documentPath),
+      selection,
+    );
+  }
+
+  /// Aciona o botão de marcação da barra flutuante sobre a seleção atual.
+  Future<void> _markSelectionFromToolbar() async {
+    final selection = _selectionController;
+    if (selection == null) return;
+    final markup = await selection.selectedMarkup();
+    if (!mounted) return;
+    if (markup == null) {
+      _showMessage('Selecione um texto para marcar.');
+      return;
+    }
+    await _handleFreeMarking(markup);
   }
 
   void _toggleAnnotations() {
@@ -256,11 +307,25 @@ class _PdfViewerPageState extends State<PdfViewerPage> {
                                   widget.onAnnotateSelection == null
                                   ? null
                                   : _handleAnnotateSelection,
+                              onFreeMarking: widget.onFreeMarking == null
+                                  ? null
+                                  : _handleFreeMarking,
+                              markingsListenable: widget.markingsListenable,
+                              markingsOverlayBuilder:
+                                  widget.markingsOverlayBuilder,
+                              onSelectionControllerCreated: (controller) {
+                                _selectionController = controller;
+                              },
                             ),
                           ),
                         ),
                         Positioned.fill(
-                          child: _ToolbarOverlay(engine: _pdfEngine),
+                          child: _ToolbarOverlay(
+                            engine: _pdfEngine,
+                            onMarkSelection: widget.onFreeMarking == null
+                                ? null
+                                : () => unawaited(_markSelectionFromToolbar()),
+                          ),
                         ),
                         Positioned(
                           top: 0,
@@ -367,8 +432,9 @@ class _ViewerAppBar extends StatelessWidget implements PreferredSizeWidget {
 /// Mostra a barra flutuante somente quando há documento aberto.
 class _ToolbarOverlay extends StatelessWidget {
   final PdfEngine engine;
+  final VoidCallback? onMarkSelection;
 
-  const _ToolbarOverlay({required this.engine});
+  const _ToolbarOverlay({required this.engine, this.onMarkSelection});
 
   @override
   Widget build(BuildContext context) {
@@ -381,7 +447,7 @@ class _ToolbarOverlay extends StatelessWidget {
             alignment: Alignment.bottomCenter,
             child: Padding(
               padding: const EdgeInsets.fromLTRB(16, 0, 16, 24),
-              child: const FloatingToolbar(),
+              child: FloatingToolbar(onMarkSelection: onMarkSelection),
             ),
           ),
         );

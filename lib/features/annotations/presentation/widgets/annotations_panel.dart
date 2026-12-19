@@ -18,11 +18,16 @@ class AnnotationsPanel extends StatelessWidget {
     required this.controller,
     required this.documentPath,
     required this.onOpenAnnotation,
+    this.onRemove,
   });
 
   final AnnotationsController controller;
   final String? documentPath;
   final ValueChanged<Annotation> onOpenAnnotation;
+
+  /// Remove a anotação (e, no app, as marcações vinculadas). Quando nulo, o
+  /// painel remove apenas a anotação pelo controller.
+  final Future<void> Function(Annotation annotation)? onRemove;
 
   @override
   Widget build(BuildContext context) {
@@ -88,8 +93,14 @@ class AnnotationsPanel extends StatelessWidget {
                           key: ValueKey('annotation-card-${annotation.id}'),
                           annotation: annotation,
                           onTap: () => onOpenAnnotation(annotation),
-                          onRemove: () =>
-                              unawaited(controller.remove(annotation.id)),
+                          onRemove: () {
+                            final remove = onRemove;
+                            if (remove == null) {
+                              unawaited(controller.remove(annotation.id));
+                            } else {
+                              unawaited(remove(annotation));
+                            }
+                          },
                         );
                       },
                     );
