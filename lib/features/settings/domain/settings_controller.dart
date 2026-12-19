@@ -1,0 +1,110 @@
+import 'dart:async';
+
+import 'package:flutter/foundation.dart';
+
+import 'app_settings.dart';
+import 'settings_repository.dart';
+
+/// Estado observável das preferências do app.
+///
+/// A interface reage na hora às mudanças (tema/cor/ferramenta inicial) e cada
+/// alteração é gravada em sequência no repositório JSON.
+class SettingsController extends ChangeNotifier {
+  SettingsController({required this._repository});
+
+  final SettingsRepository _repository;
+  AppSettings _settings = const AppSettings();
+  bool _isLoading = true;
+  bool _isDisposed = false;
+  Future<void>? _loadFuture;
+  Future<void> _writes = Future<void>.value();
+
+  /// Preferências atuais.
+  AppSettings get settings => _settings;
+
+  /// True enquanto a leitura inicial do repositório não terminou.
+  bool get isLoading => _isLoading;
+
+  /// Carrega as preferências persistidas uma única vez.
+  Future<void> load() => _loadFuture ??= _load();
+
+  Future<void> _load() async {
+    try {
+      final loaded = await _repository.load();
+      if (loaded != null) _settings = loaded;
+    } catch (error) {
+      debugPrint('Falha ao carregar configurações: $error');
+    } finally {
+      _isLoading = false;
+      _notify();
+    }
+  }
+
+  Future<void> setThemeMode(AppThemeMode mode) {
+    return _apply(_settings.copyWith(themeMode: mode));
+  }
+
+  Future<void> setAccentColor(AppAccentColor color) {
+    return _apply(_settings.copyWith(accentColor: color));
+  }
+
+  Future<void> setViewerStartWithSelection(bool value) {
+    return _apply(_settings.copyWith(viewerStartWithSelection: value));
+  }
+
+  Future<void> setViewerOpenAnnotationsOnStart(bool value) {
+    return _apply(_settings.copyWith(viewerOpenAnnotationsOnStart: value));
+  }
+
+  Future<void> setViewerHighlightColor(ViewerHighlightColor color) {
+    return _apply(_settings.copyWith(viewerHighlightColor: color));
+  }
+
+  /// Volta todas as preferências para o padrão de fábrica e persiste.
+  Future<void> reset() => _apply(const AppSettings());
+
+  Future<void> _apply(AppSettings next) async {
+    if (next == _settings) return;
+    _settings = next;
+    _notify();
+    await (_loadFuture ?? Future<void>.value());
+    await _enqueue(() => _repository.save(next));
+  }
+
+  Future<void> _enqueue(Future<void> Function() action) {
+    final next = _writes.then((_) async {
+      try {
+        await action();
+      } catch (error) {
+        debugPrint('Falha ao salvar configurações: $error');
+      }
+    });
+    _writes = next;
+    return next;
+  }
+
+  /// Aguarda as gravações enfileiradas.
+  Future<void> flush() => _writes;
+
+  /// Aguarda as gravações e fecha o repositório.
+  Future<void> close() async {
+    await _writes;
+    try {
+      await _repository.close();
+    } catch (error) {
+      debugPrint('Falha ao fechar repositório de configurações: $error');
+    }
+  }
+
+  void _notify() {
+    if (_isDisposed) return;
+    notifyListeners();
+  }
+
+  @override
+  void dispose() {
+    _isDisposed = true;
+    unawaited(close());
+    super.dispose();
+  }
+}

@@ -15,6 +15,11 @@ import '../features/home/presentation/home_page.dart';
 import '../features/markings/data/markings_repository_factory.dart';
 import '../features/markings/domain/marking.dart';
 import '../features/markings/domain/markings_controller.dart';
+import '../features/settings/data/settings_repository_factory.dart';
+import '../features/settings/domain/app_settings.dart';
+import '../features/settings/domain/settings_controller.dart';
+import '../features/settings/presentation/settings_page.dart';
+import '../features/settings/presentation/viewer_settings_page.dart';
 import '../features/viewer/data/pdf_file_picker.dart';
 import '../features/viewer/domain/marking_overlay.dart';
 import '../features/viewer/domain/pdf_selection.dart';
@@ -28,6 +33,7 @@ class DetiumApp extends StatefulWidget {
     this.pickPdf,
     this.annotations,
     this.markings,
+    this.settings,
   });
 
   /// Histórico injetável (testes). Em produção usa o repositório da plataforma.
@@ -44,6 +50,10 @@ class DetiumApp extends StatefulWidget {
   /// diretório de suporte do app (desktop/mobile).
   final MarkingsController? markings;
 
+  /// Controlador de preferências injetável (testes). Em produção usa JSON no
+  /// diretório de suporte do app (desktop/mobile).
+  final SettingsController? settings;
+
   @override
   State<DetiumApp> createState() => _DetiumAppState();
 }
@@ -56,6 +66,8 @@ class _DetiumAppState extends State<DetiumApp> {
   late final bool _ownsAnnotations;
   late final MarkingsController _markings;
   late final bool _ownsMarkings;
+  late final SettingsController _settingsController;
+  late final bool _ownsSettings;
 
   PdfPicker get _pickPdf => widget.pickPdf ?? pickValidatedPdf;
 
@@ -79,6 +91,12 @@ class _DetiumAppState extends State<DetiumApp> {
         widget.markings ??
         MarkingsController(repository: createMarkingsRepository());
     unawaited(_markings.load());
+
+    _ownsSettings = widget.settings == null;
+    _settingsController =
+        widget.settings ??
+        SettingsController(repository: createSettingsRepository());
+    unawaited(_settingsController.load());
   }
 
   @override
@@ -86,6 +104,7 @@ class _DetiumAppState extends State<DetiumApp> {
     if (_ownsHistory) _history.dispose();
     if (_ownsAnnotations) _annotations.dispose();
     if (_ownsMarkings) _markings.dispose();
+    if (_ownsSettings) _settingsController.dispose();
     super.dispose();
   }
 
@@ -169,6 +188,15 @@ class _DetiumAppState extends State<DetiumApp> {
     return result;
   }
 
+  /// Cor padrão escolhida nas configurações para novas marcações.
+  MarkingColor get _highlightColor {
+    final name = _settingsController.settings.viewerHighlightColor.name;
+    for (final color in MarkingColor.values) {
+      if (color.name == name) return color;
+    }
+    return MarkingColor.yellow;
+  }
+
   Future<void> _annotateSelection(
     BuildContext context,
     String documentPath,
@@ -206,6 +234,7 @@ class _DetiumAppState extends State<DetiumApp> {
         annotationId: annotation.id,
         text: selection.text,
         page: selection.page,
+        color: _highlightColor,
         spans: unmarked,
       );
     }
@@ -279,6 +308,7 @@ class _DetiumAppState extends State<DetiumApp> {
       mode: MarkingMode.free,
       text: selection.text,
       page: selection.page,
+      color: _highlightColor,
       spans: unmarked,
     );
   }
@@ -286,6 +316,31 @@ class _DetiumAppState extends State<DetiumApp> {
   Future<void> _removeAnnotation(Annotation annotation) async {
     await _annotations.remove(annotation.id);
     await _markings.removeByAnnotationId(annotation.id);
+  }
+
+  void _openSettings() {
+    final navigator = _navigatorKey.currentState;
+    if (navigator == null) return;
+    unawaited(
+      navigator.push(
+        MaterialPageRoute<void>(
+          builder: (_) => SettingsPage(controller: _settingsController),
+        ),
+      ),
+    );
+  }
+
+  void _openViewerSettings() {
+    final navigator = _navigatorKey.currentState;
+    if (navigator == null) return;
+    unawaited(
+      navigator.push(
+        MaterialPageRoute<void>(
+          builder: (_) =>
+              ViewerSettingsPage(controller: _settingsController),
+        ),
+      ),
+    );
   }
 
   /// Só empurra o leitor depois que o seletor devolve um PDF validado.
@@ -316,6 +371,11 @@ class _DetiumAppState extends State<DetiumApp> {
                 markingsListenable: _markings,
                 markingsOverlayBuilder: _buildMarkingsOverlay,
                 onFreeMarking: _freeMarking,
+                startWithSelection:
+                    _settingsController.settings.viewerStartWithSelection,
+                openAnnotationsOnStart:
+                    _settingsController.settings.viewerOpenAnnotationsOnStart,
+                onOpenViewerSettings: _openViewerSettings,
               ),
             ),
           ),
@@ -348,6 +408,11 @@ class _DetiumAppState extends State<DetiumApp> {
             markingsListenable: _markings,
             markingsOverlayBuilder: _buildMarkingsOverlay,
             onFreeMarking: _freeMarking,
+            startWithSelection:
+                _settingsController.settings.viewerStartWithSelection,
+            openAnnotationsOnStart:
+                _settingsController.settings.viewerOpenAnnotationsOnStart,
+            onOpenViewerSettings: _openViewerSettings,
           ),
         ),
       ),
@@ -355,17 +420,43 @@ class _DetiumAppState extends State<DetiumApp> {
     return null;
   }
 
+  ThemeData _buildTheme(Brightness brightness) {
+    return ThemeData(
+      colorScheme: ColorScheme.fromSeed(
+        seedColor: Color(_settingsController.settings.accentColor.argb),
+        brightness: brightness,
+      ),
+    );
+  }
+
+  ThemeMode get _themeMode => switch (
+    _settingsController.settings.themeMode
+  ) {
+    AppThemeMode.system => ThemeMode.system,
+    AppThemeMode.light => ThemeMode.light,
+    AppThemeMode.dark => ThemeMode.dark,
+  };
+
   @override
   Widget build(BuildContext context) {
-    return MaterialApp(
-      debugShowCheckedModeBanner: false,
-      title: 'Detium',
-      navigatorKey: _navigatorKey,
-      home: HomePage(
-        history: _history,
-        onOpenPdf: _openPdf,
-        onOpenRecent: _openRecent,
-      ),
+    return ListenableBuilder(
+      listenable: _settingsController,
+      builder: (context, _) {
+        return MaterialApp(
+          debugShowCheckedModeBanner: false,
+          title: 'Detium',
+          navigatorKey: _navigatorKey,
+          theme: _buildTheme(Brightness.light),
+          darkTheme: _buildTheme(Brightness.dark),
+          themeMode: _themeMode,
+          home: HomePage(
+            history: _history,
+            onOpenPdf: _openPdf,
+            onOpenRecent: _openRecent,
+            onOpenSettings: _openSettings,
+          ),
+        );
+      },
     );
   }
 }

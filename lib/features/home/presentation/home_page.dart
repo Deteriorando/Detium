@@ -19,11 +19,15 @@ class HomePage extends StatefulWidget {
     required this.history,
     required this.onOpenPdf,
     required this.onOpenRecent,
+    this.onOpenSettings,
   });
 
   final ReadingHistory history;
   final OpenPdfCallback onOpenPdf;
   final OpenRecentCallback onOpenRecent;
+
+  /// Abre a tela de configurações; quando nulo, o botão não é exibido.
+  final VoidCallback? onOpenSettings;
 
   @override
   State<HomePage> createState() => _HomePageState();
@@ -74,8 +78,20 @@ class _HomePageState extends State<HomePage> {
               child: Scaffold(
                 appBar: AppBar(
                   title: const Text('Detium'),
-                  backgroundColor: Colors.blue,
-                  foregroundColor: Colors.white,
+                  backgroundColor: theme.colorScheme.primary,
+                  foregroundColor: theme.colorScheme.onPrimary,
+                  actions: [
+                    if (widget.onOpenSettings != null)
+                      Padding(
+                        padding: const EdgeInsets.only(right: 8),
+                        child: IconButton(
+                          key: const ValueKey('open-settings'),
+                          tooltip: 'Configurações',
+                          icon: const Icon(Icons.settings_outlined),
+                          onPressed: widget.onOpenSettings,
+                        ),
+                      ),
+                  ],
                 ),
                 body: Center(
                   child: ConstrainedBox(

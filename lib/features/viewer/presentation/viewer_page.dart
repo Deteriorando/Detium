@@ -10,6 +10,7 @@ import '../data/pdf_file_picker.dart';
 import '../domain/marking_overlay.dart';
 import '../domain/pdf_engine.dart';
 import '../domain/pdf_selection.dart';
+import '../domain/pdf_tool.dart';
 import '../domain/selection/selection_markup.dart';
 import 'keyboard_zoom.dart';
 import 'pdf_engine_provider.dart';
@@ -66,6 +67,9 @@ class PdfViewerPage extends StatefulWidget {
     this.markingsListenable,
     this.markingsOverlayBuilder,
     this.onFreeMarking,
+    this.startWithSelection = false,
+    this.openAnnotationsOnStart = false,
+    this.onOpenViewerSettings,
   });
 
   /// PDF já selecionado e validado que será aberto ao entrar no leitor.
@@ -96,6 +100,15 @@ class PdfViewerPage extends StatefulWidget {
   /// Salva uma marcação livre a partir da seleção (injetado pelo app).
   final FreeMarkingCallback? onFreeMarking;
 
+  /// Abre o documento com a ferramenta de seleção de texto ativa.
+  final bool startWithSelection;
+
+  /// Abre o painel lateral de anotações junto com o documento.
+  final bool openAnnotationsOnStart;
+
+  /// Abre a tela de configurações do visualizador (injetado pelo app).
+  final VoidCallback? onOpenViewerSettings;
+
   @override
   State<PdfViewerPage> createState() => _PdfViewerPageState();
 }
@@ -119,6 +132,12 @@ class _PdfViewerPageState extends State<PdfViewerPage> {
   @override
   void initState() {
     super.initState();
+    if (widget.startWithSelection) {
+      _pdfEngine.setTool(PdfTool.selection);
+    }
+    if (widget.openAnnotationsOnStart) {
+      _isAnnotationsOpen.value = true;
+    }
     _pdfEngine.addListener(_onEngineChanged);
     unawaited(
       _pdfEngine.loadSelection(
@@ -294,6 +313,7 @@ class _PdfViewerPageState extends State<PdfViewerPage> {
                       engine: _pdfEngine,
                       annotationsOpen: _isAnnotationsOpen,
                       onToggleAnnotations: _toggleAnnotations,
+                      onOpenSettings: widget.onOpenViewerSettings,
                     ),
                     body: Stack(
                       children: [

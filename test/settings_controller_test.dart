@@ -1,0 +1,102 @@
+import 'package:flutter_test/flutter_test.dart';
+
+import 'package:detium/features/settings/domain/app_settings.dart';
+import 'package:detium/features/settings/domain/settings_controller.dart';
+import 'package:detium/features/settings/domain/settings_repository.dart';
+
+class _MemorySettingsRepository implements SettingsRepository {
+  _MemorySettingsRepository([this.stored]);
+
+  AppSettings? stored;
+  int saves = 0;
+
+  @override
+  Future<AppSettings?> load() async => stored;
+
+  @override
+  Future<void> save(AppSettings settings) async {
+    saves++;
+    stored = settings;
+  }
+
+  @override
+  Future<void> close() async {}
+}
+
+void main() {
+  test('carrega as preferências persistidas', () async {
+    final repository = _MemorySettingsRepository(
+      const AppSettings(
+        themeMode: AppThemeMode.dark,
+        accentColor: AppAccentColor.orange,
+      ),
+    );
+    final controller = SettingsController(repository: repository);
+    addTearDown(controller.dispose);
+
+    expect(controller.isLoading, isTrue);
+    await controller.load();
+
+    expect(controller.isLoading, isFalse);
+    expect(controller.settings.themeMode, AppThemeMode.dark);
+    expect(controller.settings.accentColor, AppAccentColor.orange);
+  });
+
+  test('altera e persiste cada preferência', () async {
+    final repository = _MemorySettingsRepository();
+    final controller = SettingsController(repository: repository);
+    addTearDown(controller.dispose);
+    await controller.load();
+
+    var notifications = 0;
+    controller.addListener(() => notifications++);
+
+    await controller.setThemeMode(AppThemeMode.system);
+    await controller.setAccentColor(AppAccentColor.purple);
+    await controller.setViewerStartWithSelection(true);
+    await controller.setViewerOpenAnnotationsOnStart(true);
+    await controller.setViewerHighlightColor(ViewerHighlightColor.green);
+
+    expect(notifications, 5);
+    expect(controller.settings.themeMode, AppThemeMode.system);
+    expect(controller.settings.accentColor, AppAccentColor.purple);
+    expect(controller.settings.viewerStartWithSelection, isTrue);
+    expect(controller.settings.viewerOpenAnnotationsOnStart, isTrue);
+    expect(
+      controller.settings.viewerHighlightColor,
+      ViewerHighlightColor.green,
+    );
+    expect(repository.stored, controller.settings);
+  });
+
+  test('não persiste quando o valor não muda', () async {
+    final repository = _MemorySettingsRepository();
+    final controller = SettingsController(repository: repository);
+    addTearDown(controller.dispose);
+    await controller.load();
+
+    await controller.setThemeMode(AppThemeMode.light);
+
+    expect(repository.saves, 0);
+  });
+
+  test('restaura os padrões', () async {
+    final repository = _MemorySettingsRepository(
+      const AppSettings(
+        themeMode: AppThemeMode.dark,
+        accentColor: AppAccentColor.teal,
+        viewerStartWithSelection: true,
+        viewerOpenAnnotationsOnStart: true,
+        viewerHighlightColor: ViewerHighlightColor.pink,
+      ),
+    );
+    final controller = SettingsController(repository: repository);
+    addTearDown(controller.dispose);
+    await controller.load();
+
+    await controller.reset();
+
+    expect(controller.settings, const AppSettings());
+    expect(repository.stored, const AppSettings());
+  });
+}

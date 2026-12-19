@@ -1,0 +1,166 @@
+import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
+
+import 'package:detium/app/app.dart';
+import 'package:detium/features/history/data/in_memory_history_repository.dart';
+import 'package:detium/features/history/domain/reading_history.dart';
+import 'package:detium/features/settings/domain/app_settings.dart';
+import 'package:detium/features/settings/domain/settings_controller.dart';
+import 'package:detium/features/settings/domain/settings_repository.dart';
+import 'package:detium/features/settings/presentation/settings_page.dart';
+import 'package:detium/features/settings/presentation/viewer_settings_page.dart';
+import 'package:detium/features/viewer/domain/pdf_engine.dart';
+import 'package:detium/features/viewer/presentation/widgets/viewer_app_bar.dart';
+
+class _MemorySettingsRepository implements SettingsRepository {
+  AppSettings? stored;
+
+  @override
+  Future<AppSettings?> load() async => stored;
+
+  @override
+  Future<void> save(AppSettings settings) async => stored = settings;
+
+  @override
+  Future<void> close() async {}
+}
+
+Future<SettingsController> _controller() async {
+  final controller = SettingsController(
+    repository: _MemorySettingsRepository(),
+  );
+  await controller.load();
+  return controller;
+}
+
+void main() {
+  testWidgets('tela App altera tema, cor de destaque e restaura padrões', (
+    tester,
+  ) async {
+    final controller = await _controller();
+    addTearDown(controller.dispose);
+
+    await tester.pumpWidget(
+      MaterialApp(home: SettingsPage(controller: controller)),
+    );
+
+    expect(find.text('Configurações'), findsOneWidget);
+    expect(find.byType(TabBar), findsNothing);
+    expect(find.text('Aparência'), findsOneWidget);
+    expect(find.text('Cor de destaque'), findsOneWidget);
+
+    await tester.tap(find.text('Escuro'));
+    await tester.pump();
+    expect(controller.settings.themeMode, AppThemeMode.dark);
+
+    await tester.tap(find.byKey(const ValueKey('accent-green')));
+    await tester.pump();
+    expect(controller.settings.accentColor, AppAccentColor.green);
+
+    await tester.ensureVisible(find.byKey(const ValueKey('reset-settings')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('reset-settings')));
+    await tester.pump();
+    expect(controller.settings, const AppSettings());
+  });
+
+  testWidgets('tela App abre a tela separada do visualizador', (tester) async {
+    final controller = await _controller();
+    addTearDown(controller.dispose);
+
+    await tester.pumpWidget(
+      MaterialApp(home: SettingsPage(controller: controller)),
+    );
+
+    expect(find.text('Visualizador'), findsOneWidget);
+    await tester.tap(find.byKey(const ValueKey('open-viewer-settings')));
+    await tester.pumpAndSettle();
+
+    expect(find.byType(ViewerSettingsPage), findsOneWidget);
+    expect(find.text('Configurações do visualizador'), findsOneWidget);
+  });
+
+  testWidgets('tela do visualizador ajusta abertura e cor do marca-texto', (
+    tester,
+  ) async {
+    final controller = await _controller();
+    addTearDown(controller.dispose);
+
+    await tester.pumpWidget(
+      MaterialApp(home: ViewerSettingsPage(controller: controller)),
+    );
+
+    expect(find.text('Ao abrir um documento'), findsOneWidget);
+    expect(find.text('Marca-texto'), findsOneWidget);
+    expect(find.text('Personalização avançada'), findsOneWidget);
+
+    await tester.tap(find.byKey(const ValueKey('viewer-start-with-selection')));
+    await tester.pump();
+    expect(controller.settings.viewerStartWithSelection, isTrue);
+
+    await tester.tap(find.byKey(const ValueKey('viewer-open-annotations')));
+    await tester.pump();
+    expect(controller.settings.viewerOpenAnnotationsOnStart, isTrue);
+
+    await tester.tap(find.byKey(const ValueKey('highlight-green')));
+    await tester.pump();
+    expect(
+      controller.settings.viewerHighlightColor,
+      ViewerHighlightColor.green,
+    );
+  });
+
+  testWidgets('AppBar do visualizador aciona a tela de configurações', (
+    tester,
+  ) async {
+    final engine = PdfEngine();
+    addTearDown(engine.dispose);
+    final annotationsOpen = ValueNotifier<bool>(false);
+    addTearDown(annotationsOpen.dispose);
+    var opened = 0;
+
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          appBar: ViewerAppBar(
+            engine: engine,
+            annotationsOpen: annotationsOpen,
+            onOpenSettings: () => opened++,
+          ),
+        ),
+      ),
+    );
+
+    expect(find.byTooltip('Configurações do visualizador'), findsOneWidget);
+    await tester.tap(find.byKey(const ValueKey('viewer-settings')));
+    await tester.pump();
+
+    expect(opened, 1);
+  });
+
+  testWidgets('Home abre as configurações e o tema é aplicado', (tester) async {
+    final controller = await _controller();
+    addTearDown(controller.dispose);
+    final history = ReadingHistory(
+      repository: InMemoryReadingHistoryRepository(),
+    );
+    addTearDown(history.dispose);
+    await history.load();
+
+    await tester.pumpWidget(DetiumApp(history: history, settings: controller));
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.byKey(const ValueKey('open-settings')));
+    await tester.pumpAndSettle();
+
+    expect(find.byType(SettingsPage), findsOneWidget);
+    expect(find.byType(ViewerSettingsPage), findsNothing);
+
+    await tester.tap(find.text('Escuro'));
+    await tester.pumpAndSettle();
+
+    final app = tester.widget<MaterialApp>(find.byType(MaterialApp));
+    expect(app.themeMode, ThemeMode.dark);
+    expect(controller.settings.themeMode, AppThemeMode.dark);
+  });
+}
