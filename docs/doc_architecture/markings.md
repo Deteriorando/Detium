@@ -62,10 +62,10 @@ enum MarkingColor {
 }
 ```
 
-A interface ainda não oferece escolha de cor: toda marcação nova usa
-`MarkingColor.yellow`. O campo já existe no modelo e no JSON para que um seletor de
-cores seja adicionado depois sem migração de dados. Valores desconhecidos na leitura
-caem no amarelo.
+`JsonMarkingsRepository` grava o `color.name`; valores desconhecidos caem no
+amarelo. A cor das novas marcações vem da preferência `viewerHighlightColor` das
+configurações do app (convertida para `MarkingColor` em `lib/app/app.dart`), que
+já suporta amarelo, verde, azul e rosa sem migração de dados.
 
 ### `MarkingRect` e `MarkingSpan`
 
@@ -318,8 +318,10 @@ O leitor continua conhecendo apenas `Listenable`, `MarkingOverlayBuilder`,
 
 ## Como estender
 
-- **Escolher cores:** adicione um seletor de `MarkingColor` na barra ou no menu e
-  passe a cor em `MarkingsController.add`. A pintura e o JSON já suportam o campo.
+- **Escolher cores:** o seletor já existe na tela **Configurações do
+  visualizador** e é aplicado em `DetiumApp._highlightColor` ao chamar
+  `MarkingsController.add`. Novas cores podem ser adicionadas aos dois enums
+  mantendo os mesmos nomes.
 - **Remover/editar marcação:** crie uma lista de marcações ou um menu sobre o
   retângulo e use `MarkingsController.remove(id)`. O `Listenable` já repinta o PDF.
 - **Desenho livre/borracha:** o contrato `MarkingOverlaySpan` pode ser estendido com
@@ -329,7 +331,7 @@ O leitor continua conhecendo apenas `Listenable`, `MarkingOverlayBuilder`,
 
 ## Limitações atuais
 
-- Sem escolha de cor na interface e sem borracha.
+- Sem borracha e sem edição de marcações existentes (a cor é definida nas configurações).
 - A marcação cobre o texto selecionado; não há edição do trecho ou da geometria.
 - PDFs escaneados sem camada de texto não geram marcação de texto.
 - A geometria usa as coordenadas do PDF; mudanças de rotação da página não são

@@ -11,6 +11,7 @@
 |---|---|
 | Abertura | Botão "Abrir PDF" na [Home](ux_home.md) valida o arquivo antes de empurrar o viewer |
 | Abrir outro PDF | Apenas nos estados vazio/erro do `PdfRenderView`; bloqueia o app durante a seleção e só troca o documento após validar. A AppBar do leitor tem o botão de lápis das anotações |
+| Preferências de abertura | A tela **Configurações do visualizador**, aberta pelo botão de engrenagem na AppBar do leitor (ou pelo atalho nas configurações gerais), define a ferramenta inicial (mover/selecionar), se o painel de anotações abre junto e a cor padrão do marca-texto |
 | Retomar leitura | Item do histórico é validado na Home e abre o arquivo direto na última página lida |
 | Fechar PDF | Sair do leitor pela seta de voltar do `Scaffold`; o `dispose` descarrega o progresso e libera documento/cache |
 | Renderização | `PdfViewer` do pdfrx (arquivo local no desktop/mobile) |

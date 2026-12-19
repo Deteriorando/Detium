@@ -1,40 +1,78 @@
 [← Voltar ao índice](../README.md)
 
-# Módulo de Configurações, Sobre e Doações
+# Módulo de Configurações
 
-> **Status:** 🚧 não implementado — as preferências descritas aqui são a visão de produto.
+> **Status:** ✅ implementado no desktop Linux; mobile em validação.
 
-O módulo de configurações organiza as preferências do usuário de maneira limpa por meio de categorias indexadas em listas verticais bem espaçadas.
+O Detium tem **duas telas de configuração separadas**:
 
-Na seção de aparência, o usuário pode gerenciar o tema do aplicativo e ativar o Modo Escuro Verdadeiro, que aplica uma inversão inteligente de cores no PDF para transformar páginas claras em escuras, preservando as cores originais de imagens e gráficos. Na seção mobile, o usuário define o estilo de ativação das ferramentas entre o menu em leque ou o carrossel por arraste.
+1. **Configurações** (gerais do app) — aberta pelo ícone de engrenagem na
+   AppBar da Home.
+2. **Configurações do visualizador** — aberta pelo botão de engrenagem na
+   AppBar do próprio leitor ou pelo atalho **Configurações do visualizador** na
+   tela geral.
 
-A tela de encerramento do escopo amarra a identidade do projeto com foco na comunidade e sustentabilidade do desenvolvimento de software de código aberto.
-A seção "Sobre" apresenta cartões visuais do desenvolvedor com links diretos para o repositório do GitHub e portfólio profissional. A seção de "Doações" elimina intermediários financeiros burocráticos ao implementar no desktop um gerador dinâmico de QR Code para Pix, acompanhado de um botão de cópia instantânea da chave textual para a área de transferência do sistema.
+Todas as alterações são aplicadas na hora e persistidas no mesmo arquivo:
+`<suporte do app>/settings/settings.json`.
 
-## 🛠️ Configurações (Settings Feature)
+## Tela Configurações (app)
 
-- **Interface:** lista vertical bem espaçada indexada por categorias.
-- **Gerenciamento de Tema:** ativação de Modo Escuro Verdadeiro. Aplica inversão
-  inteligente de cores via matriz no PDF para escurecer páginas claras, preservando
-  o array de bytes original de imagens e gráficos.
-- **Ferramenta padrão:** escolher entre "mover" (pan) e "selecionar texto" ao abrir
-  um documento — hoje fixa em `PdfTool.pan`.
-- **Preferências Mobile:** chave seletora para alternar o modo de ativação das
-  ferramentas (Leque vs Carrossel).
+Preferências gerais do aplicativo:
 
-## 📄 Sobre e Doações (About Feature)
+- **Aparência → Tema:** `Sistema`, `Claro` ou `Escuro`, usando o `ThemeMode` do
+  Material. O modo `Sistema` acompanha a configuração do sistema operacional.
+- **Aparência → Cor de destaque:** azul, verde, roxo, laranja ou verde-água. A
+  cor é usada como semente do `ColorScheme` do Material e tinge botões, chips,
+  AppBars e demais componentes.
+- **Visualizador:** atalho que abre a tela separada de configurações do leitor.
+- **Restaurar padrões:** devolve todas as preferências (inclusive as do
+  visualizador) ao padrão de fábrica.
 
-- **Seção Sobre:** cards visuais expondo o perfil do desenvolvedor com redirecionamento
-  direto (links) para o repositório no GitHub e portfólio.
-- **Seção Doações (Desktop):** implementação de um gerador dinâmico de QR Code para
-  transações Pix via string textual, acompanhado de botão para cópia instantânea da
-  chave para a área de transferência do sistema (*Clipboard*).
+## Tela Configurações do visualizador
 
-## Notas de implementação
+Ponto de entrada para as customizações do leitor de PDF. As opções já
+funcionais são:
 
-- As preferências devem ser persistidas localmente (por exemplo, com
-  `shared_preferences`) e expostas por um `SettingsProvider`/`ChangeNotifier`.
-- O Modo Escuro Verdadeiro é uma **transformação visual** no documento, separada do
-  tema claro/escuro da interface — o tema da UI é responsabilidade do `ThemeData`
-  do app.
-- Onde o recurso não fizer sentido na plataforma, a seção é ocultada.
+- **Iniciar com seleção de texto:** abre cada documento com a ferramenta de
+  seleção ativa, em vez de mover a página.
+- **Abrir painel de anotações:** mostra o painel lateral de anotações assim que
+  o PDF carrega.
+- **Cor do marca-texto:** amarelo, verde, azul ou rosa. A cor escolhida é usada
+  nas novas marcações livres e nas marcações criadas junto com anotações.
+
+A seção **Personalização avançada** lista os recursos planejados para esta tela
+— modo escuro verdadeiro no PDF, layout/navegação, lupa/réguas e atalhos
+personalizados — e indica que ainda não estão disponíveis.
+
+## Persistência e integração
+
+- **Arquivo:** `<suporte do app>/settings/settings.json`, com `version` e o
+  objeto `settings`. No Linux, fica em `~/.local/share/<app>/settings/`.
+- **Tolerância:** campos ausentes ou inválidos caem nos padrões (`light`,
+  `blue`, marca-texto `yellow`, switches desligados).
+- **Tema:** `DetiumApp` escuta o `SettingsController` e reconstrói o
+  `MaterialApp` com `theme`, `darkTheme` e `themeMode` derivados das
+  preferências.
+- **Visualizador:** as opções de abertura são passadas ao `PdfViewerPage`, o
+  botão `viewer-settings` da AppBar do leitor abre a tela separada, e a cor do
+  marca-texto é convertida para `MarkingColor` no `app/`.
+- **Injeção em testes:** `DetiumApp(settings: ...)` aceita um
+  `SettingsController` alternativo.
+
+### Componentes e arquivos
+
+| Componente | Arquivo | Responsabilidade |
+|---|---|---|
+| Modelo de preferências | [`lib/features/settings/domain/app_settings.dart`](../../lib/features/settings/domain/app_settings.dart) | `AppSettings`, enums de tema, cor de destaque e cor do marca-texto, com JSON tolerante |
+| Controlador | [`lib/features/settings/domain/settings_controller.dart`](../../lib/features/settings/domain/settings_controller.dart) | Estado observável, alterações imediatas e gravações encadeadas |
+| Repositório | [`lib/features/settings/data/json_settings_repository.dart`](../../lib/features/settings/data/json_settings_repository.dart) | Leitura/gravação de `settings.json` |
+| Tela geral | [`lib/features/settings/presentation/settings_page.dart`](../../lib/features/settings/presentation/settings_page.dart) | AppBar **Configurações** e conteúdo geral do app |
+| Tela do visualizador | [`lib/features/settings/presentation/viewer_settings_page.dart`](../../lib/features/settings/presentation/viewer_settings_page.dart) | AppBar **Configurações do visualizador** e conteúdo do leitor |
+| Conteúdo do app | [`lib/features/settings/presentation/widgets/app_settings_view.dart`](../../lib/features/settings/presentation/widgets/app_settings_view.dart) | Tema, cor de destaque, atalho para o visualizador e restauração dos padrões |
+| Conteúdo do visualizador | [`lib/features/settings/presentation/widgets/viewer_settings_view.dart`](../../lib/features/settings/presentation/widgets/viewer_settings_view.dart) | Opções de abertura, cor do marca-texto e lista de recursos futuros |
+
+## Sobre e doações (planejado)
+
+A documentação de produto original também previa seções de **Sobre** e
+**Doações** (cards do desenvolvedor, links e QR Code Pix no desktop). Essas
+seções ainda não fazem parte das telas implementadas.

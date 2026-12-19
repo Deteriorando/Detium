@@ -20,7 +20,7 @@ Muitas pessoas vão falar que já existem ferramentas parecidas ou iguais a um l
 - [Visualizador PDF & Ferramentas](doc_app/ux_viewer.md) — ✅ MVP implementado
 - [Anotações de texto](doc_app/ux_annotations.md) — ✅ implementado (JSON local)
 - [Marcações de texto](doc_app/ux_markings.md) — ✅ marcação livre e vinculada (JSON local)
-- [Configurações & Sobre](doc_app/ux_settings.md) — 🚧 planejado
+- [Configurações](doc_app/ux_settings.md) — ✅ telas do app e do visualizador
 - [Concorrência e Isolates](doc_app/concurrency.md)
 
 ### ⚙️ Renderização
@@ -32,6 +32,7 @@ Muitas pessoas vão falar que já existem ferramentas parecidas ou iguais a um l
 - [Feature-first](doc_architecture/feature_first.md)
 - [Sistema de anotações — implementação](doc_architecture/annotations.md)
 - [Sistema de marcações — implementação](doc_architecture/markings.md)
+- [Configurações — implementação](doc_architecture/settings.md)
 
 ### 🔧 Desenvolvimento
 - [Guia de desenvolvimento](dev/setup.md) — ambiente, comandos, convenções

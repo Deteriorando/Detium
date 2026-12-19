@@ -130,10 +130,10 @@ devolve o `SqliteReadingHistoryRepository` no desktop/mobile.
 - Todo acesso ao banco deve passar pelo repositório da feature; operações de disco
   não rodam na thread de UI.
 
-## Próximas features
+## Features atuais
 
-`annotations` foi criada seguindo essa estrutura (`domain/`, `data/` e
-`presentation/widgets/`). Quando `settings` for criada, deve nascer como:
+`annotations`, `markings` e `settings` seguem essa estrutura (`domain/`, `data/` e
+`presentation/`), com a composição centralizada em `app/`:
 
 ```
 features/
@@ -141,8 +141,10 @@ features/
 ├── history/      # já existe
 ├── viewer/       # já existe
 ├── annotations/  # já existe
+├── markings/     # já existe
 └── settings/
     ├── domain/
+    ├── data/
     └── presentation/
 ```
 
@@ -173,4 +175,9 @@ features/
 - `test/annotations_widget_test.dart`: card, painel (inclusive remoção pelo botão
   de lixeira), diálogo, botão de lápis ativando/desativando a camada abaixo da
   AppBar e injeção do painel via `DetiumApp`.
+- `test/app_settings_test.dart`, `test/settings_controller_test.dart`,
+  `test/json_settings_repository_test.dart` e `test/settings_page_test.dart`:
+  preferências (padrões, JSON, persistência, restauração), telas separadas do app
+  e do visualizador, botão de configuração no leitor e aplicação do tema pelo
+  `MaterialApp`.
 - Regras de negócio novas devem entrar como testes unitários de domínio, sem UI.

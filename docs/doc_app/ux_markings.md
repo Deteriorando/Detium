@@ -48,10 +48,11 @@ marcar este trecho."**.
 
 ## Aparência
 
-- O destaque usa amarelo translúcido (`MarkingColor.yellow`, ARGB `0x66FFEB3B`).
-- Ainda não há seletor de cores, borracha ou edição da marcação.
-- O modelo já prevê verde, azul e rosa; a interface pode passar a escolher a cor sem
-  alterar o formato do arquivo.
+- O destaque usa a cor escolhida em **Configurações → Visualizador → Marca-texto**
+  (amarelo por padrão), aplicada com transparência sobre o texto.
+- O modelo também prevê verde, azul e rosa; a escolha vale para as próximas
+  marcações livres e vinculadas.
+- Ainda não há borracha ou edição da marcação.
 
 ## Persistência
 
@@ -124,7 +125,7 @@ Exemplo de conteúdo:
 
 ## Limitações atuais
 
-- Sem escolha de cor, borracha ou edição da marcação.
+- Sem borracha ou edição da marcação; a cor é escolhida na tela de configurações.
 - PDFs escaneados sem camada de texto não permitem seleção (e, portanto, não geram
   marcação).
 - Não há lista/painel de marcações; a remoção de uma marcação livre ainda não tem

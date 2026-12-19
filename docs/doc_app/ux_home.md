@@ -8,20 +8,26 @@
 
 Ao abrir o app, o usuário vê a **Home** (não mais o visualizador vazio):
 
-1. **Identidade** — título **Detium** em uma AppBar azul e a frase "Leia melhor. Anote. Volte.".
-2. **Ação principal** — botão **Abrir PDF**, que abre o seletor de arquivos e, só
+1. **Identidade** — título **Detium** em uma AppBar com a cor de destaque do app
+   (azul por padrão) e a frase "Leia melhor. Anote. Volte.".
+2. **Configurações** — ícone de engrenagem na AppBar abre a tela de
+   configurações gerais do app (tema e cor de destaque), que também tem um
+   atalho para a tela separada **Configurações do visualizador**. Essa tela do
+   leitor também é aberta pelo botão de configuração na AppBar do próprio
+   visualizador.
+3. **Ação principal** — botão **Abrir PDF**, que abre o seletor de arquivos e, só
    depois que o arquivo é escolhido e passa nas verificações (extensão `.pdf`,
    existência e arquivo não vazio), entra no visualizador.
    Cancelar ou falhar mantém o usuário na Home.
-3. **Recentes** — lista dos últimos PDFs abertos (até 20), ordenados pelo último
+4. **Recentes** — lista dos últimos PDFs abertos (até 20), ordenados pelo último
    acesso, cada item em um card arredondado com borda sutil e com:
    - nome do arquivo;
    - caminho local (quando disponível);
    - progresso de leitura (`Página X de Y`);
    - data relativa do último acesso (ex.: "há 2 dias");
    - botão para remover o item do histórico.
-4. **Estado vazio** — mensagem amigável quando ainda não há livros recentes.
-5. **Espera bloqueante** — enquanto o seletor está aberto (ou o arquivo está sendo
+5. **Estado vazio** — mensagem amigável quando ainda não há livros recentes.
+6. **Espera bloqueante** — enquanto o seletor está aberto (ou o arquivo está sendo
    validado/aberto), um overlay com `ModalBarrier` e indicador de progresso cobre a
    tela inteira (inclusive AppBar), com `AbsorbPointer`/`ExcludeFocus` e `PopScope`
    impedindo cliques, foco, atalhos e voltar. Toques repetidos não abrem outro seletor.

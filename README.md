@@ -15,6 +15,7 @@ Leitor de documentos PDF multiplataforma (desktop Linux/Windows e mobile) desenv
 - Seleção de texto.
 - Anotações de texto nomeadas, com painel lateral direito, cards por documento, remoção pelo card e navegação à página salva; persistência em JSON no desktop/mobile.
 - Marcações de texto (marca-texto) em dois modos: livres, criadas por botão/menu sem anotação, e vinculadas às anotações; geometria persistida em JSON e repintada sobre o PDF em qualquer zoom.
+- Tela de configurações gerais do app (tema claro/escuro/sistema e cor de destaque) e tela separada de configurações do visualizador (ferramenta inicial, painel de anotações e cor do marca-texto), aberta pelo botão de configuração no próprio leitor ou por atalho nas configurações; persistidas em JSON.
 - Controle de zoom entre 100% e 300%, com botões de ajuste e opção de redefinição.
 - Navegação entre páginas, com indicador da página atual e do total de páginas.
 
@@ -93,6 +94,7 @@ lib/
 └── features/
     ├── annotations/                  # Anotações de texto (JSON no desktop/mobile)
     ├── markings/                     # Marcações/marca-texto (JSON no desktop/mobile)
+    ├── settings/                     # Tema, cor de destaque e preferências do visualizador (JSON)
     ├── history/                      # Histórico de leitura (SQLite)
     ├── home/                         # Home e livros recentes
     └── viewer/

@@ -80,6 +80,13 @@ lib/
     ├── markings/
     │   ├── data/                     # JSON local e fábrica do repositório
     │   └── domain/                   # Marking, enums, controller e contrato
+    ├── settings/
+    │   ├── data/                     # JSON local e fábrica do repositório
+    │   ├── domain/                   # AppSettings, enums e controller
+    │   └── presentation/
+    │       ├── settings_page.dart    # configurações gerais do app
+    │       ├── viewer_settings_page.dart # configurações do visualizador
+    │       └── widgets/              # seções, conteúdo do app e do visualizador
     ├── home/
     │   └── presentation/
     │       ├── home_page.dart
@@ -126,11 +133,14 @@ empacota `libsqlite3.so` junto do bundle.
 
 As anotações usam o mesmo `path_provider`/`path`, gravando JSON
 (`<suporte>/annotations/annotations.json`) com `dart:convert`/`dart:io`. As marcações
-seguem o mesmo padrão em `<suporte>/markings/markings.json`. Detalhes em
+seguem o mesmo padrão em `<suporte>/markings/markings.json`. As configurações usam
+`<suporte>/settings/settings.json`. Detalhes em
 [Anotações de texto](../doc_app/ux_annotations.md),
-[Marcações de texto](../doc_app/ux_markings.md) e nas implementações
-([anotações](../doc_architecture/annotations.md) e
-[marcações](../doc_architecture/markings.md)).
+[Marcações de texto](../doc_app/ux_markings.md),
+[Configurações](../doc_app/ux_settings.md) e nas implementações
+([anotações](../doc_architecture/annotations.md),
+[marcações](../doc_architecture/markings.md) e
+[configurações](../doc_architecture/settings.md)).
 
 Arquitetura feature-first: [Feature-first](../doc_architecture/feature_first.md).
 
