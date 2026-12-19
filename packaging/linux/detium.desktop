@@ -9,4 +9,4 @@ Icon=detium
 Terminal=false
 Categories=Office;Viewer;
 StartupNotify=true
-StartupWMClass=com.example.detium
+StartupWMClass=com.deteriorando.detium
