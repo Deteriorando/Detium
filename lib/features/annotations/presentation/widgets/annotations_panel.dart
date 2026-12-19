@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:material_ui/material_ui.dart';
 
 import '../../domain/annotation.dart';
@@ -86,6 +88,8 @@ class AnnotationsPanel extends StatelessWidget {
                           key: ValueKey('annotation-card-${annotation.id}'),
                           annotation: annotation,
                           onTap: () => onOpenAnnotation(annotation),
+                          onRemove: () =>
+                              unawaited(controller.remove(annotation.id)),
                         );
                       },
                     );

@@ -177,13 +177,7 @@ class _PdfViewerPageState extends State<PdfViewerPage> {
   }
 
   /// Chave estável do documento atual para filtrar/gravar anotações.
-  String? _currentDocumentId() {
-    final file = _pdfEngine.pdfFile;
-    if (file != null) return file.path;
-    final name = _pdfEngine.archiveName;
-    if (name != null && name.isNotEmpty) return 'memoria:$name';
-    return null;
-  }
+  String? _currentDocumentId() => _pdfEngine.pdfFile?.path;
 
   Future<void> _handleAnnotateSelection(String text) async {
     final callback = widget.onAnnotateSelection;

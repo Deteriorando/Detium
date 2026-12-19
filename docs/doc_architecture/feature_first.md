@@ -2,7 +2,7 @@
 
 # Arquitetura Feature-first
 
-> **Status:** ✅ aplicada — features `home`, `history` e `viewer` vivem em `lib/features/`.
+> **Status:** ✅ aplicada — features `home`, `history`, `annotations` e `viewer` vivem em `lib/features/`.
 
 ## Por que Feature-first
 
@@ -27,11 +27,9 @@ lib/
 └── features/
     ├── annotations/
     │   ├── data/
-    │   │   ├── annotations_repository_factory.dart # import condicional
-    │   │   ├── annotations_repository_io.dart      # desktop: JSON
-    │   │   ├── annotations_repository_stub.dart    # web: memória
+    │   │   ├── annotations_repository_factory.dart # devolve JsonAnnotationsRepository
     │   │   ├── json_annotations_repository.dart    # <suporte>/annotations/annotations.json
-    │   │   └── in_memory_annotations_repository.dart
+    │   │   └── in_memory_annotations_repository.dart # testes
     │   ├── domain/
     │   │   ├── annotation.dart                     # modelo + JSON
     │   │   ├── annotations_controller.dart         # ChangeNotifier + fila de gravação
@@ -48,20 +46,15 @@ lib/
     │           └── recent_book_tile.dart
     ├── history/
     │   ├── data/
-    │   │   ├── history_repository_factory.dart   # import condicional
-    │   │   ├── history_repository_io.dart        # desktop/mobile: SQLite
-    │   │   ├── history_repository_stub.dart      # web: memória
+    │   │   ├── history_repository_factory.dart   # devolve SqliteReadingHistoryRepository
     │   │   ├── sqlite_history_repository.dart
-    │   │   └── in_memory_history_repository.dart
+    │   │   └── in_memory_history_repository.dart # testes
     │   └── domain/
     │       ├── reading_history.dart              # ChangeNotifier
     │       ├── reading_history_entry.dart
     │       └── reading_history_repository.dart
     └── viewer/
         ├── data/                     # integração com plataforma
-        │   ├── pdf_blob.dart         # export condicional
-        │   ├── pdf_blob_stub.dart    # desktop/mobile: sem blob URL
-        │   ├── pdf_blob_web.dart     # web: cria/revoga Blob URL
         │   └── pdf_file_picker.dart  # seletor + validações do PDF
         ├── domain/                   # regras, sem dependência de widgets
         │   ├── pdf_engine.dart       # PdfEngine (ChangeNotifier)
@@ -85,14 +78,14 @@ lib/
 ```
 
 O `PdfEngine` não importa widgets nem o `file_picker`: depende apenas de
-`foundation`, tipos do `pdfrx`, do helper `data/pdf_blob` e dos modelos de
-`domain/pdf_selection`. O seletor/validações ficam em `data/pdf_file_picker.dart` e
-são chamados pela apresentação antes de carregar. A apresentação lê/escuta a engine
-pelo `PdfEngineProvider` (`of` assina; `read` lê sem assinar).
+`foundation`, tipos do `pdfrx` e dos modelos de `domain/pdf_selection`. O
+seletor/validações ficam em `data/pdf_file_picker.dart` e são chamados pela
+apresentação antes de carregar. A apresentação lê/escuta a engine pelo
+`PdfEngineProvider` (`of` assina; `read` lê sem assinar).
 
 O `ReadingHistory` também não importa widgets: depende de `foundation` e do contrato
-`ReadingHistoryRepository`. A escolha SQLite × memória é feita por import condicional
-(`dart.library.io`), então a web não compila `dart:ffi`/`sqflite_common_ffi`.
+`ReadingHistoryRepository`. A fábrica `history/data/history_repository_factory.dart`
+devolve o `SqliteReadingHistoryRepository` no desktop/mobile.
 
 ### Fluxo entre features
 
@@ -109,7 +102,7 @@ O `ReadingHistory` também não importa widgets: depende de `foundation` e do co
 - A feature `annotations` mantém todos os seus widgets em
   `presentation/widgets/`; o controller e o repositório JSON são independentes do
   leitor. O app abre o `AnnotationNameDialog`, chama `AnnotationsController.add` e
-  persiste via `JsonAnnotationsRepository` no desktop (memória na web).
+  persiste via `JsonAnnotationsRepository` no diretório de suporte do app.
 - A `home` conhece o domínio de `history` (`ReadingHistory`/`ReadingHistoryEntry`),
   mas não abre o `viewer` diretamente: recebe callbacks assíncronos
   `onOpenPdf`/`onOpenRecent` (`Future<String?>`, erro ou `null`) e mostra a espera
@@ -155,8 +148,8 @@ features/
   revisão do documento, abertura por caminho e segurança das ações sem documento.
 - `test/home_page_test.dart`: lista de recentes, retomada, remoção, formatação de
   datas, bloqueio de espera na Home e no viewer.
-- `test/pdf_file_picker_test.dart`: validações de caminho/bytes (existente, ausente,
-  vazio, extensão e web).
+- `test/pdf_file_picker_test.dart`: validações de caminho (existente, ausente,
+  vazio e extensão).
 - `test/reading_history_test.dart`: regras do histórico (ordem, limite, progresso,
   remoção e persistência).
 - `test/sqlite_history_repository_test.dart`: pasta `database/`, schema, limite,
@@ -171,6 +164,7 @@ features/
   ordenação/filtro, adição/remoção, persistência e merge durante o carregamento.
 - `test/json_annotations_repository_test.dart`: caminho e formato do arquivo JSON,
   persistência entre instâncias e tolerância a dados inválidos.
-- `test/annotations_widget_test.dart`: card, painel, diálogo, botão de lápis
-  ativando/desativando a camada abaixo da AppBar e injeção do painel via `DetiumApp`.
+- `test/annotations_widget_test.dart`: card, painel (inclusive remoção pelo botão
+  de lixeira), diálogo, botão de lápis ativando/desativando a camada abaixo da
+  AppBar e injeção do painel via `DetiumApp`.
 - Regras de negócio novas devem entrar como testes unitários de domínio, sem UI.

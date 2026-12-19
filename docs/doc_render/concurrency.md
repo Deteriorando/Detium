@@ -7,10 +7,10 @@
 ## Estado atual
 
 - O pipeline de renderização é **síncrono do ponto de vista do app**: o trabalho
-  pesado acontece dentro do `PdfViewer`/PDFium (nativo em desktop e mobile, WASM com
-  worker na web), não em isolates Dart.
-- Ao abrir um arquivo, o `file_picker` e a criação do Blob URL (na web) ocorrem
-  na thread principal.
+  pesado acontece dentro do `PdfViewer`/PDFium (nativo em desktop e mobile), não em
+  isolates Dart.
+- Ao abrir um arquivo, o `file_picker` e a validação do caminho ocorrem na thread
+  principal.
 - A sincronização com a UI é feita por callbacks do viewer, que atualizam a
   `PdfEngine` e disparam `scheduleMicrotask` para notificar sem quebrar o
   build/layout.
@@ -19,7 +19,7 @@
 
 ## Riscos
 
-- Arquivos grandes na web (leitura + decodificação) podem travar a UI por segundos.
+- Validação/abertura de arquivos grandes pode ocupar a UI por instantes.
 - Geração de miniaturas/sumários (quando existir) na thread principal causaria
   engasgos visíveis.
 

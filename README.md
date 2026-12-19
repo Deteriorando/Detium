@@ -1,30 +1,30 @@
 # Detium
 
-Leitor de documentos PDF multiplataforma desenvolvido com **Flutter** e **Dart**. O projeto tem como objetivo oferecer uma experiência de leitura personalizável, com ferramentas de interação e uma arquitetura preparada para evoluir em diferentes plataformas.
+Leitor de documentos PDF multiplataforma (desktop Linux/Windows e mobile) desenvolvido com **Flutter** e **Dart**. O projeto tem como objetivo oferecer uma experiência de leitura personalizável, com ferramentas de interação e uma arquitetura preparada para evoluir em diferentes plataformas.
 
 > **Status:** Em desenvolvimento. A versão atual permite abrir e navegar por documentos PDF. Outras funcionalidades fazem parte do escopo planejado e estão descritas na documentação.
 
 ## Funcionalidades implementadas
 
-- Abertura de documentos PDF por meio do seletor de arquivos, em desktop, dispositivos móveis e web.
+- Abertura de documentos PDF por meio do seletor de arquivos, em desktop (Linux e Windows) e dispositivos móveis.
 - Visualização de documentos utilizando `pdfrx` (PDFium), com cache de páginas limitado a 64 MB.
-- Suporte a arquivos locais e visualização por Blob URL na web.
-- Fechamento de documento pela AppBar, liberando memória e URL.
+- Suporte a arquivos locais.
+- Fechamento de documento pela seta de voltar, liberando página e cache.
 - Barra de ferramentas flutuante com efeito de vidro (*backdrop blur*).
 - Ferramenta de movimentação da página (*pan*).
 - Seleção de texto.
-- Anotações de texto nomeadas, com painel lateral direito, cards por documento e navegação à página salva; persistência em JSON no desktop.
+- Anotações de texto nomeadas, com painel lateral direito, cards por documento, remoção pelo card e navegação à página salva; persistência em JSON no desktop/mobile.
 - Controle de zoom entre 100% e 300%, com botões de ajuste e opção de redefinição.
 - Navegação entre páginas, com indicador da página atual e do total de páginas.
 
 ## Plataformas
 
-O projeto contempla as seguintes plataformas:
+O projeto tem como alvo as seguintes plataformas:
 
-- Android
-- Linux
-- Windows
-- Web
+- Desktop: Linux e Windows
+- Mobile: Android e iOS
+
+A versão web foi descontinuada e não faz parte do escopo do projeto.
 
 ## Tecnologias e dependências
 
@@ -53,13 +53,13 @@ Execute no Linux:
 flutter run -d linux
 ```
 
-Execute na web:
+Execute no Windows (em um host Windows com o toolchain configurado):
 
 ```bash
-flutter run -d chrome
+flutter run -d windows
 ```
 
-Execute em um dispositivo conectado:
+Execute em um dispositivo Android/iOS conectado:
 
 ```bash
 flutter run -d <device>
@@ -85,19 +85,21 @@ flutter test
 lib/
 ├── main.dart                         # Ponto de entrada da aplicação
 ├── app/
-│   └── app.dart                      # MaterialApp (DetiumApp)
+│   └── app.dart                      # MaterialApp (DetiumApp) e composição das features
+├── core/
+│   ├── database/app_database.dart    # SQLite em <suporte>/database/detium.db
+│   └── widgets/                      # Overlays e mensagens de espera genéricos
 └── features/
+    ├── annotations/                  # Anotações de texto (JSON no desktop/mobile)
+    ├── history/                      # Histórico de leitura (SQLite)
+    ├── home/                         # Home e livros recentes
     └── viewer/
         ├── data/
-        │   └── pdf_blob*.dart        # Blob URL na web (stub nas demais)
+        │   └── pdf_file_picker.dart  # Seletor e validações de PDF
         ├── domain/
         │   ├── pdf_engine.dart       # Estado do documento e ferramentas
         │   └── pdf_tool.dart         # Enum das ferramentas
-        └── presentation/
-            ├── viewer_page.dart      # Tela do visualizador
-            ├── pdf_render_view.dart  # PdfViewer (pdfrx) e callbacks
-            ├── pdf_engine_provider.dart
-            └── widgets/              # Barra flutuante e botões
+        └── presentation/             # Viewer, render view, seleção e widgets
 
 docs/                                 # Documentação técnica
 ```

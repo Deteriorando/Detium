@@ -4,11 +4,13 @@
 
 Registro de problemas reais do desenvolvimento, com sintoma, causa e solução.
 
-## 1. Renderização na web — ✅ resolvido/limpo
+## 1. Suporte web — ✅ removido do projeto
 
-Bem hoje, consegui avançar na parte de renderização gráfica na web e desktop junto com a
-IA, tentamos usar código para fazer funcionar a parte gráfica da web, mas não funcionou
-a solução foi usar um pedaço de código js/html no head da página web.
+O projeto chegou a ter suporte web com renderização via PDFium/WASM e um script de
+`pdf.js` carregado por CDN que não era utilizado. Com a decisão de escopo, o alvo
+passou a ser apenas desktop (Linux e Windows) e mobile: a pasta `web/`, as
+dependências e o código condicional de Blob URL/fábrica web foram removidos. O trecho
+abaixo fica registrado apenas como referência histórica:
 
 ```html
 <script type="module">
@@ -18,10 +20,8 @@ a solução foi usar um pedaço de código js/html no head da página web.
 </script>
 ```
 
-**Status:** o script **não era usado** pelo app e só baixava o pdf.js do CDN à toa.
-Foi removido de `web/index.html`. Hoje a renderização usa PDFium via `pdfrx`, que
-empacota o próprio WebAssembly — o trecho acima fica registrado apenas como
-referência histórica.
+**Status:** removido junto com o suporte web. Hoje a renderização usa PDFium via
+`pdfrx` no desktop e no mobile.
 
 ## 2. CMake falha depois de renomear/mover a pasta — ✅ resolvido
 
@@ -68,8 +68,8 @@ callback de zoom disparava repetidamente durante o gesto.
 - `PdfEngineProvider.read` permite ler a engine sem assinar notificações.
 - Cobertura de testes: `test/pdf_engine_test.dart` verifica o throttle.
 
-**Restante:** trabalho pesado em isolates (por exemplo, abrir arquivos grandes na
-web) segue no plano de [Concorrência](doc_app/concurrency.md).
+**Restante:** trabalho pesado em isolates (por exemplo, abrir arquivos grandes) segue
+no plano de [Concorrência](doc_app/concurrency.md).
 
 ## 4. Licença do Syncfusion — ✅ resolvido (dependência removida)
 
@@ -78,22 +78,15 @@ distribuições podiam exibir aviso de versão de avaliação. Na migração par
 (MIT + PDFium BSD-3-Clause) a dependência foi removida e a pendência deixou de
 existir.
 
-## 5. Memória na web com PDFs grandes — ✅ mitigado
+## 5. Memória com PDFs grandes — ✅ resolvido com o pdfrx
 
 **Antes:** na web o arquivo inteiro ficava em `Uint8List` na `PdfEngine` além do
-cache do viewer.
+cache do viewer (a web foi descontinuada e esse caminho foi removido). No
+desktop/mobile a engine mantém apenas o `File` (caminho) e o cache de páginas
+rasterizadas com teto de 64 MB.
 
-**O que foi feito:**
-
-- Na web o PDF vira um **Blob URL** (`data/pdf_blob_web.dart`) e é exibido com
-  `PdfViewer.uri`; a engine não mantém mais uma cópia em bytes.
-- A URL é revogada (`URL.revokeObjectURL`) ao fechar o documento e no `dispose`.
-- A AppBar chegou a ganhar uma ação **Fechar PDF** (`PdfEngine.clear()`); os botões de
-  abrir/fechar da AppBar do leitor foram removidos, e a liberação de documento, URL e
-  cache ocorre ao voltar para a Home (via `dispose`).
-
-**Restante:** limite de cache de páginas e medições de pico de memória com arquivos
-grandes (ver [Tratamento de Memória](doc_render/memory_manager.md)).
+**Restante:** medições de pico de memória com arquivos grandes em outros alvos
+(ver [Tratamento de Memória](doc_render/memory_manager.md)).
 
 ## 6. Consumo de RAM alto com PDFs pesados / zoom — ✅ resolvido (troca de renderizador)
 
@@ -177,8 +170,8 @@ Future versions of Flutter will fail to build if your app uses plugins that appl
 parava antes, na validação de versão do Gradle.
 
 **Próximo passo:** subir o `file_picker` para a série **13.x** (estrutura federada com
-`android_file_picker`, compatível com Built-in Kotlin) e revalidar desktop/web, já que
-a troca muda os pacotes de plataforma.
+`android_file_picker`, compatível com Built-in Kotlin) e revalidar desktop e mobile,
+já que a troca muda os pacotes de plataforma.
 
 ## 9. Zoom pelo teclado fora dos limites/atalhos da engine — ✅ resolvido
 

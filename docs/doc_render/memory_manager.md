@@ -10,28 +10,23 @@
 | Situação | O que fica na memória | Quando é liberado |
 |---|---|---|
 | Desktop/mobile | `File` (apenas o caminho) + páginas rasterizadas em cache | cache com teto de **64 MB**; tudo ao trocar/fechar o documento e no `dispose` |
-| Web | Blob URL (`String`) + páginas rasterizadas | `revokeObjectURL` ao trocar/fechar e cache limitado |
-| Web (fallback) | `Uint8List` com o arquivo inteiro + páginas rasterizadas | ao trocar/fechar o documento e no `dispose` |
 
 - O `PdfViewerParams.maxImageBytesCachedOnMemory` é definido por
   `PdfEngine.imageCacheBudgetBytes` (**64 MB**): ao passar do orçamento, o pdfrx
   descarta as imagens de páginas mais distantes da área visível.
-- `PdfEngine.clear()` revoga o Blob URL, anula `_pdfBytes`, `_pdfUrl`, `_pdfFile` e
-  `_archiveName`, incrementa a `documentRevision` e reseta página/zoom. Trocar
-  `documentRevision` desmonta o `PdfViewer`, que libera o documento PDFium.
+- `PdfEngine.clear()` anula `_pdfFile` e `_archiveName`, incrementa a
+  `documentRevision` e reseta página/zoom. Trocar `documentRevision` desmonta o
+  `PdfViewer`, que libera o documento PDFium.
 - A AppBar do leitor não tem ações de abrir/fechar (apenas o botão de anotações);
   voltar para a Home desmonta a `PdfViewerPage` e o `dispose` da engine libera
-  documento, URL e cache.
-- `PdfEngine.dispose()` cancela timers, remove o listener do controller, revoga a URL
-  e marca a engine como descartada (notificações tardias são ignoradas).
+  documento e cache.
+- `PdfEngine.dispose()` cancela timers, remove o listener do controller e marca a
+  engine como descartada (notificações tardias são ignoradas).
 - O zoom máximo é **300%** (`PdfEngine.maxZoom`). O custo de um raster cresce com o
   quadrado do zoom, então esse teto é a principal trava contra picos.
 
 ## Riscos
 
-- **Web:** o Blob URL elimina a cópia em bytes mantida pela engine, mas o PDFium em
-  WASM ainda precisa ler o documento; arquivos de centenas de MB continuam exigindo
-  atenção.
 - **Teto do orçamento:** o cache é por viewer; abrir dois documentos grandes em
   sequência libera o primeiro apenas quando a `documentRevision` muda.
 - **Sem métricas:** não há medição automática de pico de memória por documento.
@@ -123,7 +118,7 @@ opções ficam registradas aqui.
 
 ## Plano
 
-1. **Medição contínua:** repetir a sonda em Android/web e com PDFs de 5, 50 e 200 MB.
+1. **Medição contínua:** repetir a sonda em Android e desktop com PDFs de 5, 50 e 200 MB.
 2. **Modo leve:** se o custo de nitidez for aceitável, usar `PdfImageCacheBudget` de
    24–32 MB + `extent` 0.5–0.75 apenas para documentos grandes (ex.: mais de 20 MB ou
    200 páginas), preservando a nitidez dos pequenos.

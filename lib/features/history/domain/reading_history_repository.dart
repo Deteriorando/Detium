@@ -1,6 +1,6 @@
 import 'reading_history_entry.dart';
 
-/// Persistência do histórico de leitura (SQLite no desktop, memória na web).
+/// Persistência do histórico de leitura (SQLite no desktop/mobile; memória em testes).
 abstract interface class ReadingHistoryRepository {
   Future<List<ReadingHistoryEntry>> loadAll();
 

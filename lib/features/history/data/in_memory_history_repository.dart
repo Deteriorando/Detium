@@ -1,7 +1,7 @@
 import '../domain/reading_history_entry.dart';
 import '../domain/reading_history_repository.dart';
 
-/// Repositório em memória (usado na web por enquanto e em testes).
+/// Repositório em memória usado nos testes.
 ///
 /// Reproduz a mesma semântica do SQLite (ordenação, limite e remoção) sem
 /// tocar no disco.

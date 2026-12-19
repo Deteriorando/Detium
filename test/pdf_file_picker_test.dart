@@ -1,5 +1,4 @@
 import 'dart:io';
-import 'dart:typed_data';
 
 import 'package:flutter_test/flutter_test.dart';
 
@@ -19,7 +18,6 @@ void main() {
     final success = result as PdfSelectionSuccess;
     expect(success.name, 'livro.pdf');
     expect(success.path, file.path);
-    expect(success.bytes, isNull);
   });
 
   test(
@@ -51,19 +49,4 @@ void main() {
       );
     },
   );
-
-  test('validatePdfBytes exige bytes não vazios', () {
-    expect(validatePdfBytes(null, name: 'a.pdf'), isA<PdfSelectionFailure>());
-    expect(
-      validatePdfBytes(Uint8List(0), name: 'a.pdf'),
-      isA<PdfSelectionFailure>(),
-    );
-
-    final bytes = Uint8List.fromList(const [1, 2, 3]);
-    final result = validatePdfBytes(bytes, name: 'a.pdf');
-    expect(result, isA<PdfSelectionSuccess>());
-    final success = result as PdfSelectionSuccess;
-    expect(success.name, 'a.pdf');
-    expect(success.bytes, same(bytes));
-  });
 }

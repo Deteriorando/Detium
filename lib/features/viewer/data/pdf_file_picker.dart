@@ -12,7 +12,6 @@ Future<PdfSelectionResult> pickValidatedPdf() async {
     final result = await FilePicker.pickFiles(
       type: FileType.custom,
       allowedExtensions: ['pdf'],
-      withData: kIsWeb,
     );
 
     if (result == null) return const PdfSelectionCancelled();
@@ -21,10 +20,6 @@ Future<PdfSelectionResult> pickValidatedPdf() async {
     }
 
     final picked = result.files.single;
-    if (kIsWeb) {
-      return validatePdfBytes(picked.bytes, name: picked.name);
-    }
-
     final path = picked.path;
     if (path == null) {
       return const PdfSelectionFailure(
@@ -59,14 +54,4 @@ Future<PdfSelectionResult> validatePdfPath(String path, {String? name}) async {
       'Não foi possível acessar o arquivo selecionado.',
     );
   }
-}
-
-/// Verifica os bytes recebidos do seletor na web.
-PdfSelectionResult validatePdfBytes(Uint8List? bytes, {required String name}) {
-  if (bytes == null || bytes.isEmpty) {
-    return const PdfSelectionFailure(
-      'Não foi possível ler o arquivo selecionado.',
-    );
-  }
-  return PdfSelectionSuccess(name: name, bytes: bytes);
 }

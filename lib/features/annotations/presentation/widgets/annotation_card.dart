@@ -16,10 +16,12 @@ class AnnotationCard extends StatelessWidget {
     super.key,
     required this.annotation,
     required this.onTap,
+    this.onRemove,
   });
 
   final Annotation annotation;
   final VoidCallback onTap;
+  final VoidCallback? onRemove;
 
   @override
   Widget build(BuildContext context) {
@@ -61,6 +63,21 @@ class AnnotationCard extends StatelessWidget {
                       ),
                     ),
                   ),
+                  if (onRemove != null) ...[
+                    const SizedBox(width: 4),
+                    IconButton(
+                      key: ValueKey('remove-annotation-${annotation.id}'),
+                      tooltip: 'Remover anotação',
+                      icon: const Icon(Icons.delete_outline, size: 18),
+                      onPressed: onRemove,
+                      style: IconButton.styleFrom(
+                        foregroundColor: colors.outline,
+                        padding: EdgeInsets.zero,
+                        minimumSize: const Size(32, 32),
+                        tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                      ),
+                    ),
+                  ],
                 ],
               ),
               if (text.isNotEmpty) ...[

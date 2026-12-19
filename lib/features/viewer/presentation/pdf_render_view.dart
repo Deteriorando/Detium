@@ -46,9 +46,7 @@ class _PdfRenderViewState extends State<PdfRenderView> {
       _engine.hasDocument,
       _engine.isSelection,
       _engine.documentRevision,
-      _engine.pdfUrl ?? '-',
       _engine.pdfFile?.path ?? '-',
-      _engine.pdfBytes?.length ?? '-',
     ].join('|');
   }
 
@@ -182,48 +180,20 @@ class _PdfRenderViewState extends State<PdfRenderView> {
       );
     }
 
-    final url = _engine.pdfUrl;
-    final bytes = _engine.pdfBytes;
     final file = _engine.pdfFile;
+    if (file == null) {
+      return const Center(child: Text("Erro ao renderizar o documento."));
+    }
     final revision = _engine.documentRevision;
 
-    if (url != null) {
-      return _withInteraction(
-        PdfViewer.uri(
-          Uri.parse(url),
-          key: ValueKey('url-$revision-$url'),
-          controller: _engine.pdfViewerController,
-          params: _params(),
-          initialPageNumber: _engine.initialPage,
-        ),
-      );
-    }
-
-    if (bytes != null) {
-      return _withInteraction(
-        PdfViewer.data(
-          bytes,
-          sourceName: 'mem-$revision-${bytes.lengthInBytes}',
-          key: ValueKey('mem-$revision-${bytes.lengthInBytes}'),
-          controller: _engine.pdfViewerController,
-          params: _params(),
-          initialPageNumber: _engine.initialPage,
-        ),
-      );
-    }
-
-    if (file != null) {
-      return _withInteraction(
-        PdfViewer.file(
-          file.path,
-          key: ValueKey('file-$revision-${file.path}'),
-          controller: _engine.pdfViewerController,
-          params: _params(),
-          initialPageNumber: _engine.initialPage,
-        ),
-      );
-    }
-
-    return const Center(child: Text("Erro ao renderizar o documento."));
+    return _withInteraction(
+      PdfViewer.file(
+        file.path,
+        key: ValueKey('file-$revision-${file.path}'),
+        controller: _engine.pdfViewerController,
+        params: _params(),
+        initialPageNumber: _engine.initialPage,
+      ),
+    );
   }
 }

@@ -23,14 +23,14 @@ configuração extra.
 
 ```bash
 flutter pub get                 # dependências
-flutter run -d linux            # desktop
-flutter run -d chrome           # web
+flutter run -d linux            # desktop Linux
+flutter run -d windows          # desktop Windows (host Windows)
 flutter run -d <device>         # Android/iOS
 
 flutter analyze                 # análise estática
 flutter test                    # testes
 flutter build linux --release
-flutter build web --release
+flutter build windows --release
 ./tool/build_appimage.sh        # AppImage Linux x86_64 em build/Detium-<versão>-x86_64.AppImage
 ```
 
@@ -73,7 +73,7 @@ lib/
 │   └── widgets/                      # BlockingWaitOverlay e mensagens de espera
 └── features/
     ├── annotations/
-    │   ├── data/                     # JSON (desktop) / memória (web), fábrica condicional
+    │   ├── data/                     # JSON local e fábrica do repositório
     │   ├── domain/                   # Annotation, controller e contrato do repositório
     │   └── presentation/
     │       └── widgets/              # card, diálogo e painel lateral direito
@@ -82,10 +82,10 @@ lib/
     │       ├── home_page.dart
     │       └── widgets/recent_book_tile.dart
     ├── history/
-    │   ├── data/                     # SQLite (IO) / memória (web), fábrica condicional
+    │   ├── data/                     # SQLite local e fábrica do repositório
     │   └── domain/                   # ReadingHistory, entry e contrato do repositório
     └── viewer/
-        ├── data/                     # pdf_blob*.dart e pdf_file_picker.dart
+        ├── data/                     # pdf_file_picker.dart (seletor e validação)
         ├── domain/
         │   ├── pdf_engine.dart       # PdfEngine (ChangeNotifier)
         │   ├── pdf_selection.dart    # resultado do seletor/validação
@@ -113,11 +113,10 @@ tool/build_appimage.sh                # build e empacotamento da AppImage
 
 Dependências novas para o histórico: `sqflite_common_ffi` + `sqlite3` (banco),
 `path_provider` (diretório de suporte) e `path` (junção de caminhos). O build Linux
-empacota `libsqlite3.so` junto do bundle; a web não importa o ramo FFI.
+empacota `libsqlite3.so` junto do bundle.
 
-As anotações usam o mesmo `path_provider`/`path`, mas gravam JSON
-(`<suporte>/annotations/annotations.json`) com `dart:convert`/`dart:io`; a web usa
-memória via fábrica condicional. Detalhes em
+As anotações usam o mesmo `path_provider`/`path`, gravando JSON
+(`<suporte>/annotations/annotations.json`) com `dart:convert`/`dart:io`. Detalhes em
 [Anotações de texto](../doc_app/ux_annotations.md) e
 [Implementação](../doc_architecture/annotations.md).
 
@@ -139,7 +138,7 @@ Arquitetura feature-first: [Feature-first](../doc_architecture/feature_first.md)
 | CMake acusa diretório diferente após renomear a pasta | `flutter clean` e rodar de novo |
 | `dart` resolve para o SDK do sistema | garantir `~/development/flutter/bin` no início do `PATH` |
 | Android: `cmdline-tools` ausente / licenças | instalar cmdline-tools e aceitar licenças |
-| Build web antigo com assets errados | `flutter clean` |
+| Build antigo com arquivos removidos/renomeados | `flutter clean` |
 
 Mais detalhes em [Problemas](../Problemas.md).
 

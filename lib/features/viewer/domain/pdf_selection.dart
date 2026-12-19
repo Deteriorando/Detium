@@ -1,5 +1,3 @@
-import 'dart:typed_data';
-
 /// Resultado da escolha/validação de um PDF antes de entrar no leitor.
 sealed class PdfSelectionResult {
   const PdfSelectionResult();
@@ -18,15 +16,11 @@ class PdfSelectionFailure extends PdfSelectionResult {
 }
 
 /// PDF validado, pronto para ser carregado pelo visualizador.
-///
-/// No desktop/mobile usa [path]; na web usa [bytes].
 class PdfSelectionSuccess extends PdfSelectionResult {
-  const PdfSelectionSuccess({required this.name, this.path, this.bytes})
-    : assert(path != null || bytes != null);
+  const PdfSelectionSuccess({required this.name, required this.path});
 
   final String name;
-  final String? path;
-  final Uint8List? bytes;
+  final String path;
 }
 
 /// Função que abre o seletor e devolve um PDF já validado.

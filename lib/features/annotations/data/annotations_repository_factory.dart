@@ -1,9 +1,7 @@
 import '../domain/annotations_repository.dart';
-import 'annotations_repository_stub.dart'
-    if (dart.library.io) 'annotations_repository_io.dart'
-    as platform;
+import 'json_annotations_repository.dart';
 
-/// Cria o repositório de anotações conforme a plataforma.
+/// Cria o repositório de anotações em JSON no suporte do app (desktop/mobile).
 AnnotationsRepository createAnnotationsRepository() {
-  return platform.createAnnotationsRepository();
+  return JsonAnnotationsRepository();
 }

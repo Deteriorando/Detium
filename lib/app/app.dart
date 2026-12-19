@@ -29,7 +29,7 @@ class DetiumApp extends StatefulWidget {
   final PdfPicker? pickPdf;
 
   /// Controlador de anotações injetável (testes). Em produção usa JSON no
-  /// diretório de suporte do app (desktop) ou memória (web).
+  /// diretório de suporte do app (desktop/mobile).
   final AnnotationsController? annotations;
 
   @override

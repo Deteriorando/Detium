@@ -2,8 +2,8 @@
 
 # Anotações de texto
 
-> **Status:** ✅ implementado no desktop. Na web as anotações funcionam em memória
-> (sem persistência entre execuções) porque não há um caminho local estável.
+> **Status:** ✅ implementado no desktop Linux e disponível no código para mobile
+> (com persistência JSON local no diretório de suporte do app).
 
 O Detium permite guardar trechos selecionados de um PDF como anotações nomeadas e
 voltar depois à página onde cada uma foi criada. O sistema vive em uma feature
@@ -25,6 +25,8 @@ em `data/` e todas as interfaces em `presentation/widgets/`.
    novo toque no lápis desativa o painel.
 6. Toque em um card para fechar o painel e navegar até a página salva na anotação,
    mantendo o zoom atual.
+7. Para excluir, toque no ícone de **lixeira** no canto do card: a anotação sai do
+   painel na hora e é removida do arquivo JSON.
 
 ## Painel lateral direito
 
@@ -44,12 +46,15 @@ em `data/` e todas as interfaces em `presentation/widgets/`.
     da Home, que usa tempo relativo;
   - o trecho selecionado como prévia (limitado a três linhas).
 - O card inteiro é clicável e leva à página correspondente.
+- O botão de lixeira (`Icons.delete_outline`, tooltip **Remover anotação**) no canto
+  superior direito do card remove a anotação sem abrir a página, atualizando o painel
+  e o arquivo JSON.
 - Estados: progresso enquanto o JSON é carregado, mensagem de lista vazia no
   documento e mensagem quando nenhum documento está disponível.
 
 ## Dados e arquivo JSON
 
-- **Arquivo (desktop):** `<diretório de suporte do app>/annotations/annotations.json`
+- **Arquivo (desktop/mobile):** `<diretório de suporte do app>/annotations/annotations.json`
   (no Linux, dentro de `~/.local/share/` seguindo o diretório do app).
 - **Formato:** um objeto UTF-8 com versão de schema e a lista de anotações:
 
@@ -73,7 +78,7 @@ em `data/` e todas as interfaces em `presentation/widgets/`.
 | Campo | Significado |
 |---|---|
 | `id` | Identificador único gerado na criação |
-| `documentPath` | Caminho local do PDF no desktop (ou identificador de memória na web) |
+| `documentPath` | Caminho local do PDF |
 | `documentName` | Nome do documento exibido no leitor |
 | `name` | Nome da anotação informado pelo usuário |
 | `text` | Texto selecionado no PDF no momento da anotação |
@@ -85,7 +90,6 @@ em `data/` e todas as interfaces em `presentation/widgets/`.
 - Anotações são ordenadas pelo horário de criação (mais recentes primeiro).
 - Itens inválidos dentro de um arquivo válido são ignorados; arquivo ausente, vazio
   ou com JSON corrompido resulta em lista vazia sem derrubar o app.
-- Na web o repositório é em memória; não há persistência entre recarregamentos.
 
 ## Componentes e arquivos
 
@@ -94,11 +98,11 @@ em `data/` e todas as interfaces em `presentation/widgets/`.
 | Modelo | [`lib/features/annotations/domain/annotation.dart`](../../lib/features/annotations/domain/annotation.dart) | `Annotation`: campos, `toJson`/`fromJson` e igualdade |
 | Estado | [`lib/features/annotations/domain/annotations_controller.dart`](../../lib/features/annotations/domain/annotations_controller.dart) | `ChangeNotifier`: carregar, ordenar, filtrar por documento, adicionar, remover e fila de gravação |
 | Contrato | [`lib/features/annotations/domain/annotations_repository.dart`](../../lib/features/annotations/domain/annotations_repository.dart) | Interface `loadAll`/`saveAll`/`close` |
-| JSON (desktop) | [`lib/features/annotations/data/json_annotations_repository.dart`](../../lib/features/annotations/data/json_annotations_repository.dart) | Lê/grava o arquivo JSON tolerante a falhas |
-| Memória (web/testes) | [`lib/features/annotations/data/in_memory_annotations_repository.dart`](../../lib/features/annotations/data/in_memory_annotations_repository.dart) | Mesma semântica sem disco |
-| Fábrica | [`lib/features/annotations/data/annotations_repository_factory.dart`](../../lib/features/annotations/data/annotations_repository_factory.dart) | Import condicional IO × web |
+| JSON (desktop/mobile) | [`lib/features/annotations/data/json_annotations_repository.dart`](../../lib/features/annotations/data/json_annotations_repository.dart) | Lê/grava o arquivo JSON tolerante a falhas |
+| Memória (testes) | [`lib/features/annotations/data/in_memory_annotations_repository.dart`](../../lib/features/annotations/data/in_memory_annotations_repository.dart) | Mesma semântica sem disco |
+| Fábrica | [`lib/features/annotations/data/annotations_repository_factory.dart`](../../lib/features/annotations/data/annotations_repository_factory.dart) | Cria o repositório JSON local |
 | Painel | [`lib/features/annotations/presentation/widgets/annotations_panel.dart`](../../lib/features/annotations/presentation/widgets/annotations_panel.dart) | Camada lateral direita (`AnnotationsPanel`) com loading, vazio e lista |
-| Card | [`lib/features/annotations/presentation/widgets/annotation_card.dart`](../../lib/features/annotations/presentation/widgets/annotation_card.dart) | Nome, página, horário estático, prévia e toque |
+| Card | [`lib/features/annotations/presentation/widgets/annotation_card.dart`](../../lib/features/annotations/presentation/widgets/annotation_card.dart) | Nome, página, horário estático, prévia, toque para abrir e botão de remover |
 | Diálogo | [`lib/features/annotations/presentation/widgets/annotation_name_dialog.dart`](../../lib/features/annotations/presentation/widgets/annotation_name_dialog.dart) | Nome da anotação e prévia do trecho selecionado |
 | Ligação com o app | [`lib/app/app.dart`](../../lib/app/app.dart) | Cria o controller, abre o diálogo, salva e injeta o painel/callback no leitor |
 | Integração com o leitor | [`lib/features/viewer/presentation/viewer_page.dart`](../../lib/features/viewer/presentation/viewer_page.dart) | Botão de lápis que ativa/desativa a camada no corpo abaixo da AppBar e navegação à página |
@@ -111,9 +115,10 @@ em `data/` e todas as interfaces em `presentation/widgets/`.
   livre ainda não existem.
 - PDFs escaneados sem camada de texto não selecionam (e, portanto, não geram
   anotação de texto).
-- Ainda não há interface para editar ou excluir anotações (o controller já expõe
-  `remove` para uma próxima etapa).
-- A persistência JSON é do desktop; na web as anotações ficam em memória.
+- Ainda não há interface para editar o nome ou o texto de uma anotação (a exclusão
+  já está disponível pelo botão de lixeira no card).
+- A persistência é local em JSON (`<suporte>/annotations/annotations.json`)
+  no desktop e no mobile; nos testes usa-se o repositório em memória.
 
 ## Veja também
 

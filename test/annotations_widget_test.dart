@@ -34,11 +34,16 @@ void main() {
         createdAt: DateTime(2026, 12, 19, 14, 30),
       );
       var tapped = 0;
+      var removed = 0;
 
       await tester.pumpWidget(
         MaterialApp(
           home: Scaffold(
-            body: AnnotationCard(annotation: annotation, onTap: () => tapped++),
+            body: AnnotationCard(
+              annotation: annotation,
+              onTap: () => tapped++,
+              onRemove: () => removed++,
+            ),
           ),
         ),
       );
@@ -47,6 +52,11 @@ void main() {
       expect(find.text('A entropia mede a desordem.'), findsOneWidget);
       expect(find.text('Página 12'), findsOneWidget);
       expect(find.text('19/12/2026 14:30'), findsOneWidget);
+      expect(find.byTooltip('Remover anotação'), findsOneWidget);
+
+      await tester.tap(find.byKey(const ValueKey('remove-annotation-a1')));
+      expect(removed, 1);
+      expect(tapped, 0);
 
       await tester.tap(find.byType(AnnotationCard));
       expect(tapped, 1);
@@ -96,6 +106,47 @@ void main() {
 
     await tester.tap(find.byKey(ValueKey('annotation-card-${visible.id}')));
     expect(opened, visible);
+  });
+
+  testWidgets('AnnotationsPanel remove a anotação pelo botão do card', (
+    tester,
+  ) async {
+    final repository = InMemoryAnnotationsRepository();
+    final controller = AnnotationsController(repository: repository);
+    addTearDown(controller.dispose);
+    await controller.load();
+    final visible = await controller.add(
+      documentPath: '/doc/a.pdf',
+      documentName: 'a.pdf',
+      name: 'Nota removível',
+      text: 'Trecho A',
+      page: 4,
+    );
+
+    var opened = 0;
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: AnnotationsPanel(
+            controller: controller,
+            documentPath: '/doc/a.pdf',
+            onOpenAnnotation: (_) => opened++,
+          ),
+        ),
+      ),
+    );
+
+    await tester.tap(
+      find.byKey(ValueKey('remove-annotation-${visible.id}')),
+    );
+    await tester.pumpAndSettle();
+    await controller.flush();
+
+    expect(opened, 0);
+    expect(find.text('Nota removível'), findsNothing);
+    expect(find.text('Nenhuma anotação neste documento.'), findsOneWidget);
+    expect(controller.annotations, isEmpty);
+    expect(await repository.loadAll(), isEmpty);
   });
 
   testWidgets('AnnotationsPanel mostra estados vazios', (tester) async {

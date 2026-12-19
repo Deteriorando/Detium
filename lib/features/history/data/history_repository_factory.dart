@@ -1,9 +1,7 @@
 import '../domain/reading_history_repository.dart';
-import 'history_repository_stub.dart'
-    if (dart.library.io) 'history_repository_io.dart'
-    as platform;
+import 'sqlite_history_repository.dart';
 
-/// Cria o repositório do histórico conforme a plataforma.
+/// Cria o repositório do histórico persistido em SQLite (desktop e mobile).
 ReadingHistoryRepository createReadingHistoryRepository() {
-  return platform.createReadingHistoryRepository();
+  return SqliteReadingHistoryRepository();
 }

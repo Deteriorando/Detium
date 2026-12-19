@@ -10,11 +10,9 @@
 ```text
 lib/features/annotations/
 ├── data/
-│   ├── annotations_repository_factory.dart  # import condicional IO × web
-│   ├── annotations_repository_io.dart       # desktop: JsonAnnotationsRepository
-│   ├── annotations_repository_stub.dart     # web: InMemoryAnnotationsRepository
+│   ├── annotations_repository_factory.dart  # devolve JsonAnnotationsRepository
 │   ├── json_annotations_repository.dart     # <suporte>/annotations/annotations.json
-│   └── in_memory_annotations_repository.dart
+│   └── in_memory_annotations_repository.dart # usado em testes
 ├── domain/
 │   ├── annotation.dart                      # modelo + toJson/fromJson
 │   ├── annotations_controller.dart          # ChangeNotifier + fila de gravação
@@ -65,8 +63,8 @@ abstract interface class AnnotationsRepository {
   e página, atualiza a lista na hora e enfileira a gravação. Se o carregamento
   inicial ainda não terminou, espera por ele antes de gravar para não sobrescrever
   o arquivo com uma lista parcial.
-- `remove(id)` remove da memória e persiste; já está pronto para uma futura ação de
-  exclusão no painel.
+- `remove(id)` remove da memória, notifica o painel e persiste a lista atualizada
+  em seguida.
 - `_enqueue` encadeia as escritas em `_writes`, evitando gravações simultâneas no
   mesmo arquivo. Erros de disco são registrados com `debugPrint` sem quebrar a UI.
 - `flush()` aguarda as gravações pendentes (útil em testes) e `close()` aguarda e
@@ -89,9 +87,11 @@ recursivamente na primeira gravação e o conteúdo é:
 - `loadAll` aceita o objeto com `annotations` e também uma lista raiz. Itens
   inválidos são ignorados individualmente; arquivo ausente, vazio ou JSON
   corrompido retorna lista vazia e registra o motivo no log.
-- `InMemoryAnnotationsRepository` implementa o mesmo contrato na web e em testes.
-- `annotations_repository_factory.dart` usa import condicional
-  (`dart.library.io`) como o histórico, então o build web não compila `dart:io`.
+- `InMemoryAnnotationsRepository` implementa o mesmo contrato para testes (sem
+  tocar no disco).
+- `annotations_repository_factory.dart` devolve diretamente o
+  `JsonAnnotationsRepository`, que usa `dart:io` e `path_provider` para resolver o
+  diretório de suporte do app.
 
 ## Fluxo no código
 
@@ -124,10 +124,10 @@ passa:
   página. Um `ListenableBuilder` na engine recalcula o documento atual a cada
   troca/abertura e chama o builder do app.
 
-O `documentPath` atual é o caminho de `engine.pdfFile` no desktop; sem arquivo local
-(web/memória) usa `memoria:<nome>`. O callback de navegação `_goToAnnotationPage(page)`
-desativa o painel (`_isAnnotationsOpen.value = false`) e chama
-`PdfEngine.goToPage(page)`.
+O `documentPath` atual é o caminho de `engine.pdfFile`; sem documento local não
+há `documentPath` nem criação de anotação. O callback de navegação
+`_goToAnnotationPage(page)` desativa o painel (`_isAnnotationsOpen.value = false`) e
+chama `PdfEngine.goToPage(page)`.
 
 ### 3. Navegação para a página salva
 
@@ -141,7 +141,10 @@ desativa o painel (`_isAnnotationsOpen.value = false`) e chama
 
 O `onPageChanged` do viewer continua sincronizando a página e o histórico de leitura.
 O card em si é um `InkWell` que chama `onOpenAnnotation(annotation)`; o painel apenas
-repassa `annotation.page` ao callback do leitor.
+repassa `annotation.page` ao callback do leitor. O botão de lixeira no card
+(`remove-annotation-<id>`) chama `controller.remove(annotation.id)` sem acionar o
+`onTap` do card; o controller remove o item da lista, notifica os listeners (o painel
+some com o card na hora) e enfileira a regravação do JSON.
 
 ### 4. Criação a partir da seleção de texto
 
@@ -163,19 +166,18 @@ repassa `annotation.page` ao callback do leitor.
 |---|---|
 | `test/annotations_controller_test.dart` | Modelo/JSON inválido, carga, normalização, ordenação, filtro por documento, remoção, persistência e criação durante carga |
 | `test/json_annotations_repository_test.dart` | Caminho `annotations/annotations.json`, conteúdo versionado, persistência entre instâncias, tolerância a itens/arquivo inválidos |
-| `test/annotations_widget_test.dart` | Card, painel (filtro, vazio, toque), diálogo (validação e retorno), lápis ativando/desativando a camada abaixo da AppBar e injeção via `DetiumApp` |
+| `test/annotations_widget_test.dart` | Card (toque e lixeira sem abrir), painel (filtro, remoção persistida, vazio, toque), diálogo (validação e retorno), lápis ativando/desativando a camada abaixo da AppBar e injeção via `DetiumApp` |
 | `test/pdf_engine_test.dart` | `goToPage` com documento, limites e segurança sem documento |
 | `test/pdf_selection_controller_test.dart` | `selectedText()` sem documento retorna `null` |
 
 ## Como estender
 
-- **Excluir/editar pelo painel:** chame `controller.remove(annotation.id)` a partir
-  de uma ação no `AnnotationCard`; a persistência e o `ListenableBuilder` já
-  reagem. Para editar, crie um método no controller que substitua o registro e
-  persista.
-- **Outras plataformas:** implemente `AnnotationsRepository` (por exemplo
-  `shared_preferences`/arquivo no mobile) e ajuste a fábrica condicional. O
-  controller e a UI não mudam.
+- **Editar pelo painel:** crie um método no controller que substitua o registro e
+  persista; o `ListenableBuilder` do painel já reage às mudanças. A exclusão já é
+  feita pelo botão de lixeira do `AnnotationCard` chamando `controller.remove`.
+- **Outras plataformas/armazenamento:** implemente `AnnotationsRepository` (por
+  exemplo `shared_preferences`/arquivo no mobile) e ajuste
+  `createAnnotationsRepository`. O controller e a UI não mudam.
 - **Outros tipos de anotação (marca-texto/desenho):** adicione campos ou um tipo
   selado em `Annotation` com migração de `version` no repositório, mantendo o
   painel desacoplado do formato.

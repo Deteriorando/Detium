@@ -37,5 +37,4 @@ A seção "Sobre" apresenta cartões visuais do desenvolvedor com links diretos 
 - O Modo Escuro Verdadeiro é uma **transformação visual** no documento, separada do
   tema claro/escuro da interface — o tema da UI é responsabilidade do `ThemeData`
   do app.
-- Onde o recurso não fizer sentido na plataforma (Pix/QR Code na web), a seção é
-  ocultada.
+- Onde o recurso não fizer sentido na plataforma, a seção é ocultada.

@@ -1,7 +1,7 @@
 import '../domain/annotation.dart';
 import '../domain/annotations_repository.dart';
 
-/// Repositório em memória (usado na web e em testes).
+/// Repositório em memória usado nos testes.
 ///
 /// Mantém a mesma semântica do repositório JSON sem tocar no disco.
 class InMemoryAnnotationsRepository implements AnnotationsRepository {

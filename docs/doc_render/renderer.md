@@ -6,8 +6,8 @@
 
 ## Implementação atual
 
-A renderização é delegada ao pacote **`pdfrx`**, que usa **PDFium** (o mesmo motor do
-Chrome) via FFI. Não há motor próprio no projeto.
+A renderização é delegada ao pacote **`pdfrx`**, que usa o **PDFium** via FFI.
+Não há motor próprio no projeto.
 
 A versão está fixada em **2.13.1** no `pubspec.yaml`: é a versão em que as medições de
 memória foram feitas e a série 3.x (recém-lançada) reorganizou a API de layout/zoom.
@@ -16,8 +16,6 @@ Atualizar é possível, mas exige revalidar os números de memória.
 | Plataforma | Widget usado | Entrada |
 |---|---|---|
 | Desktop/mobile | `PdfViewer.file(String path)` | caminho do arquivo escolhido no `file_picker` |
-| Web | `PdfViewer.uri(Uri)` | Blob URL criado a partir dos bytes (`pdf_blob_web.dart`) |
-| Web (fallback) | `PdfViewer.data(Uint8List, sourceName)` | apenas se o Blob URL não estiver disponível |
 
 O widget é montado em `lib/features/viewer/presentation/pdf_render_view.dart` com:
 
@@ -47,27 +45,15 @@ O zoom é sincronizado pelo listener do próprio controller (é um
 ajustada à janela. Assim o rótulo e o limite de 300% não dependem do tamanho da
 página ou da janela.
 
-A chave do widget combina a `documentRevision` da engine com a origem do documento
-(URL, caminho ou tamanho dos bytes), garantindo que trocar de documento recrie o
-viewer e que notificações de página/zoom **não** o recriem.
+A chave do widget combina a `documentRevision` da engine com o caminho do
+documento, garantindo que trocar de documento recrie o viewer e que notificações
+de página/zoom **não** o recriem.
 
 ### Navegação entre páginas
 
 `controller.goToPage` do pdfrx **reduz o zoom** para caber a página inteira. Para
 preservar o zoom escolhido, a engine calcula a matriz de destino com
 `calcMatrixFor(pageLayout.center, zoom: base * nível)` e chama `controller.goTo`.
-
-### Blob URL na web
-
-Na web o arquivo escolhido vira um `Blob` (`application/pdf`) e um object URL via
-`URL.createObjectURL`. A `PdfEngine` guarda apenas a URL, não os bytes. Ao fechar ou
-trocar o documento, `URL.revokeObjectURL` é chamado. A implementação fica em
-`lib/features/viewer/data/` e usa import condicional (`dart.library.js_interop`),
-com um stub vazio nas demais plataformas.
-
-O `pdfrx` empacota o PDFium em WebAssembly (`assets/pdfium.wasm`,
-`pdfium_worker.js`). Os assets entram no build web automaticamente; nada precisa ser
-adicionado ao `web/index.html`.
 
 ### Licença
 
@@ -88,7 +74,7 @@ License.)
 ## Fluxo resumido
 
 ```
-file_picker ──> PdfEngine (File | Blob URL | bytes)
+file_picker ──> PdfEngine (File)
                      │
                      ├─> PdfRenderView (PdfViewer)
                      │        │ onViewerReady / onPageChanged
