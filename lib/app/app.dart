@@ -23,6 +23,7 @@ import '../features/settings/presentation/viewer_settings_page.dart';
 import '../features/viewer/data/pdf_file_picker.dart';
 import '../features/viewer/domain/marking_overlay.dart';
 import '../features/viewer/domain/pdf_selection.dart';
+import '../features/viewer/domain/performance/performance_metric.dart';
 import '../features/viewer/domain/selection/selection_markup.dart';
 import '../features/viewer/presentation/viewer_page.dart';
 
@@ -68,6 +69,7 @@ class _DetiumAppState extends State<DetiumApp> {
   late final bool _ownsMarkings;
   late final SettingsController _settingsController;
   late final bool _ownsSettings;
+  late final ValueNotifier<PerformanceMetricsConfig> _performanceConfig;
 
   PdfPicker get _pickPdf => widget.pickPdf ?? pickValidatedPdf;
 
@@ -96,7 +98,29 @@ class _DetiumAppState extends State<DetiumApp> {
     _settingsController =
         widget.settings ??
         SettingsController(repository: createSettingsRepository());
+    _performanceConfig = ValueNotifier(_readPerformanceConfig());
+    _settingsController.addListener(_syncPerformanceConfig);
     unawaited(_settingsController.load());
+  }
+
+  PerformanceMetricsConfig _readPerformanceConfig() {
+    final settings = _settingsController.settings;
+    return PerformanceMetricsConfig(
+      enabled: settings.debugEnabled,
+      refreshInterval: Duration(
+        milliseconds: settings.debugRefreshIntervalMs,
+      ),
+      showFps: settings.debugShowFps,
+      showPageLoad: settings.debugShowPageLoad,
+      showMemory: settings.debugShowMemory,
+      showStorage: settings.debugShowStorage,
+    );
+  }
+
+  void _syncPerformanceConfig() {
+    final next = _readPerformanceConfig();
+    if (next == _performanceConfig.value) return;
+    _performanceConfig.value = next;
   }
 
   @override
@@ -104,6 +128,8 @@ class _DetiumAppState extends State<DetiumApp> {
     if (_ownsHistory) _history.dispose();
     if (_ownsAnnotations) _annotations.dispose();
     if (_ownsMarkings) _markings.dispose();
+    _settingsController.removeListener(_syncPerformanceConfig);
+    _performanceConfig.dispose();
     if (_ownsSettings) _settingsController.dispose();
     super.dispose();
   }
@@ -376,6 +402,7 @@ class _DetiumAppState extends State<DetiumApp> {
                 openAnnotationsOnStart:
                     _settingsController.settings.viewerOpenAnnotationsOnStart,
                 onOpenViewerSettings: _openViewerSettings,
+                performanceConfig: _performanceConfig,
               ),
             ),
           ),
@@ -413,6 +440,7 @@ class _DetiumAppState extends State<DetiumApp> {
             openAnnotationsOnStart:
                 _settingsController.settings.viewerOpenAnnotationsOnStart,
             onOpenViewerSettings: _openViewerSettings,
+            performanceConfig: _performanceConfig,
           ),
         ),
       ),

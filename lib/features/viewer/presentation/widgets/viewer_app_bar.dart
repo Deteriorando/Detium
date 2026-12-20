@@ -22,6 +22,23 @@ class ViewerAppBar extends StatelessWidget implements PreferredSizeWidget {
   @override
   Size get preferredSize => const Size.fromHeight(kToolbarHeight);
 
+  /// Estilo comum dos botões do canto direito: quadrados com cantos suaves.
+  ButtonStyle _actionStyle(BuildContext context, {bool selected = false}) {
+    final colorScheme = Theme.of(context).colorScheme;
+    return IconButton.styleFrom(
+      fixedSize: const Size(40, 40),
+      minimumSize: const Size(40, 40),
+      padding: EdgeInsets.zero,
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+      backgroundColor: selected
+          ? colorScheme.onPrimary.withValues(alpha: 0.22)
+          : Colors.transparent,
+      foregroundColor: colorScheme.onPrimary,
+      hoverColor: colorScheme.onPrimary.withValues(alpha: 0.10),
+      highlightColor: colorScheme.onPrimary.withValues(alpha: 0.16),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     return ListenableBuilder(
@@ -38,11 +55,15 @@ class ViewerAppBar extends StatelessWidget implements PreferredSizeWidget {
               foregroundColor: colorScheme.onPrimary,
               actions: [
                 if (onOpenSettings != null)
-                  IconButton(
-                    key: const ValueKey('viewer-settings'),
-                    tooltip: 'Configurações do visualizador',
-                    icon: const Icon(Icons.settings_outlined),
-                    onPressed: onOpenSettings,
+                  Padding(
+                    padding: const EdgeInsets.only(right: 4),
+                    child: IconButton(
+                      key: const ValueKey('viewer-settings'),
+                      tooltip: 'Configurações do visualizador',
+                      icon: const Icon(Icons.settings_outlined),
+                      style: _actionStyle(context),
+                      onPressed: onOpenSettings,
+                    ),
                   ),
                 Padding(
                   padding: const EdgeInsets.only(right: 8),
@@ -51,14 +72,7 @@ class ViewerAppBar extends StatelessWidget implements PreferredSizeWidget {
                     tooltip: 'Anotações',
                     icon: const Icon(Icons.edit),
                     isSelected: isOpen,
-                    style: IconButton.styleFrom(
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(6),
-                      ),
-                      backgroundColor: isOpen
-                          ? Colors.white.withValues(alpha: 0.22)
-                          : null,
-                    ),
+                    style: _actionStyle(context, selected: isOpen),
                     onPressed: onToggleAnnotations,
                   ),
                 ),

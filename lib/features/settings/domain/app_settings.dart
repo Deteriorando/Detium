@@ -83,7 +83,19 @@ class AppSettings {
     this.viewerStartWithSelection = false,
     this.viewerOpenAnnotationsOnStart = false,
     this.viewerHighlightColor = ViewerHighlightColor.yellow,
+    this.debugEnabled = false,
+    this.debugRefreshIntervalMs = defaultDebugRefreshIntervalMs,
+    this.debugShowFps = true,
+    this.debugShowPageLoad = true,
+    this.debugShowMemory = true,
+    this.debugShowStorage = true,
   });
+
+  /// Intervalo padrão de atualização do painel de desempenho.
+  static const int defaultDebugRefreshIntervalMs = 1000;
+
+  /// Intervalos oferecidos na tela de configurações.
+  static const List<int> debugRefreshIntervalOptions = [500, 1000, 2000, 5000];
 
   /// Tema claro/escuro/sistema.
   final AppThemeMode themeMode;
@@ -100,12 +112,30 @@ class AppSettings {
   /// Cor padrão das marcações livres.
   final ViewerHighlightColor viewerHighlightColor;
 
+  /// Ativa o painel de desempenho no visualizador.
+  final bool debugEnabled;
+
+  /// Intervalo entre atualizações do painel de desempenho, em milissegundos.
+  final int debugRefreshIntervalMs;
+
+  /// Métricas exibidas no painel de desempenho.
+  final bool debugShowFps;
+  final bool debugShowPageLoad;
+  final bool debugShowMemory;
+  final bool debugShowStorage;
+
   AppSettings copyWith({
     AppThemeMode? themeMode,
     AppAccentColor? accentColor,
     bool? viewerStartWithSelection,
     bool? viewerOpenAnnotationsOnStart,
     ViewerHighlightColor? viewerHighlightColor,
+    bool? debugEnabled,
+    int? debugRefreshIntervalMs,
+    bool? debugShowFps,
+    bool? debugShowPageLoad,
+    bool? debugShowMemory,
+    bool? debugShowStorage,
   }) {
     return AppSettings(
       themeMode: themeMode ?? this.themeMode,
@@ -115,6 +145,13 @@ class AppSettings {
       viewerOpenAnnotationsOnStart:
           viewerOpenAnnotationsOnStart ?? this.viewerOpenAnnotationsOnStart,
       viewerHighlightColor: viewerHighlightColor ?? this.viewerHighlightColor,
+      debugEnabled: debugEnabled ?? this.debugEnabled,
+      debugRefreshIntervalMs:
+          debugRefreshIntervalMs ?? this.debugRefreshIntervalMs,
+      debugShowFps: debugShowFps ?? this.debugShowFps,
+      debugShowPageLoad: debugShowPageLoad ?? this.debugShowPageLoad,
+      debugShowMemory: debugShowMemory ?? this.debugShowMemory,
+      debugShowStorage: debugShowStorage ?? this.debugShowStorage,
     );
   }
 
@@ -125,6 +162,12 @@ class AppSettings {
       'viewerStartWithSelection': viewerStartWithSelection,
       'viewerOpenAnnotationsOnStart': viewerOpenAnnotationsOnStart,
       'viewerHighlightColor': viewerHighlightColor.name,
+      'debugEnabled': debugEnabled,
+      'debugRefreshIntervalMs': debugRefreshIntervalMs,
+      'debugShowFps': debugShowFps,
+      'debugShowPageLoad': debugShowPageLoad,
+      'debugShowMemory': debugShowMemory,
+      'debugShowStorage': debugShowStorage,
     };
   }
 
@@ -132,6 +175,12 @@ class AppSettings {
   factory AppSettings.fromJson(Map<String, dynamic> json) {
     final startWithSelection = json['viewerStartWithSelection'];
     final openAnnotations = json['viewerOpenAnnotationsOnStart'];
+    final debugEnabled = json['debugEnabled'];
+    final debugInterval = json['debugRefreshIntervalMs'];
+    final debugShowFps = json['debugShowFps'];
+    final debugShowPageLoad = json['debugShowPageLoad'];
+    final debugShowMemory = json['debugShowMemory'];
+    final debugShowStorage = json['debugShowStorage'];
     return AppSettings(
       themeMode: AppThemeMode.fromJson(json['themeMode']),
       accentColor: AppAccentColor.fromJson(json['accentColor']),
@@ -144,6 +193,16 @@ class AppSettings {
       viewerHighlightColor: ViewerHighlightColor.fromJson(
         json['viewerHighlightColor'],
       ),
+      debugEnabled: debugEnabled is bool ? debugEnabled : false,
+      debugRefreshIntervalMs:
+          debugInterval is int &&
+              debugRefreshIntervalOptions.contains(debugInterval)
+          ? debugInterval
+          : defaultDebugRefreshIntervalMs,
+      debugShowFps: debugShowFps is bool ? debugShowFps : true,
+      debugShowPageLoad: debugShowPageLoad is bool ? debugShowPageLoad : true,
+      debugShowMemory: debugShowMemory is bool ? debugShowMemory : true,
+      debugShowStorage: debugShowStorage is bool ? debugShowStorage : true,
     );
   }
 
@@ -156,7 +215,13 @@ class AppSettings {
             other.viewerStartWithSelection == viewerStartWithSelection &&
             other.viewerOpenAnnotationsOnStart ==
                 viewerOpenAnnotationsOnStart &&
-            other.viewerHighlightColor == viewerHighlightColor;
+            other.viewerHighlightColor == viewerHighlightColor &&
+            other.debugEnabled == debugEnabled &&
+            other.debugRefreshIntervalMs == debugRefreshIntervalMs &&
+            other.debugShowFps == debugShowFps &&
+            other.debugShowPageLoad == debugShowPageLoad &&
+            other.debugShowMemory == debugShowMemory &&
+            other.debugShowStorage == debugShowStorage;
   }
 
   @override
@@ -166,5 +231,11 @@ class AppSettings {
     viewerStartWithSelection,
     viewerOpenAnnotationsOnStart,
     viewerHighlightColor,
+    debugEnabled,
+    debugRefreshIntervalMs,
+    debugShowFps,
+    debugShowPageLoad,
+    debugShowMemory,
+    debugShowStorage,
   );
 }

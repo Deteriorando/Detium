@@ -132,10 +132,70 @@ void main() {
     );
 
     expect(find.byTooltip('Configurações do visualizador'), findsOneWidget);
+    final settingsButton = tester.widget<IconButton>(
+      find.byKey(const ValueKey('viewer-settings')),
+    );
+    final annotationsButton = tester.widget<IconButton>(
+      find.byKey(const ValueKey('toggle-annotations')),
+    );
+    for (final button in [settingsButton, annotationsButton]) {
+      final style = button.style!;
+      expect(style.fixedSize?.resolve(<WidgetState>{}), const Size(40, 40));
+      final shape = style.shape?.resolve(<WidgetState>{});
+      expect(shape, isA<RoundedRectangleBorder>());
+      expect(
+        (shape! as RoundedRectangleBorder).borderRadius,
+        BorderRadius.circular(10),
+      );
+    }
+
     await tester.tap(find.byKey(const ValueKey('viewer-settings')));
     await tester.pump();
 
     expect(opened, 1);
+  });
+
+  testWidgets('tela App controla o modo de depuração e suas métricas', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(1200, 2400);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    final controller = await _controller();
+    addTearDown(controller.dispose);
+
+    await tester.pumpWidget(
+      MaterialApp(home: SettingsPage(controller: controller)),
+    );
+    await tester.pumpAndSettle();
+
+    expect(controller.settings.debugEnabled, isFalse);
+    await tester.tap(find.byKey(const ValueKey('debug-enabled')));
+    await tester.pump();
+    expect(controller.settings.debugEnabled, isTrue);
+
+    await tester.tap(find.byKey(const ValueKey('debug-refresh-interval')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('2 s').last);
+    await tester.pumpAndSettle();
+    expect(controller.settings.debugRefreshIntervalMs, 2000);
+
+    await tester.tap(find.byKey(const ValueKey('debug-show-fps')));
+    await tester.pump();
+    expect(controller.settings.debugShowFps, isFalse);
+
+    await tester.tap(find.byKey(const ValueKey('debug-show-page-load')));
+    await tester.pump();
+    expect(controller.settings.debugShowPageLoad, isFalse);
+
+    await tester.tap(find.byKey(const ValueKey('debug-show-memory')));
+    await tester.pump();
+    expect(controller.settings.debugShowMemory, isFalse);
+
+    await tester.tap(find.byKey(const ValueKey('debug-show-storage')));
+    await tester.pump();
+    expect(controller.settings.debugShowStorage, isFalse);
   });
 
   testWidgets('Home abre as configurações e o tema é aplicado', (tester) async {

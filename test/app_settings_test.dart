@@ -11,6 +11,12 @@ void main() {
     expect(settings.viewerStartWithSelection, isFalse);
     expect(settings.viewerOpenAnnotationsOnStart, isFalse);
     expect(settings.viewerHighlightColor, ViewerHighlightColor.yellow);
+    expect(settings.debugEnabled, isFalse);
+    expect(settings.debugRefreshIntervalMs, 1000);
+    expect(settings.debugShowFps, isTrue);
+    expect(settings.debugShowPageLoad, isTrue);
+    expect(settings.debugShowMemory, isTrue);
+    expect(settings.debugShowStorage, isTrue);
   });
 
   test('copyWith preserva campos não informados', () {
@@ -45,11 +51,20 @@ void main() {
       viewerStartWithSelection: true,
       viewerOpenAnnotationsOnStart: true,
       viewerHighlightColor: ViewerHighlightColor.blue,
+      debugEnabled: true,
+      debugRefreshIntervalMs: 2000,
+      debugShowFps: false,
+      debugShowPageLoad: false,
+      debugShowMemory: false,
+      debugShowStorage: false,
     );
 
     expect(AppSettings.fromJson(settings.toJson()), settings);
     expect(settings.toJson()['themeMode'], 'system');
     expect(settings.toJson()['viewerHighlightColor'], 'blue');
+    expect(settings.toJson()['debugEnabled'], true);
+    expect(settings.toJson()['debugRefreshIntervalMs'], 2000);
+    expect(settings.toJson()['debugShowStorage'], false);
   });
 
   test('JSON inválido ou ausente cai nos padrões', () {
@@ -59,9 +74,32 @@ void main() {
       'viewerStartWithSelection': 'sim',
       'viewerOpenAnnotationsOnStart': null,
       'viewerHighlightColor': 'rosa-choque',
+      'debugEnabled': 'talvez',
+      'debugRefreshIntervalMs': 1234,
+      'debugShowFps': 1,
+      'debugShowPageLoad': null,
+      'debugShowMemory': 'não',
+      'debugShowStorage': 0,
     });
 
     expect(settings, const AppSettings());
+  });
+
+  test('copyWith altera preferências de depuração', () {
+    const settings = AppSettings();
+    final updated = settings.copyWith(
+      debugEnabled: true,
+      debugRefreshIntervalMs: 500,
+      debugShowFps: false,
+      debugShowStorage: false,
+    );
+
+    expect(updated.debugEnabled, isTrue);
+    expect(updated.debugRefreshIntervalMs, 500);
+    expect(updated.debugShowFps, isFalse);
+    expect(updated.debugShowPageLoad, isTrue);
+    expect(updated.debugShowMemory, isTrue);
+    expect(updated.debugShowStorage, isFalse);
   });
 
   test('rótulos exibidos na interface', () {

@@ -94,4 +94,30 @@ toda a interface.
 | `test/app_settings_test.dart` | Padrões, `copyWith`, JSON completo, tolerância a campos inválidos e rótulos |
 | `test/settings_controller_test.dart` | Carga, alterações com notificação/persistência, no-op sem mudança e restauração dos padrões |
 | `test/json_settings_repository_test.dart` | Caminho do arquivo, formato, persistência entre instâncias, arquivo vazio/corrompido e formato plano |
-| `test/settings_page_test.dart` | Tela geral (tema, cor, restaurar), abertura da tela do visualizador, ajustes no leitor, botão `viewer-settings` da AppBar e aplicação do tema no `MaterialApp` |
+| `test/settings_page_test.dart` | Tela geral (tema, cor, restaurar, depuração), abertura da tela do visualizador, ajustes no leitor, botão `viewer-settings` da AppBar e aplicação do tema no `MaterialApp` |
+
+## Painel de desempenho
+
+O modo de depuração é uma preferência persistida (`debugEnabled`, `false` por
+padrão) com intervalo configurável (`debugRefreshIntervalMs`, opções 500, 1000,
+2000 e 5000 ms) e flags por métrica (`debugShowFps`, `debugShowPageLoad`,
+`debugShowMemory`, `debugShowStorage`).
+
+- `DetiumApp` espelha essas preferências em um
+  `ValueNotifier<PerformanceMetricsConfig>` e o injeta no `PdfViewerPage`.
+- `PdfViewerPage` cria um `PerformanceMonitor` somente quando o modo está ativo
+  e o descarta/reconstitui quando a configuração muda; o painel
+  `PerformancePanel` é posicionado no topo do corpo, abaixo da AppBar.
+- `PerformanceMonitor` mede FPS via `SchedulerBinding` timings, tempo de
+  carregamento de página pela transição de `PdfViewerController.visibleRenderState`,
+  memória residente via `ProcessInfo.currentRss` e tamanho do PDF via
+  `File(path).length()`, atualizando a cada intervalo configurado.
+- Cada métrica é uma subclasse selada de `PerformanceMetric` (`FpsMetric`,
+  `PageLoadMetric`, `MemoryMetric`, `StorageMetric`) com sua flag `enabled`.
+
+| Componente | Arquivo |
+|---|---|
+| Métricas e configuração | [`lib/features/viewer/domain/performance/performance_metric.dart`](../../lib/features/viewer/domain/performance/performance_metric.dart) |
+| Coletor periódico | [`lib/features/viewer/presentation/performance/performance_monitor.dart`](../../lib/features/viewer/presentation/performance/performance_monitor.dart) |
+| Painel flutuante | [`lib/features/viewer/presentation/performance/performance_panel.dart`](../../lib/features/viewer/presentation/performance/performance_panel.dart) |
+| Testes | `test/performance_metric_test.dart`, `test/performance_panel_test.dart` |

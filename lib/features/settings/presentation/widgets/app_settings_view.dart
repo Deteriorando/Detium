@@ -132,6 +132,101 @@ class AppSettingsView extends StatelessWidget {
                   ),
                 ],
                 const SizedBox(height: 24),
+                SettingsSection(
+                  title: 'Depuração',
+                  description:
+                      'O painel de desempenho só aparece no visualizador '
+                      'quando esta opção está ativa.',
+                  children: [
+                    SwitchListTile(
+                      key: const ValueKey('debug-enabled'),
+                      secondary: const Icon(Icons.bug_report_outlined),
+                      title: const Text('Modo de depuração'),
+                      subtitle: const Text(
+                        'Exibe o painel de desempenho sobre o PDF.',
+                      ),
+                      value: settings.debugEnabled,
+                      onChanged: (value) {
+                        unawaited(controller.setDebugEnabled(value));
+                      },
+                    ),
+                    const Divider(height: 1),
+                    ListTile(
+                      title: const Text('Atualizar a cada'),
+                      subtitle: const Text(
+                        'Intervalo de atualização das métricas.',
+                      ),
+                      trailing: DropdownButton<int>(
+                        key: const ValueKey('debug-refresh-interval'),
+                        value: settings.debugRefreshIntervalMs,
+                        items: [
+                          for (final ms
+                              in AppSettings.debugRefreshIntervalOptions)
+                            DropdownMenuItem(
+                              value: ms,
+                              child: Text(_formatInterval(ms)),
+                            ),
+                        ],
+                        onChanged: (value) {
+                          if (value == null) return;
+                          unawaited(
+                            controller.setDebugRefreshIntervalMs(value),
+                          );
+                        },
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 24),
+                SettingsSection(
+                  title: 'Métricas exibidas',
+                  description:
+                      'Escolha quais informações aparecem no painel de '
+                      'desempenho.',
+                  children: [
+                    SwitchListTile(
+                      key: const ValueKey('debug-show-fps'),
+                      secondary: const Icon(Icons.speed),
+                      title: const Text('FPS'),
+                      value: settings.debugShowFps,
+                      onChanged: (value) {
+                        unawaited(controller.setDebugShowFps(value));
+                      },
+                    ),
+                    const Divider(height: 1),
+                    SwitchListTile(
+                      key: const ValueKey('debug-show-page-load'),
+                      secondary: const Icon(Icons.hourglass_bottom),
+                      title: const Text('Carregamento de páginas'),
+                      subtitle: const Text('Tempo de resposta em ms.'),
+                      value: settings.debugShowPageLoad,
+                      onChanged: (value) {
+                        unawaited(controller.setDebugShowPageLoad(value));
+                      },
+                    ),
+                    const Divider(height: 1),
+                    SwitchListTile(
+                      key: const ValueKey('debug-show-memory'),
+                      secondary: const Icon(Icons.memory),
+                      title: const Text('Memória RAM'),
+                      value: settings.debugShowMemory,
+                      onChanged: (value) {
+                        unawaited(controller.setDebugShowMemory(value));
+                      },
+                    ),
+                    const Divider(height: 1),
+                    SwitchListTile(
+                      key: const ValueKey('debug-show-storage'),
+                      secondary: const Icon(Icons.storage),
+                      title: const Text('Armazenamento do livro'),
+                      value: settings.debugShowStorage,
+                      onChanged: (value) {
+                        unawaited(controller.setDebugShowStorage(value));
+                      },
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 24),
                 Align(
                   alignment: Alignment.centerLeft,
                   child: OutlinedButton.icon(
@@ -150,4 +245,12 @@ class AppSettingsView extends StatelessWidget {
       ],
     );
   }
+}
+
+String _formatInterval(int milliseconds) {
+  if (milliseconds % 1000 == 0) return '${milliseconds ~/ 1000} s';
+  final seconds = (milliseconds / 1000)
+      .toStringAsFixed(1)
+      .replaceAll('.', ',');
+  return '$seconds s';
 }

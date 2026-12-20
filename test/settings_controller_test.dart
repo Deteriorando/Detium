@@ -80,6 +80,37 @@ void main() {
     expect(repository.saves, 0);
   });
 
+  test('altera e persiste preferências de depuração', () async {
+    final repository = _MemorySettingsRepository();
+    final controller = SettingsController(repository: repository);
+    addTearDown(controller.dispose);
+    await controller.load();
+
+    var notifications = 0;
+    controller.addListener(() => notifications++);
+
+    await controller.setDebugEnabled(true);
+    await controller.setDebugRefreshIntervalMs(500);
+    await controller.setDebugShowFps(false);
+    await controller.setDebugShowPageLoad(false);
+    await controller.setDebugShowMemory(false);
+    await controller.setDebugShowStorage(false);
+
+    expect(notifications, 6);
+    expect(controller.settings.debugEnabled, isTrue);
+    expect(controller.settings.debugRefreshIntervalMs, 500);
+    expect(controller.settings.debugShowFps, isFalse);
+    expect(controller.settings.debugShowPageLoad, isFalse);
+    expect(controller.settings.debugShowMemory, isFalse);
+    expect(controller.settings.debugShowStorage, isFalse);
+    expect(repository.stored, controller.settings);
+
+    // Intervalo fora das opções é ignorado.
+    await controller.setDebugRefreshIntervalMs(1234);
+    expect(controller.settings.debugRefreshIntervalMs, 500);
+    expect(notifications, 6);
+  });
+
   test('restaura os padrões', () async {
     final repository = _MemorySettingsRepository(
       const AppSettings(

@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:flutter/foundation.dart' show ValueListenable;
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:path/path.dart' as p;
@@ -11,10 +12,13 @@ import '../domain/marking_overlay.dart';
 import '../domain/pdf_engine.dart';
 import '../domain/pdf_selection.dart';
 import '../domain/pdf_tool.dart';
+import '../domain/performance/performance_metric.dart';
 import '../domain/selection/selection_markup.dart';
 import 'keyboard_zoom.dart';
 import 'pdf_engine_provider.dart';
 import 'pdf_render_view.dart';
+import 'performance/performance_monitor.dart';
+import 'performance/performance_panel.dart';
 import 'selection/pdf_selection_controller.dart';
 import 'widgets/toolbar_overlay.dart';
 import 'widgets/viewer_app_bar.dart';
@@ -70,6 +74,7 @@ class PdfViewerPage extends StatefulWidget {
     this.startWithSelection = false,
     this.openAnnotationsOnStart = false,
     this.onOpenViewerSettings,
+    this.performanceConfig,
   });
 
   /// PDF já selecionado e validado que será aberto ao entrar no leitor.
@@ -109,6 +114,9 @@ class PdfViewerPage extends StatefulWidget {
   /// Abre a tela de configurações do visualizador (injetado pelo app).
   final VoidCallback? onOpenViewerSettings;
 
+  /// Configuração viva do painel de desempenho; quando nula, fica desligado.
+  final ValueListenable<PerformanceMetricsConfig>? performanceConfig;
+
   @override
   State<PdfViewerPage> createState() => _PdfViewerPageState();
 }
@@ -119,6 +127,8 @@ class _PdfViewerPageState extends State<PdfViewerPage> {
   final PdfEngine _pdfEngine = PdfEngine();
   final ValueNotifier<bool> _isAnnotationsOpen = ValueNotifier<bool>(false);
   PdfSelectionController? _selectionController;
+  PerformanceMonitor? _performanceMonitor;
+  PerformanceMetricsConfig? _activePerformanceConfig;
   int _handledRevision = -1;
   int _lastReportedPage = 1;
   Timer? _progressTimer;
@@ -138,6 +148,8 @@ class _PdfViewerPageState extends State<PdfViewerPage> {
     if (widget.openAnnotationsOnStart) {
       _isAnnotationsOpen.value = true;
     }
+    widget.performanceConfig?.addListener(_onPerformanceConfigChanged);
+    _syncPerformanceMonitor();
     _pdfEngine.addListener(_onEngineChanged);
     unawaited(
       _pdfEngine.loadSelection(
@@ -145,6 +157,25 @@ class _PdfViewerPageState extends State<PdfViewerPage> {
         initialPage: widget.initialPage,
       ),
     );
+  }
+
+  void _onPerformanceConfigChanged() {
+    _syncPerformanceMonitor();
+    if (mounted) setState(() {});
+  }
+
+  /// Cria/recria o monitor quando a configuração de depuração muda.
+  void _syncPerformanceMonitor() {
+    final listenable = widget.performanceConfig;
+    final config = listenable?.value ?? const PerformanceMetricsConfig();
+    if (_activePerformanceConfig == config && _performanceMonitor != null) {
+      return;
+    }
+    _performanceMonitor?.dispose();
+    _performanceMonitor = config.enabled
+        ? PerformanceMonitor(engine: _pdfEngine, config: config)
+        : null;
+    _activePerformanceConfig = config;
   }
 
   void _showMessage(String message) {
@@ -279,6 +310,8 @@ class _PdfViewerPageState extends State<PdfViewerPage> {
   @override
   void dispose() {
     _flushProgress();
+    widget.performanceConfig?.removeListener(_onPerformanceConfigChanged);
+    _performanceMonitor?.dispose();
     _isAnnotationsOpen.dispose();
     _pdfEngine.removeListener(_onEngineChanged);
     _pdfEngine.dispose();
@@ -348,6 +381,14 @@ class _PdfViewerPageState extends State<PdfViewerPage> {
                                 : () => unawaited(_markSelectionFromToolbar()),
                           ),
                         ),
+                        if (_performanceMonitor != null)
+                          Positioned(
+                            top: 8,
+                            left: 8,
+                            child: PerformancePanel(
+                              metrics: _performanceMonitor!,
+                            ),
+                          ),
                         Positioned(
                           top: 0,
                           right: 0,

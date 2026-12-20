@@ -60,6 +60,31 @@ class SettingsController extends ChangeNotifier {
     return _apply(_settings.copyWith(viewerHighlightColor: color));
   }
 
+  Future<void> setDebugEnabled(bool value) {
+    return _apply(_settings.copyWith(debugEnabled: value));
+  }
+
+  Future<void> setDebugRefreshIntervalMs(int value) {
+    if (!AppSettings.debugRefreshIntervalOptions.contains(value)) return Future.value();
+    return _apply(_settings.copyWith(debugRefreshIntervalMs: value));
+  }
+
+  Future<void> setDebugShowFps(bool value) {
+    return _apply(_settings.copyWith(debugShowFps: value));
+  }
+
+  Future<void> setDebugShowPageLoad(bool value) {
+    return _apply(_settings.copyWith(debugShowPageLoad: value));
+  }
+
+  Future<void> setDebugShowMemory(bool value) {
+    return _apply(_settings.copyWith(debugShowMemory: value));
+  }
+
+  Future<void> setDebugShowStorage(bool value) {
+    return _apply(_settings.copyWith(debugShowStorage: value));
+  }
+
   /// Volta todas as preferências para o padrão de fábrica e persiste.
   Future<void> reset() => _apply(const AppSettings());
 

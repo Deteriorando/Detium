@@ -59,6 +59,23 @@ personalizados — e indica que ainda não estão disponíveis.
 - **Injeção em testes:** `DetiumApp(settings: ...)` aceita um
   `SettingsController` alternativo.
 
+## Modo de depuração e painel de desempenho
+
+A seção **Depuração** da tela geral fica desligada por padrão:
+
+- **Modo de depuração:** quando ativo, o visualizador exibe um painel flutuante
+  logo abaixo da AppBar, sempre aberto enquanto a opção estiver ligada. O
+  painel não intercepta cliques no PDF.
+- **Atualizar a cada:** intervalo de coleta das métricas — 0,5 s, 1 s (padrão),
+  2 s ou 5 s.
+- **Métricas exibidas:** cada informação pode ser ligada/desligada
+  individualmente — **FPS**, **Carregamento de páginas** (ms), **Memória RAM** e
+  **Armazenamento do livro** (tamanho do PDF aberto).
+
+O painel usa os valores persistidos em `settings.json` (`debugEnabled`,
+`debugRefreshIntervalMs`, `debugShowFps`, `debugShowPageLoad`,
+`debugShowMemory`, `debugShowStorage`) e se atualiza no intervalo escolhido.
+
 ### Componentes e arquivos
 
 | Componente | Arquivo | Responsabilidade |
