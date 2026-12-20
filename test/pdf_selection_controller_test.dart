@@ -298,6 +298,15 @@ void main() {
       );
 
       expect(builtMenu, isA<Align>());
+      expect(find.byKey(const ValueKey('selection-context-menu')), findsOneWidget);
+      expect(
+        find.byKey(const ValueKey('selection-context-menu-divider')),
+        findsOneWidget,
+      );
+      expect(
+        find.byKey(const ValueKey('selection-context-menu-Copiar')),
+        findsOneWidget,
+      );
 
       await tester.tapAt(const Offset(700, 500));
       expect(outsidePointers, isNotEmpty);
@@ -310,6 +319,68 @@ void main() {
       expect(copies, 1);
     },
   );
+
+  testWidgets('menu de contexto segue as cores do tema claro e escuro', (
+    tester,
+  ) async {
+    Future<Color?> menuColor(Brightness brightness) async {
+      final delegate = _FakeSelectionDelegate();
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: ThemeData(
+            colorScheme: ColorScheme.fromSeed(
+              seedColor: Colors.indigo,
+              brightness: brightness,
+            ),
+          ),
+          home: Scaffold(
+            body: Builder(
+              builder: (context) =>
+                  buildPdfSelectionContextMenu(
+                    context,
+                    PdfViewerContextMenuBuilderParams(
+                      isTextSelectionEnabled: true,
+                      anchorA: const Offset(160, 120),
+                      textSelectionDelegate: delegate,
+                      dismissContextMenu: () {},
+                      contextMenuFor: PdfViewerPart.selectedText,
+                    ),
+                    onCopy: () {},
+                    onSelectAll: () {},
+                    onAnnotate: () {},
+                    onMark: () {},
+                  ) ??
+                  const SizedBox.shrink(),
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      return tester
+          .widget<Material>(
+            find.byKey(const ValueKey('selection-context-menu')),
+          )
+          .color;
+    }
+
+    final light = await menuColor(Brightness.light);
+    final dark = await menuColor(Brightness.dark);
+    expect(
+      light,
+      ColorScheme.fromSeed(
+        seedColor: Colors.indigo,
+        brightness: Brightness.light,
+      ).surfaceContainerHigh,
+    );
+    expect(
+      dark,
+      ColorScheme.fromSeed(
+        seedColor: Colors.indigo,
+        brightness: Brightness.dark,
+      ).surfaceContainerHigh,
+    );
+    expect(light, isNot(dark));
+  });
 
   test('atalhos sem modificador e Esc sem seleção não são consumidos', () {
     final controller = PdfSelectionController(
