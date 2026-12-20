@@ -10,6 +10,7 @@ Widget? buildPdfSelectionContextMenu(
   required VoidCallback onSelectAll,
   VoidCallback? onAnnotate,
   VoidCallback? onMark,
+  ValueChanged<int>? onPointerDown,
 }) {
   final delegate = params.textSelectionDelegate;
   final items = <ContextMenuButtonItem>[
@@ -55,14 +56,20 @@ Widget? buildPdfSelectionContextMenu(
       ),
   ];
   if (items.isEmpty) return null;
+  // O pdfrx detecta o posicionamento pelo widget raiz ser `Align`; o
+  // `Listener` fica por dentro para não quebrar o layout do menu.
   return Align(
     alignment: Alignment.topLeft,
-    child: AdaptiveTextSelectionToolbar.buttonItems(
-      anchors: TextSelectionToolbarAnchors(
-        primaryAnchor: params.anchorA,
-        secondaryAnchor: params.anchorB,
+    child: Listener(
+      behavior: HitTestBehavior.opaque,
+      onPointerDown: (event) => onPointerDown?.call(event.pointer),
+      child: AdaptiveTextSelectionToolbar.buttonItems(
+        anchors: TextSelectionToolbarAnchors(
+          primaryAnchor: params.anchorA,
+          secondaryAnchor: params.anchorB,
+        ),
+        buttonItems: items,
       ),
-      buttonItems: items,
     ),
   );
 }

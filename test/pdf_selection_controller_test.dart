@@ -1,16 +1,27 @@
 import 'package:flutter/gestures.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:pdfrx/pdfrx.dart';
 
 import 'package:detium/features/viewer/domain/pdf_engine.dart';
 import 'package:detium/features/viewer/domain/pdf_tool.dart';
 import 'package:detium/features/viewer/presentation/selection/pdf_selection_controller.dart';
+import 'package:detium/features/viewer/presentation/selection/pdf_selection_menu.dart';
 import 'package:detium/features/viewer/presentation/pdf_viewer_key_handler.dart';
 
 class _FakeSelectionDelegate implements PdfTextSelectionDelegate {
   bool selected = true;
   int clears = 0;
+
+  @override
+  bool get isTextSelectionEnabled => true;
+
+  @override
+  bool get isCopyAllowed => true;
+
+  @override
+  bool get isSelectingAllText => false;
 
   @override
   bool get hasSelectedText => selected;
@@ -237,6 +248,31 @@ void main() {
     controller.handlePointerUp(_up(2, const Offset(40, 50)));
     expect(delegate.clears, 0);
     expect(delegate.selected, isTrue);
+  });
+
+  test('menu de contexto mantém Align na raiz para o posicionamento do pdfrx', () {
+    final delegate = _FakeSelectionDelegate();
+    int? markedPointer;
+    final menu = buildPdfSelectionContextMenu(
+      PdfViewerContextMenuBuilderParams(
+        isTextSelectionEnabled: true,
+        anchorA: const Offset(20, 30),
+        textSelectionDelegate: delegate,
+        dismissContextMenu: () {},
+        contextMenuFor: PdfViewerPart.selectedText,
+      ),
+      onCopy: () {},
+      onSelectAll: () {},
+      onAnnotate: () {},
+      onMark: () {},
+      onPointerDown: (pointer) => markedPointer = pointer,
+    );
+
+    expect(menu, isA<Align>());
+    final listener = (menu! as Align).child! as Listener;
+    expect(listener.behavior, HitTestBehavior.opaque);
+    listener.onPointerDown!(const PointerDownEvent(pointer: 42));
+    expect(markedPointer, 42);
   });
 
   test('atalhos sem modificador e Esc sem seleção não são consumidos', () {
