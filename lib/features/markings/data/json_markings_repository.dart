@@ -5,6 +5,7 @@ import 'package:flutter/foundation.dart';
 import 'package:path/path.dart' as p;
 import 'package:path_provider/path_provider.dart';
 
+import '../../../core/storage/atomic_file.dart';
 import '../domain/marking.dart';
 import '../domain/markings_repository.dart';
 
@@ -76,13 +77,12 @@ class JsonMarkingsRepository implements MarkingsRepository {
   @override
   Future<void> saveAll(List<Marking> markings) async {
     final file = await _file();
-    await file.parent.create(recursive: true);
     final payload = <String, Object?>{
       'version': schemaVersion,
       'markings': [for (final marking in markings) marking.toJson()],
     };
     final encoded = const JsonEncoder.withIndent('  ').convert(payload);
-    await file.writeAsString(encoded, flush: true);
+    await writeFileAtomically(file, encoded);
   }
 
   @override

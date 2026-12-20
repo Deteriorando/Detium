@@ -70,6 +70,7 @@ lib/
 │   └── app.dart                      # DetiumApp: histórico e navegação Home ↔ Viewer
 ├── core/
 │   ├── database/app_database.dart    # SQLite em <suporte>/database/detium.db
+│   ├── storage/atomic_file.dart      # Escrita atômica (tmp + rename) dos JSONs
 │   └── widgets/                      # BlockingWaitOverlay e mensagens de espera
 └── features/
     ├── annotations/

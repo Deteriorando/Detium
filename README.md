@@ -90,6 +90,7 @@ lib/
 │   └── app.dart                      # MaterialApp (DetiumApp) e composição das features
 ├── core/
 │   ├── database/app_database.dart    # SQLite em <suporte>/database/detium.db
+│   ├── storage/atomic_file.dart      # Escrita atômica (tmp + rename) dos JSONs
 │   └── widgets/                      # Overlays e mensagens de espera genéricos
 └── features/
     ├── annotations/                  # Anotações de texto (JSON no desktop/mobile)

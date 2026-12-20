@@ -88,7 +88,9 @@ recursivamente na primeira gravação e o conteúdo é:
 }
 ```
 
-- `saveAll` serializa com `JsonEncoder.withIndent('  ')` e `flush: true`.
+- `saveAll` serializa com `JsonEncoder.withIndent('  ')` e grava de forma atômica
+  (`core/storage/atomic_file.dart`: arquivo `.tmp` + `rename`), preservando o JSON
+  anterior se a escrita falhar.
 - `loadAll` aceita o objeto com `annotations` e também uma lista raiz. Itens
   inválidos são ignorados individualmente; arquivo ausente, vazio ou JSON
   corrompido retorna lista vazia e registra o motivo no log.

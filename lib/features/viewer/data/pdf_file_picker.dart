@@ -9,17 +9,13 @@ import '../domain/pdf_selection.dart';
 /// Abre o seletor de arquivos e valida o PDF escolhido antes de entrar no leitor.
 Future<PdfSelectionResult> pickValidatedPdf() async {
   try {
-    final result = await FilePicker.pickFiles(
+    final picked = await FilePicker.pickFile(
       type: FileType.custom,
       allowedExtensions: ['pdf'],
     );
 
-    if (result == null) return const PdfSelectionCancelled();
-    if (result.files.isEmpty) {
-      return const PdfSelectionFailure('Nenhum arquivo foi selecionado.');
-    }
+    if (picked == null) return const PdfSelectionCancelled();
 
-    final picked = result.files.single;
     final path = picked.path;
     if (path == null) {
       return const PdfSelectionFailure(

@@ -48,7 +48,9 @@ features.
 ```
 
 A leitura aceita o objeto aninhado em `settings` ou o formato plano e ignora
-arquivos vazios/corrompidos. `createSettingsRepository()` é a fábrica usada em
+arquivos vazios/corrompidos. A gravação é atômica
+(`core/storage/atomic_file.dart`: arquivo `.tmp` + `rename`), preservando o JSON
+anterior se a escrita falhar. `createSettingsRepository()` é a fábrica usada em
 produção.
 
 ## Apresentação

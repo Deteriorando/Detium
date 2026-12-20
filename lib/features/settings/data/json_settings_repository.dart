@@ -5,6 +5,7 @@ import 'package:flutter/foundation.dart';
 import 'package:path/path.dart' as p;
 import 'package:path_provider/path_provider.dart';
 
+import '../../../core/storage/atomic_file.dart';
 import '../domain/app_settings.dart';
 import '../domain/settings_repository.dart';
 
@@ -54,13 +55,12 @@ class JsonSettingsRepository implements SettingsRepository {
   @override
   Future<void> save(AppSettings settings) async {
     final file = await _file();
-    await file.parent.create(recursive: true);
     final payload = <String, Object?>{
       'version': schemaVersion,
       'settings': settings.toJson(),
     };
     final encoded = const JsonEncoder.withIndent('  ').convert(payload);
-    await file.writeAsString(encoded, flush: true);
+    await writeFileAtomically(file, encoded);
   }
 
   @override

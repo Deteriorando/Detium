@@ -145,7 +145,7 @@ essas incompatibilidades cedo.
 Subir essas versões é uma tarefa separada, para não misturar com a migração do
 renderizador.
 
-## 8. Android não compila: `file_picker` 11 aplica KGP — ⏳ pendente
+## 8. Android não compila: `file_picker` 11 aplica KGP — ✅ resolvido
 
 **Sintoma:** com Gradle/AGP atualizados (item 7), `flutter build apk` chega ao
 `compileReleaseJavaWithJavac` e falha com:
@@ -169,9 +169,20 @@ Future versions of Flutter will fail to build if your app uses plugins that appl
 **Observação:** o problema é anterior à migração do renderizador — antes dele a build
 parava antes, na validação de versão do Gradle.
 
-**Próximo passo:** subir o `file_picker` para a série **13.x** (estrutura federada com
-`android_file_picker`, compatível com Built-in Kotlin) e revalidar desktop e mobile,
-já que a troca muda os pacotes de plataforma.
+**Solução:** `file_picker` atualizado de **11.0.2** para **13.6.3**, a linha
+federada (`android_file_picker`, `file_picker_linux`, `file_picker_darwin`,
+`windows_file_picker`), que não aplica KGP e é compatível com o Built-in Kotlin do
+Flutter 3.50. Na 13.x a seleção de um arquivo passou a ser
+`FilePicker.pickFile()`, que devolve `PlatformFile?` (`null` ao cancelar), e
+`pickValidatedPdf` foi ajustado para essa API. O registrant do macOS passou a
+importar `file_picker_darwin`.
+
+**Validação:** `flutter build apk --debug` e `flutter build apk` (release)
+concluíram gerando os APKs (`app-debug.apk` e `app-release.apk`). `flutter analyze`
+segue sem avisos e os 106 testes passam.
+
+**Prevenção:** rodar `flutter build apk` depois de atualizar o Flutter ou
+plugins, para detectar cedo plugins que ainda apliquem KGP.
 
 ## 9. Zoom pelo teclado fora dos limites/atalhos da engine — ✅ resolvido
 

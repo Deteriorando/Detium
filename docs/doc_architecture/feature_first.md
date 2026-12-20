@@ -21,6 +21,8 @@ lib/
 ├── core/
 │   ├── database/
 │   │   └── app_database.dart         # SQLite em <suporte do app>/database/detium.db
+│   ├── storage/
+│   │   └── atomic_file.dart          # escrita atômica (tmp + rename) dos JSONs
 │   └── widgets/
 │       ├── blocking_wait_overlay.dart # bloqueio modal de espera
 │       └── waiting_messages.dart      # mensagens de espera
@@ -172,6 +174,8 @@ features/
   ordenação/filtro, adição/remoção, persistência e merge durante o carregamento.
 - `test/json_annotations_repository_test.dart`: caminho e formato do arquivo JSON,
   persistência entre instâncias e tolerância a dados inválidos.
+- `test/atomic_file_test.dart`: escrita atômica dos JSONs (criação, substituição e
+  limpeza do temporário em caso de falha).
 - `test/annotations_widget_test.dart`: card, painel (inclusive remoção pelo botão
   de lixeira), diálogo, botão de lápis ativando/desativando a camada abaixo da
   AppBar e injeção do painel via `DetiumApp`.

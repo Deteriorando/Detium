@@ -5,6 +5,7 @@ import 'package:flutter/foundation.dart';
 import 'package:path/path.dart' as p;
 import 'package:path_provider/path_provider.dart';
 
+import '../../../core/storage/atomic_file.dart';
 import '../domain/annotation.dart';
 import '../domain/annotations_repository.dart';
 
@@ -73,7 +74,6 @@ class JsonAnnotationsRepository implements AnnotationsRepository {
   @override
   Future<void> saveAll(List<Annotation> annotations) async {
     final file = await _file();
-    await file.parent.create(recursive: true);
     final payload = <String, Object?>{
       'version': schemaVersion,
       'annotations': [
@@ -81,7 +81,7 @@ class JsonAnnotationsRepository implements AnnotationsRepository {
       ],
     };
     final encoded = const JsonEncoder.withIndent('  ').convert(payload);
-    await file.writeAsString(encoded, flush: true);
+    await writeFileAtomically(file, encoded);
   }
 
   @override

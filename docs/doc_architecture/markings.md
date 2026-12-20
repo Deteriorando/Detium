@@ -132,7 +132,9 @@ Formato:
 ```
 
 - A pasta é criada recursivamente na primeira gravação.
-- `saveAll` usa `JsonEncoder.withIndent('  ')` e `flush: true`.
+- `saveAll` usa `JsonEncoder.withIndent('  ')` e grava de forma atômica
+  (`core/storage/atomic_file.dart`: arquivo `.tmp` + `rename`), preservando o JSON
+  anterior se a escrita falhar.
 - `loadAll` aceita o objeto com `markings` ou uma lista raiz, ignora itens inválidos
   e devolve lista vazia para arquivo ausente, vazio ou JSON corrompido.
 
