@@ -71,6 +71,10 @@ class SettingsController extends ChangeNotifier {
     return _apply(_settings.copyWith(viewerMouseScrollAmount: rounded));
   }
 
+  Future<void> setViewerContextMenuPosition(ViewerContextMenuPosition position) {
+    return _apply(_settings.copyWith(viewerContextMenuPosition: position));
+  }
+
   Future<void> setDebugEnabled(bool value) {
     return _apply(_settings.copyWith(debugEnabled: value));
   }

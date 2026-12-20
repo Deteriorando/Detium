@@ -72,6 +72,7 @@ class _DetiumAppState extends State<DetiumApp> {
   late final bool _ownsSettings;
   late final ValueNotifier<PerformanceMetricsConfig> _performanceConfig;
   late final ValueNotifier<double> _mouseScrollAmount;
+  late final ValueNotifier<bool> _contextMenuFollowsPdf;
 
   PdfPicker get _pickPdf => widget.pickPdf ?? pickValidatedPdf;
 
@@ -102,8 +103,10 @@ class _DetiumAppState extends State<DetiumApp> {
         SettingsController(repository: createSettingsRepository());
     _performanceConfig = ValueNotifier(_readPerformanceConfig());
     _mouseScrollAmount = ValueNotifier(_readMouseScrollAmount());
+    _contextMenuFollowsPdf = ValueNotifier(_readContextMenuFollowsPdf());
     _settingsController.addListener(_syncPerformanceConfig);
     _settingsController.addListener(_syncMouseScrollAmount);
+    _settingsController.addListener(_syncContextMenuFollowsPdf);
     unawaited(_settingsController.load());
   }
 
@@ -137,6 +140,17 @@ class _DetiumAppState extends State<DetiumApp> {
     _mouseScrollAmount.value = next;
   }
 
+  bool _readContextMenuFollowsPdf() {
+    return _settingsController.settings.viewerContextMenuPosition ==
+        ViewerContextMenuPosition.followsPdf;
+  }
+
+  void _syncContextMenuFollowsPdf() {
+    final next = _readContextMenuFollowsPdf();
+    if (next == _contextMenuFollowsPdf.value) return;
+    _contextMenuFollowsPdf.value = next;
+  }
+
   @override
   void dispose() {
     if (_ownsHistory) _history.dispose();
@@ -144,8 +158,10 @@ class _DetiumAppState extends State<DetiumApp> {
     if (_ownsMarkings) _markings.dispose();
     _settingsController.removeListener(_syncPerformanceConfig);
     _settingsController.removeListener(_syncMouseScrollAmount);
+    _settingsController.removeListener(_syncContextMenuFollowsPdf);
     _performanceConfig.dispose();
     _mouseScrollAmount.dispose();
+    _contextMenuFollowsPdf.dispose();
     if (_ownsSettings) _settingsController.dispose();
     super.dispose();
   }
@@ -402,6 +418,7 @@ class _DetiumAppState extends State<DetiumApp> {
                 onOpenViewerSettings: _openViewerSettings,
                 performanceConfig: _performanceConfig,
                 mouseScrollAmount: _mouseScrollAmount,
+                contextMenuFollowsPdf: _contextMenuFollowsPdf,
               ),
             ),
           ),
@@ -441,6 +458,7 @@ class _DetiumAppState extends State<DetiumApp> {
             onOpenViewerSettings: _openViewerSettings,
             performanceConfig: _performanceConfig,
             mouseScrollAmount: _mouseScrollAmount,
+            contextMenuFollowsPdf: _contextMenuFollowsPdf,
           ),
         ),
       ),

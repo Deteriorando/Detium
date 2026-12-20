@@ -57,8 +57,11 @@ void main() {
     await controller.setViewerOpenAnnotationsOnStart(true);
     await controller.setViewerHighlightColor(ViewerHighlightColor.green);
     await controller.setViewerMouseScrollAmount(0.55);
+    await controller.setViewerContextMenuPosition(
+      ViewerContextMenuPosition.followsPdf,
+    );
 
-    expect(notifications, 6);
+    expect(notifications, 7);
     expect(controller.settings.themeMode, AppThemeMode.system);
     expect(controller.settings.accentColor, AppAccentColor.purple);
     expect(controller.settings.viewerStartWithSelection, isTrue);
@@ -68,6 +71,10 @@ void main() {
       ViewerHighlightColor.green,
     );
     expect(controller.settings.viewerMouseScrollAmount, 0.6);
+    expect(
+      controller.settings.viewerContextMenuPosition,
+      ViewerContextMenuPosition.followsPdf,
+    );
     expect(repository.stored, controller.settings);
   });
 
@@ -136,6 +143,7 @@ void main() {
         viewerStartWithSelection: true,
         viewerOpenAnnotationsOnStart: true,
         viewerHighlightColor: ViewerHighlightColor.pink,
+        viewerContextMenuPosition: ViewerContextMenuPosition.followsPdf,
       ),
     );
     final controller = SettingsController(repository: repository);

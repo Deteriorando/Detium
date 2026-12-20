@@ -12,6 +12,10 @@ void main() {
     expect(settings.viewerOpenAnnotationsOnStart, isFalse);
     expect(settings.viewerHighlightColor, ViewerHighlightColor.yellow);
     expect(settings.viewerMouseScrollAmount, 0.4);
+    expect(
+      settings.viewerContextMenuPosition,
+      ViewerContextMenuPosition.fixedOnScreen,
+    );
     expect(settings.debugEnabled, isFalse);
     expect(settings.debugRefreshIntervalMs, 1000);
     expect(settings.debugShowFps, isTrue);
@@ -28,6 +32,7 @@ void main() {
       viewerOpenAnnotationsOnStart: true,
       viewerHighlightColor: ViewerHighlightColor.pink,
       viewerMouseScrollAmount: 0.6,
+      viewerContextMenuPosition: ViewerContextMenuPosition.followsPdf,
     );
 
     expect(
@@ -44,6 +49,14 @@ void main() {
           .viewerStartWithSelection,
       isTrue,
     );
+    expect(
+      settings
+          .copyWith(
+            viewerContextMenuPosition: ViewerContextMenuPosition.fixedOnScreen,
+          )
+          .viewerContextMenuPosition,
+      ViewerContextMenuPosition.fixedOnScreen,
+    );
   });
 
   test('JSON preserva todas as preferências', () {
@@ -54,6 +67,7 @@ void main() {
       viewerOpenAnnotationsOnStart: true,
       viewerHighlightColor: ViewerHighlightColor.blue,
       viewerMouseScrollAmount: 0.8,
+      viewerContextMenuPosition: ViewerContextMenuPosition.followsPdf,
       debugEnabled: true,
       debugRefreshIntervalMs: 2000,
       debugShowFps: false,
@@ -66,6 +80,7 @@ void main() {
     expect(settings.toJson()['themeMode'], 'system');
     expect(settings.toJson()['viewerHighlightColor'], 'blue');
     expect(settings.toJson()['viewerMouseScrollAmount'], 0.8);
+    expect(settings.toJson()['viewerContextMenuPosition'], 'followsPdf');
     expect(settings.toJson()['debugEnabled'], true);
     expect(settings.toJson()['debugRefreshIntervalMs'], 2000);
     expect(settings.toJson()['debugShowStorage'], false);
@@ -79,6 +94,7 @@ void main() {
       'viewerOpenAnnotationsOnStart': null,
       'viewerHighlightColor': 'rosa-choque',
       'viewerMouseScrollAmount': 5,
+      'viewerContextMenuPosition': 'preso',
       'debugEnabled': 'talvez',
       'debugRefreshIntervalMs': 1234,
       'debugShowFps': 1,
@@ -126,5 +142,7 @@ void main() {
     expect(AppThemeMode.dark.label, 'Escuro');
     expect(AppAccentColor.green.label, 'Verde');
     expect(ViewerHighlightColor.pink.label, 'Rosa');
+    expect(ViewerContextMenuPosition.followsPdf.label, 'Segue o PDF');
+    expect(ViewerContextMenuPosition.fixedOnScreen.label, 'Fixo na tela');
   });
 }

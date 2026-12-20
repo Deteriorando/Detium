@@ -20,9 +20,10 @@ import 'package:pdfrx/pdfrx.dart';
 /// posicionar o menu. O painel em si fica compacto para que cliques fora dele
 /// continuem chegando ao visualizador e fechem o menu.
 ///
-/// A posição inicial é congelada por sessão ([sessionId]): rolar ou arrastar o
-/// documento não movimenta o menu. Ele só fecha com um clique fora ou ao
-/// escolher uma ação.
+/// A posição segue a opção [followPdf]: quando verdadeira, o menu acompanha o
+/// ponto do documento ao rolar/arrastar; quando falsa, a âncora fica congelada
+/// na tela por sessão ([sessionId]). Nos dois modos ele ignora arrastos e só
+/// fecha com um clique fora, ao escolher uma ação ou com `Esc`.
 Widget? buildPdfSelectionContextMenu(
   BuildContext context,
   PdfViewerContextMenuBuilderParams params, {
@@ -32,6 +33,7 @@ Widget? buildPdfSelectionContextMenu(
   VoidCallback? onMark,
   ValueChanged<int>? onPointerDown,
   int sessionId = 0,
+  bool followPdf = false,
 }) {
   final delegate = params.textSelectionDelegate;
   final annotationItems = <_ContextMenuAction>[
@@ -127,6 +129,7 @@ Widget? buildPdfSelectionContextMenu(
       paddingAbove: paddingAbove,
       onDismiss: params.dismissContextMenu,
       onPointerDown: onPointerDown,
+      followPdf: followPdf,
       children: children,
     ),
   );
@@ -138,6 +141,7 @@ class _SelectionContextMenuPanel extends StatefulWidget {
     required this.paddingAbove,
     required this.onDismiss,
     required this.children,
+    required this.followPdf,
     this.onPointerDown,
   });
 
@@ -145,6 +149,7 @@ class _SelectionContextMenuPanel extends StatefulWidget {
   final double paddingAbove;
   final VoidCallback onDismiss;
   final ValueChanged<int>? onPointerDown;
+  final bool followPdf;
   final List<Widget> children;
 
   @override
@@ -156,7 +161,7 @@ class _SelectionContextMenuPanelState
     extends State<_SelectionContextMenuPanel> {
   static const double _screenPadding = 8;
 
-  late final Offset _anchor;
+  late Offset _anchor;
   late final double _paddingAbove;
   int? _outsidePointer;
   Offset? _outsideDownPosition;
@@ -166,12 +171,21 @@ class _SelectionContextMenuPanelState
   @override
   void initState() {
     super.initState();
-    // A posição da sessão fica congelada: rolagem/arrasto do PDF não move o
-    // menu. Uma nova sessão (novo botão direito) cria outro widget com chave
-    // própria e captura a nova posição.
+    // No modo fixo a posição fica congelada por sessão: rolagem/arrasto do PDF
+    // não move o menu. Uma nova sessão (novo botão direito) cria outro widget
+    // com chave própria e captura a nova posição. No modo que segue o PDF, a
+    // âncora é atualizada a cada reconstrução com a nova posição do documento.
     _anchor = widget.initialAnchor;
     _paddingAbove = widget.paddingAbove;
     GestureBinding.instance.pointerRouter.addGlobalRoute(_handleGlobalPointer);
+  }
+
+  @override
+  void didUpdateWidget(covariant _SelectionContextMenuPanel oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (widget.followPdf) {
+      _anchor = widget.initialAnchor;
+    }
   }
 
   @override
@@ -230,6 +244,7 @@ class _SelectionContextMenuPanelState
   @override
   Widget build(BuildContext context) {
     final colors = Theme.of(context).colorScheme;
+    final anchor = widget.followPdf ? widget.initialAnchor : _anchor;
     return Padding(
       padding: EdgeInsets.fromLTRB(
         _screenPadding,
@@ -239,7 +254,7 @@ class _SelectionContextMenuPanelState
       ),
       child: CustomSingleChildLayout(
         delegate: DesktopTextSelectionToolbarLayoutDelegate(
-          anchor: _anchor - Offset(_screenPadding, _paddingAbove),
+          anchor: anchor - Offset(_screenPadding, _paddingAbove),
         ),
         child: TapRegion(
           onTapOutside: _handleTapOutside,

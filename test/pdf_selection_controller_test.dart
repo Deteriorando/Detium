@@ -477,6 +477,68 @@ void main() {
     },
   );
 
+  testWidgets(
+    'menu de contexto pode seguir a posição do PDF na mesma sessão',
+    (tester) async {
+      final delegate = _FakeSelectionDelegate();
+      var dismissals = 0;
+
+      Widget buildMenu(Offset anchor) {
+        return MaterialApp(
+          home: Scaffold(
+            body: Stack(
+              children: [
+                const Positioned.fill(
+                  child: ColoredBox(color: Colors.white),
+                ),
+                Builder(
+                  builder: (context) =>
+                      buildPdfSelectionContextMenu(
+                        context,
+                        PdfViewerContextMenuBuilderParams(
+                          isTextSelectionEnabled: true,
+                          anchorA: anchor,
+                          textSelectionDelegate: delegate,
+                          dismissContextMenu: () => dismissals++,
+                          contextMenuFor: PdfViewerPart.selectedText,
+                        ),
+                        onCopy: () {},
+                        onSelectAll: () {},
+                        onAnnotate: () {},
+                        onMark: () {},
+                        sessionId: 1,
+                        followPdf: true,
+                      ) ??
+                      const SizedBox.shrink(),
+                ),
+              ],
+            ),
+          ),
+        );
+      }
+
+      await tester.pumpWidget(buildMenu(const Offset(220, 180)));
+      final card = find.byKey(const ValueKey('selection-context-menu'));
+      expect(tester.getTopLeft(card), const Offset(220, 180));
+
+      // Mesma sessão e modo "segue o PDF": a nova posição do documento move o
+      // menu.
+      await tester.pumpWidget(buildMenu(const Offset(260, 90)));
+      expect(tester.getTopLeft(card), const Offset(260, 90));
+
+      // Arrastar fora do menu não fecha o menu.
+      await tester.dragFrom(const Offset(700, 500), const Offset(0, -120));
+      await tester.pump();
+      expect(dismissals, 0);
+      expect(card, findsOneWidget);
+
+      // Clique simples fora fecha o menu.
+      await tester.tapAt(const Offset(700, 500));
+      await tester.pump();
+      expect(dismissals, 1);
+    },
+  );
+
   testWidgets('menu de contexto segue as cores do tema claro e escuro', (
     tester,
   ) async {

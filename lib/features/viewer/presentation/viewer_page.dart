@@ -77,6 +77,7 @@ class PdfViewerPage extends StatefulWidget {
     this.onOpenViewerSettings,
     this.performanceConfig,
     this.mouseScrollAmount,
+    this.contextMenuFollowsPdf,
   });
 
   /// PDF já selecionado e validado que será aberto ao entrar no leitor.
@@ -122,6 +123,10 @@ class PdfViewerPage extends StatefulWidget {
   /// Quantidade de rolagem por evento da roda do mouse (veja pdfrx
   /// `scrollByMouseWheel`). Quando nula, usa o padrão.
   final ValueListenable<double>? mouseScrollAmount;
+
+  /// Quando verdadeiro, o menu de contexto acompanha a posição do PDF ao
+  /// rolar/arrastar; quando falso, permanece fixo na tela.
+  final ValueListenable<bool>? contextMenuFollowsPdf;
 
   @override
   State<PdfViewerPage> createState() => _PdfViewerPageState();
@@ -375,6 +380,8 @@ class _PdfViewerPageState extends State<PdfViewerPage> {
                                 _selectionController = controller;
                               },
                               mouseScrollAmount: widget.mouseScrollAmount,
+                              contextMenuFollowsPdf:
+                                  widget.contextMenuFollowsPdf,
                             ),
                           ),
                         ),

@@ -122,8 +122,9 @@ class AppSettingsView extends StatelessWidget {
                         leading: const Icon(Icons.tune),
                         title: const Text('Configurações do visualizador'),
                         subtitle: const Text(
-                          'Ferramenta inicial, painel de anotações, cor do '
-                          'marca-texto e personalização avançada.',
+                          'Ferramenta inicial, painel de anotações, menu de '
+                          'contexto, cor do marca-texto e personalização '
+                          'avançada.',
                         ),
                         trailing: const Icon(Icons.chevron_right),
                         onTap: onOpenViewerSettings,

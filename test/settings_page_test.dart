@@ -91,10 +91,40 @@ void main() {
     );
 
     expect(find.text('Ao abrir um documento'), findsOneWidget);
+    expect(find.text('Menu de contexto'), findsOneWidget);
     expect(find.text('Rolagem com o mouse'), findsOneWidget);
     expect(find.text('Marca-texto'), findsOneWidget);
     expect(find.text('Personalização avançada'), findsOneWidget);
 
+    expect(
+      controller.settings.viewerContextMenuPosition,
+      ViewerContextMenuPosition.fixedOnScreen,
+    );
+    await tester.ensureVisible(
+      find.byKey(const ValueKey('viewer-context-menu-position')),
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(
+      find.byKey(const ValueKey('context-menu-followsPdf')),
+    );
+    await tester.pump();
+    expect(
+      controller.settings.viewerContextMenuPosition,
+      ViewerContextMenuPosition.followsPdf,
+    );
+    await tester.tap(
+      find.byKey(const ValueKey('context-menu-fixedOnScreen')),
+    );
+    await tester.pump();
+    expect(
+      controller.settings.viewerContextMenuPosition,
+      ViewerContextMenuPosition.fixedOnScreen,
+    );
+
+    await tester.ensureVisible(
+      find.byKey(const ValueKey('viewer-start-with-selection')),
+    );
+    await tester.pumpAndSettle();
     await tester.tap(find.byKey(const ValueKey('viewer-start-with-selection')));
     await tester.pump();
     expect(controller.settings.viewerStartWithSelection, isTrue);

@@ -37,6 +37,11 @@ funcionais são:
   seleção ativa, em vez de mover a página.
 - **Abrir painel de anotações:** mostra o painel lateral de anotações assim que
   o PDF carrega.
+- **Menu de contexto:** escolha entre **Segue o PDF** (o menu acompanha o
+  trecho selecionado ao rolar ou mover o documento) e **Fixo na tela** (o menu
+  permanece no mesmo ponto da tela, ignorando arrastos, e só fecha com clique
+  fora, ação escolhida ou `Esc`). O padrão é **Fixo na tela**; a alteração vale
+  na hora para o leitor aberto e fica persistida.
 - **Rolagem com o mouse:** a roda do mouse no leitor usa animação física suave;
   o slider **Distância por rolagem** ajusta de 10% a 100% (padrão 40%) o quanto a
   página avança a cada evento da roda. A velocidade efetiva usa escala de 3×
@@ -55,13 +60,16 @@ personalizados — e indica que ainda não estão disponíveis.
 - **Arquivo:** `<suporte do app>/settings/settings.json`, com `version` e o
   objeto `settings`. No Linux, fica em `~/.local/share/<app>/settings/`.
 - **Tolerância:** campos ausentes ou inválidos caem nos padrões (`light`,
-  `blue`, marca-texto `yellow`, switches desligados).
+  `blue`, marca-texto `yellow`, menu de contexto `fixedOnScreen`, switches
+  desligados).
 - **Tema:** `DetiumApp` escuta o `SettingsController` e reconstrói o
   `MaterialApp` com `theme`, `darkTheme` e `themeMode` derivados das
   preferências.
 - **Visualizador:** as opções de abertura são passadas ao `PdfViewerPage`, o
-  botão `viewer-settings` da AppBar do leitor abre a tela separada, e a cor do
-  marca-texto é convertida para `MarkingColor` no `app/`.
+  botão `viewer-settings` da AppBar do leitor abre a tela separada, a cor do
+  marca-texto é convertida para `MarkingColor` no `app/`, e o posicionamento do
+  menu de contexto é espelhado em um `ValueNotifier<bool>` injetado no leitor
+  (atualizado na hora sem recarregar o PDF).
 - **Injeção em testes:** `DetiumApp(settings: ...)` aceita um
   `SettingsController` alternativo.
 
@@ -86,13 +94,13 @@ O painel usa os valores persistidos em `settings.json` (`debugEnabled`,
 
 | Componente | Arquivo | Responsabilidade |
 |---|---|---|
-| Modelo de preferências | [`lib/features/settings/domain/app_settings.dart`](../../lib/features/settings/domain/app_settings.dart) | `AppSettings`, enums de tema, cor de destaque e cor do marca-texto, com JSON tolerante |
+| Modelo de preferências | [`lib/features/settings/domain/app_settings.dart`](../../lib/features/settings/domain/app_settings.dart) | `AppSettings`, enums de tema, cor de destaque, cor do marca-texto e posição do menu de contexto, com JSON tolerante |
 | Controlador | [`lib/features/settings/domain/settings_controller.dart`](../../lib/features/settings/domain/settings_controller.dart) | Estado observável, alterações imediatas e gravações encadeadas |
 | Repositório | [`lib/features/settings/data/json_settings_repository.dart`](../../lib/features/settings/data/json_settings_repository.dart) | Leitura/gravação de `settings.json` |
 | Tela geral | [`lib/features/settings/presentation/settings_page.dart`](../../lib/features/settings/presentation/settings_page.dart) | AppBar **Configurações** e conteúdo geral do app |
 | Tela do visualizador | [`lib/features/settings/presentation/viewer_settings_page.dart`](../../lib/features/settings/presentation/viewer_settings_page.dart) | AppBar **Configurações do visualizador** e conteúdo do leitor |
 | Conteúdo do app | [`lib/features/settings/presentation/widgets/app_settings_view.dart`](../../lib/features/settings/presentation/widgets/app_settings_view.dart) | Tema, cor de destaque, atalho para o visualizador e restauração dos padrões |
-| Conteúdo do visualizador | [`lib/features/settings/presentation/widgets/viewer_settings_view.dart`](../../lib/features/settings/presentation/widgets/viewer_settings_view.dart) | Opções de abertura, slider de rolagem do mouse, cor do marca-texto e lista de recursos futuros |
+| Conteúdo do visualizador | [`lib/features/settings/presentation/widgets/viewer_settings_view.dart`](../../lib/features/settings/presentation/widgets/viewer_settings_view.dart) | Opções de abertura, posição do menu de contexto, slider de rolagem do mouse, cor do marca-texto e lista de recursos futuros |
 
 ## Sobre e doações (planejado)
 

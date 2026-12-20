@@ -49,6 +49,10 @@ class PdfRenderView extends StatefulWidget {
   /// Quantidade de rolagem por evento da roda do mouse.
   final ValueListenable<double>? mouseScrollAmount;
 
+  /// Quando verdadeiro, o menu de contexto acompanha a posição do PDF ao
+  /// rolar/arrastar; quando falso, permanece fixo na tela.
+  final ValueListenable<bool>? contextMenuFollowsPdf;
+
   const PdfRenderView({
     super.key,
     required this.engine,
@@ -59,6 +63,7 @@ class PdfRenderView extends StatefulWidget {
     this.markingsOverlayBuilder,
     this.onSelectionControllerCreated,
     this.mouseScrollAmount,
+    this.contextMenuFollowsPdf,
   });
 
   @override
@@ -102,6 +107,7 @@ class _PdfRenderViewState extends State<PdfRenderView> {
     _engine.addListener(_onEngineChanged);
     widget.markingsListenable?.addListener(_onMarkingsChanged);
     widget.mouseScrollAmount?.addListener(_onScrollSettingsChanged);
+    widget.contextMenuFollowsPdf?.addListener(_onContextMenuSettingsChanged);
   }
 
   @override
@@ -114,6 +120,14 @@ class _PdfRenderViewState extends State<PdfRenderView> {
     if (oldWidget.mouseScrollAmount != widget.mouseScrollAmount) {
       oldWidget.mouseScrollAmount?.removeListener(_onScrollSettingsChanged);
       widget.mouseScrollAmount?.addListener(_onScrollSettingsChanged);
+    }
+    if (oldWidget.contextMenuFollowsPdf != widget.contextMenuFollowsPdf) {
+      oldWidget.contextMenuFollowsPdf?.removeListener(
+        _onContextMenuSettingsChanged,
+      );
+      widget.contextMenuFollowsPdf?.addListener(
+        _onContextMenuSettingsChanged,
+      );
     }
     if (oldWidget.engine != widget.engine) {
       oldWidget.engine.removeListener(_onEngineChanged);
@@ -129,6 +143,9 @@ class _PdfRenderViewState extends State<PdfRenderView> {
     _selection.dispose();
     widget.markingsListenable?.removeListener(_onMarkingsChanged);
     widget.mouseScrollAmount?.removeListener(_onScrollSettingsChanged);
+    widget.contextMenuFollowsPdf?.removeListener(
+      _onContextMenuSettingsChanged,
+    );
     _engine.removeListener(_onEngineChanged);
     super.dispose();
   }
@@ -139,6 +156,11 @@ class _PdfRenderViewState extends State<PdfRenderView> {
   }
 
   void _onScrollSettingsChanged() {
+    if (!mounted) return;
+    setState(() {});
+  }
+
+  void _onContextMenuSettingsChanged() {
     if (!mounted) return;
     setState(() {});
   }
@@ -172,6 +194,7 @@ class _PdfRenderViewState extends State<PdfRenderView> {
           : () => unawaited(_markSelection()),
       onPointerDown: _selection.notePointerOnContextMenu,
       sessionId: _selection.contextMenuSessionId,
+      followPdf: widget.contextMenuFollowsPdf?.value ?? false,
     );
   }
 

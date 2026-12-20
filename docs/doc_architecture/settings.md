@@ -18,6 +18,8 @@ features.
 - `ViewerHighlightColor` — ARGB + rótulo da cor padrão do marca-texto. Os nomes
   coincidem com `MarkingColor` para permitir a conversão no `app/` sem criar
   dependência entre as features.
+- `ViewerContextMenuPosition { followsPdf, fixedOnScreen }` — posição do menu
+  de contexto da seleção: acompanha o PDF ou fica fixa na tela (padrão).
 - `AppSettings` — objeto imutável com `copyWith`, `toJson`, `fromJson`,
   igualdade e hash. Campos desconhecidos ou inválidos caem nos padrões.
 
@@ -43,7 +45,8 @@ features.
     "viewerStartWithSelection": true,
     "viewerOpenAnnotationsOnStart": false,
     "viewerHighlightColor": "yellow",
-    "viewerMouseScrollAmount": 0.4
+    "viewerMouseScrollAmount": 0.4,
+    "viewerContextMenuPosition": "fixedOnScreen"
   }
 }
 ```
@@ -63,9 +66,11 @@ São duas telas independentes:
   **Configurações do visualizador** e botão **Restaurar padrões**. O atalho
   empurra `ViewerSettingsPage` com o mesmo controlador.
 - `ViewerSettingsPage` — título **Configurações do visualizador**, corpo
-  `ViewerSettingsView`: `SwitchListTile`s de abertura, `Slider` de
-  `viewerMouseScrollAmount` (0.1 a 1.0, passo 0.1, padrão 0.4), `ChoiceChip`s de
-  cor do marca-texto e a seção de recursos futuros.
+  `ViewerSettingsView`: `SwitchListTile`s de abertura,
+  `SegmentedButton` de `viewerContextMenuPosition` (**Segue o PDF** / **Fixo
+  na tela**), `Slider` de `viewerMouseScrollAmount` (0.1 a 1.0, passo 0.1,
+  padrão 0.4), `ChoiceChip`s de cor do marca-texto e a seção de recursos
+  futuros.
 
 Cada tela envolve o conteúdo em um `ListenableBuilder` para refletir as
 mudanças do controlador. A Home expõe o botão `open-settings` na AppBar, e o
@@ -84,6 +89,9 @@ mudanças do controlador. A Home expõe o botão `open-settings` na AppBar, e o
 - espelha `viewerMouseScrollAmount` em um `ValueNotifier<double>` injetado no
   `PdfViewerPage`; o `PdfRenderView` escuta esse notifier e atualiza
   `PdfViewerParams.scrollByMouseWheel` sem recarregar o documento;
+- espelha `viewerContextMenuPosition` em um `ValueNotifier<bool>` injetado no
+  `PdfViewerPage`/`PdfRenderView`; o menu de contexto acompanha o PDF quando
+  ativo ou congela a âncora na tela por sessão, sem recarregar o documento;
 - converte `ViewerHighlightColor` para `MarkingColor` ao criar marcações livres
   e vinculadas.
 
@@ -103,7 +111,8 @@ toda a interface.
 | `test/app_settings_test.dart` | Padrões, `copyWith`, JSON completo, tolerância a campos inválidos e rótulos |
 | `test/settings_controller_test.dart` | Carga, alterações com notificação/persistência, no-op sem mudança e restauração dos padrões |
 | `test/json_settings_repository_test.dart` | Caminho do arquivo, formato, persistência entre instâncias, arquivo vazio/corrompido e formato plano |
-| `test/settings_page_test.dart` | Tela geral (tema, cor, restaurar, depuração), abertura da tela do visualizador, ajustes no leitor (inclusive slider de rolagem do mouse), botão `viewer-settings` da AppBar e aplicação do tema no `MaterialApp` |
+| `test/settings_page_test.dart` | Tela geral (tema, cor, restaurar, depuração), abertura da tela do visualizador, ajustes no leitor (inclusive posição do menu de contexto e slider de rolagem do mouse), botão `viewer-settings` da AppBar e aplicação do tema no `MaterialApp` |
+| `test/pdf_selection_controller_test.dart` | Seleção rápida, menu de contexto (posição fixa e seguindo o PDF), temas e atalhos |
 | `test/pdf_viewer_params_test.dart` | `scrollByMouseWheel` e delegate de física suave no `PdfViewerParams` |
 
 ## Painel de desempenho

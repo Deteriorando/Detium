@@ -75,6 +75,26 @@ enum ViewerHighlightColor {
   }
 }
 
+/// Comportamento do menu de contexto da seleção ao mover ou rolar o PDF.
+enum ViewerContextMenuPosition {
+  followsPdf('Segue o PDF'),
+  fixedOnScreen('Fixo na tela');
+
+  const ViewerContextMenuPosition(this.label);
+
+  /// Nome exibido na tela de configurações.
+  final String label;
+
+  /// Reconstrói a opção salva no JSON; valores desconhecidos caem em
+  /// [fixedOnScreen].
+  static ViewerContextMenuPosition fromJson(Object? value) {
+    for (final position in values) {
+      if (position.name == value) return position;
+    }
+    return ViewerContextMenuPosition.fixedOnScreen;
+  }
+}
+
 /// Preferências persistidas do Detium.
 class AppSettings {
   const AppSettings({
@@ -84,6 +104,7 @@ class AppSettings {
     this.viewerOpenAnnotationsOnStart = false,
     this.viewerHighlightColor = ViewerHighlightColor.yellow,
     this.viewerMouseScrollAmount = defaultViewerMouseScrollAmount,
+    this.viewerContextMenuPosition = ViewerContextMenuPosition.fixedOnScreen,
     this.debugEnabled = false,
     this.debugRefreshIntervalMs = defaultDebugRefreshIntervalMs,
     this.debugShowFps = true,
@@ -124,6 +145,9 @@ class AppSettings {
   /// Fator aplicado ao delta da roda do mouse no visualizador.
   final double viewerMouseScrollAmount;
 
+  /// Se o menu de contexto segue o documento ou fica fixo na tela.
+  final ViewerContextMenuPosition viewerContextMenuPosition;
+
   /// Ativa o painel de desempenho no visualizador.
   final bool debugEnabled;
 
@@ -143,6 +167,7 @@ class AppSettings {
     bool? viewerOpenAnnotationsOnStart,
     ViewerHighlightColor? viewerHighlightColor,
     double? viewerMouseScrollAmount,
+    ViewerContextMenuPosition? viewerContextMenuPosition,
     bool? debugEnabled,
     int? debugRefreshIntervalMs,
     bool? debugShowFps,
@@ -160,6 +185,8 @@ class AppSettings {
       viewerHighlightColor: viewerHighlightColor ?? this.viewerHighlightColor,
       viewerMouseScrollAmount:
           viewerMouseScrollAmount ?? this.viewerMouseScrollAmount,
+      viewerContextMenuPosition:
+          viewerContextMenuPosition ?? this.viewerContextMenuPosition,
       debugEnabled: debugEnabled ?? this.debugEnabled,
       debugRefreshIntervalMs:
           debugRefreshIntervalMs ?? this.debugRefreshIntervalMs,
@@ -178,6 +205,7 @@ class AppSettings {
       'viewerOpenAnnotationsOnStart': viewerOpenAnnotationsOnStart,
       'viewerHighlightColor': viewerHighlightColor.name,
       'viewerMouseScrollAmount': viewerMouseScrollAmount,
+      'viewerContextMenuPosition': viewerContextMenuPosition.name,
       'debugEnabled': debugEnabled,
       'debugRefreshIntervalMs': debugRefreshIntervalMs,
       'debugShowFps': debugShowFps,
@@ -211,6 +239,9 @@ class AppSettings {
       ),
       viewerMouseScrollAmount: _parseMouseScrollAmount(
         json['viewerMouseScrollAmount'],
+      ),
+      viewerContextMenuPosition: ViewerContextMenuPosition.fromJson(
+        json['viewerContextMenuPosition'],
       ),
       debugEnabled: debugEnabled is bool ? debugEnabled : false,
       debugRefreshIntervalMs:
@@ -246,6 +277,7 @@ class AppSettings {
                 viewerOpenAnnotationsOnStart &&
             other.viewerHighlightColor == viewerHighlightColor &&
             other.viewerMouseScrollAmount == viewerMouseScrollAmount &&
+            other.viewerContextMenuPosition == viewerContextMenuPosition &&
             other.debugEnabled == debugEnabled &&
             other.debugRefreshIntervalMs == debugRefreshIntervalMs &&
             other.debugShowFps == debugShowFps &&
@@ -262,6 +294,7 @@ class AppSettings {
     viewerOpenAnnotationsOnStart,
     viewerHighlightColor,
     viewerMouseScrollAmount,
+    viewerContextMenuPosition,
     debugEnabled,
     debugRefreshIntervalMs,
     debugShowFps,
