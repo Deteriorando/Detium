@@ -70,6 +70,7 @@ class _DetiumAppState extends State<DetiumApp> {
   late final SettingsController _settingsController;
   late final bool _ownsSettings;
   late final ValueNotifier<PerformanceMetricsConfig> _performanceConfig;
+  late final ValueNotifier<double> _mouseScrollAmount;
 
   PdfPicker get _pickPdf => widget.pickPdf ?? pickValidatedPdf;
 
@@ -99,7 +100,9 @@ class _DetiumAppState extends State<DetiumApp> {
         widget.settings ??
         SettingsController(repository: createSettingsRepository());
     _performanceConfig = ValueNotifier(_readPerformanceConfig());
+    _mouseScrollAmount = ValueNotifier(_readMouseScrollAmount());
     _settingsController.addListener(_syncPerformanceConfig);
+    _settingsController.addListener(_syncMouseScrollAmount);
     unawaited(_settingsController.load());
   }
 
@@ -123,13 +126,25 @@ class _DetiumAppState extends State<DetiumApp> {
     _performanceConfig.value = next;
   }
 
+  double _readMouseScrollAmount() {
+    return _settingsController.settings.viewerMouseScrollAmount;
+  }
+
+  void _syncMouseScrollAmount() {
+    final next = _readMouseScrollAmount();
+    if (next == _mouseScrollAmount.value) return;
+    _mouseScrollAmount.value = next;
+  }
+
   @override
   void dispose() {
     if (_ownsHistory) _history.dispose();
     if (_ownsAnnotations) _annotations.dispose();
     if (_ownsMarkings) _markings.dispose();
     _settingsController.removeListener(_syncPerformanceConfig);
+    _settingsController.removeListener(_syncMouseScrollAmount);
     _performanceConfig.dispose();
+    _mouseScrollAmount.dispose();
     if (_ownsSettings) _settingsController.dispose();
     super.dispose();
   }
@@ -403,6 +418,7 @@ class _DetiumAppState extends State<DetiumApp> {
                     _settingsController.settings.viewerOpenAnnotationsOnStart,
                 onOpenViewerSettings: _openViewerSettings,
                 performanceConfig: _performanceConfig,
+                mouseScrollAmount: _mouseScrollAmount,
               ),
             ),
           ),
@@ -441,6 +457,7 @@ class _DetiumAppState extends State<DetiumApp> {
                 _settingsController.settings.viewerOpenAnnotationsOnStart,
             onOpenViewerSettings: _openViewerSettings,
             performanceConfig: _performanceConfig,
+            mouseScrollAmount: _mouseScrollAmount,
           ),
         ),
       ),

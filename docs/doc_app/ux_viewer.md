@@ -11,12 +11,12 @@
 |---|---|
 | Abertura | Botão "Abrir PDF" na [Home](ux_home.md) valida o arquivo antes de empurrar o viewer |
 | Abrir outro PDF | Apenas nos estados vazio/erro do `PdfRenderView`; bloqueia o app durante a seleção e só troca o documento após validar. A AppBar do leitor tem o botão de lápis das anotações |
-| Preferências de abertura | A tela **Configurações do visualizador**, aberta pelo botão de engrenagem na AppBar do leitor (ou pelo atalho nas configurações gerais), define a ferramenta inicial (mover/selecionar), se o painel de anotações abre junto e a cor padrão do marca-texto |
+| Preferências de abertura | A tela **Configurações do visualizador**, aberta pelo botão de engrenagem na AppBar do leitor (ou pelo atalho nas configurações gerais), define a ferramenta inicial (mover/selecionar), se o painel de anotações abre junto, a cor padrão do marca-texto e a distância de rolagem da roda do mouse (10%–100%, padrão 40%, com escala de 3× sobre o padrão do pdfrx) |
 | Retomar leitura | Item do histórico é validado na Home e abre o arquivo direto na última página lida |
 | Fechar PDF | Sair do leitor pela seta de voltar do `Scaffold`; o `dispose` descarrega o progresso e libera documento/cache |
 | Renderização | `PdfViewer` do pdfrx (arquivo local no desktop/mobile) |
 | Barra flutuante | Pílula com blur (`BackdropFilter`), aparece somente com documento aberto |
-| Ferramenta mover (pan) | Desativa a seleção de texto; a navegação usa scroll/arrasto do viewer |
+| Ferramenta mover (pan) | Desativa a seleção de texto; a navegação usa scroll/arrasto do viewer, com roda do mouse animada por física suave e distância configurável |
 | Ferramenta seleção | `textSelectionParams.enabled: true`; arrastar seleciona texto (inclusive entre páginas), duplo clique seleciona a palavra, triplo clique seleciona a linha, quatro cliques selecionam o parágrafo e o clique simples limpa a seleção |
 | Seleção por linha/parágrafo | Triplo/quádruplo clique convertem o ponto clicado para coordenadas da página, carregam o texto estruturado do `pdfrx` (`PdfPageTextCache`) e aplicam `setTextSelectionPointRange`; a linha visual vai até a quebra `\n` e o parágrafo é delimitado por linha vazia, espaçamento vertical maior, mudança de alinhamento/indentação ou linha anterior curta |
 | Copiar texto | Menu de contexto (botão direito) e `Ctrl/Cmd+C` copiam a seleção mantendo-a ativa, com aviso "Texto copiado." em `SnackBar`; `Ctrl/Cmd+A` seleciona tudo e `Esc` limpa; PDFs sem permissão de cópia mostram "Este PDF não permite copiar texto." |

@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:flutter/foundation.dart' show ValueListenable;
 import 'package:material_ui/material_ui.dart';
 import 'package:pdfrx/pdfrx.dart';
 
@@ -44,6 +45,9 @@ class PdfRenderView extends StatefulWidget {
   /// marcação livre sobre a seleção atual.
   final ValueChanged<PdfSelectionController>? onSelectionControllerCreated;
 
+  /// Quantidade de rolagem por evento da roda do mouse.
+  final ValueListenable<double>? mouseScrollAmount;
+
   const PdfRenderView({
     super.key,
     required this.engine,
@@ -53,6 +57,7 @@ class PdfRenderView extends StatefulWidget {
     this.markingsListenable,
     this.markingsOverlayBuilder,
     this.onSelectionControllerCreated,
+    this.mouseScrollAmount,
   });
 
   @override
@@ -95,6 +100,7 @@ class _PdfRenderViewState extends State<PdfRenderView> {
     _initInteraction();
     _engine.addListener(_onEngineChanged);
     widget.markingsListenable?.addListener(_onMarkingsChanged);
+    widget.mouseScrollAmount?.addListener(_onScrollSettingsChanged);
   }
 
   @override
@@ -103,6 +109,10 @@ class _PdfRenderViewState extends State<PdfRenderView> {
     if (oldWidget.markingsListenable != widget.markingsListenable) {
       oldWidget.markingsListenable?.removeListener(_onMarkingsChanged);
       widget.markingsListenable?.addListener(_onMarkingsChanged);
+    }
+    if (oldWidget.mouseScrollAmount != widget.mouseScrollAmount) {
+      oldWidget.mouseScrollAmount?.removeListener(_onScrollSettingsChanged);
+      widget.mouseScrollAmount?.addListener(_onScrollSettingsChanged);
     }
     if (oldWidget.engine != widget.engine) {
       oldWidget.engine.removeListener(_onEngineChanged);
@@ -117,11 +127,17 @@ class _PdfRenderViewState extends State<PdfRenderView> {
   void dispose() {
     _selection.dispose();
     widget.markingsListenable?.removeListener(_onMarkingsChanged);
+    widget.mouseScrollAmount?.removeListener(_onScrollSettingsChanged);
     _engine.removeListener(_onEngineChanged);
     super.dispose();
   }
 
   void _onMarkingsChanged() {
+    if (!mounted) return;
+    setState(() {});
+  }
+
+  void _onScrollSettingsChanged() {
     if (!mounted) return;
     setState(() {});
   }
@@ -191,6 +207,7 @@ class _PdfRenderViewState extends State<PdfRenderView> {
       selection: _selection,
       keyHandler: _keyHandler,
       buildContextMenu: _buildContextMenu,
+      mouseScrollAmount: widget.mouseScrollAmount?.value,
       pagePaintCallbacks: buildMarkingPaintCallbacks(
         builder: widget.markingsOverlayBuilder,
         documentPath: _engine.pdfFile?.path,

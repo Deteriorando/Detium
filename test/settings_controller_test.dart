@@ -56,8 +56,9 @@ void main() {
     await controller.setViewerStartWithSelection(true);
     await controller.setViewerOpenAnnotationsOnStart(true);
     await controller.setViewerHighlightColor(ViewerHighlightColor.green);
+    await controller.setViewerMouseScrollAmount(0.55);
 
-    expect(notifications, 5);
+    expect(notifications, 6);
     expect(controller.settings.themeMode, AppThemeMode.system);
     expect(controller.settings.accentColor, AppAccentColor.purple);
     expect(controller.settings.viewerStartWithSelection, isTrue);
@@ -66,6 +67,7 @@ void main() {
       controller.settings.viewerHighlightColor,
       ViewerHighlightColor.green,
     );
+    expect(controller.settings.viewerMouseScrollAmount, 0.6);
     expect(repository.stored, controller.settings);
   });
 
@@ -77,6 +79,21 @@ void main() {
 
     await controller.setThemeMode(AppThemeMode.light);
 
+    expect(repository.saves, 0);
+  });
+
+  test('rolagem do mouse ignora valores fora da faixa', () async {
+    final repository = _MemorySettingsRepository();
+    final controller = SettingsController(repository: repository);
+    addTearDown(controller.dispose);
+    await controller.load();
+
+    await controller.setViewerMouseScrollAmount(2.0);
+    await controller.setViewerMouseScrollAmount(0.05);
+    expect(
+      controller.settings.viewerMouseScrollAmount,
+      AppSettings.defaultViewerMouseScrollAmount,
+    );
     expect(repository.saves, 0);
   });
 

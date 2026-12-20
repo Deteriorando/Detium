@@ -91,6 +91,7 @@ void main() {
     );
 
     expect(find.text('Ao abrir um documento'), findsOneWidget);
+    expect(find.text('Rolagem com o mouse'), findsOneWidget);
     expect(find.text('Marca-texto'), findsOneWidget);
     expect(find.text('Personalização avançada'), findsOneWidget);
 
@@ -102,12 +103,27 @@ void main() {
     await tester.pump();
     expect(controller.settings.viewerOpenAnnotationsOnStart, isTrue);
 
+    await tester.ensureVisible(find.byKey(const ValueKey('highlight-green')));
+    await tester.pumpAndSettle();
     await tester.tap(find.byKey(const ValueKey('highlight-green')));
     await tester.pump();
     expect(
       controller.settings.viewerHighlightColor,
       ViewerHighlightColor.green,
     );
+
+    final slider = tester.widget<Slider>(
+      find.byKey(const ValueKey('viewer-mouse-scroll-slider')),
+    );
+    expect(slider.value, 0.4);
+    slider.onChanged!(0.5);
+    await tester.pump();
+    expect(controller.settings.viewerMouseScrollAmount, 0.5);
+    expect(
+      find.byKey(const ValueKey('viewer-mouse-scroll-value')),
+      findsOneWidget,
+    );
+    expect(find.text('50%'), findsOneWidget);
   });
 
   testWidgets('AppBar do visualizador aciona a tela de configurações', (

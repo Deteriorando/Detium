@@ -11,6 +11,7 @@ void main() {
     expect(settings.viewerStartWithSelection, isFalse);
     expect(settings.viewerOpenAnnotationsOnStart, isFalse);
     expect(settings.viewerHighlightColor, ViewerHighlightColor.yellow);
+    expect(settings.viewerMouseScrollAmount, 0.4);
     expect(settings.debugEnabled, isFalse);
     expect(settings.debugRefreshIntervalMs, 1000);
     expect(settings.debugShowFps, isTrue);
@@ -26,6 +27,7 @@ void main() {
       viewerStartWithSelection: true,
       viewerOpenAnnotationsOnStart: true,
       viewerHighlightColor: ViewerHighlightColor.pink,
+      viewerMouseScrollAmount: 0.6,
     );
 
     expect(
@@ -51,6 +53,7 @@ void main() {
       viewerStartWithSelection: true,
       viewerOpenAnnotationsOnStart: true,
       viewerHighlightColor: ViewerHighlightColor.blue,
+      viewerMouseScrollAmount: 0.8,
       debugEnabled: true,
       debugRefreshIntervalMs: 2000,
       debugShowFps: false,
@@ -62,6 +65,7 @@ void main() {
     expect(AppSettings.fromJson(settings.toJson()), settings);
     expect(settings.toJson()['themeMode'], 'system');
     expect(settings.toJson()['viewerHighlightColor'], 'blue');
+    expect(settings.toJson()['viewerMouseScrollAmount'], 0.8);
     expect(settings.toJson()['debugEnabled'], true);
     expect(settings.toJson()['debugRefreshIntervalMs'], 2000);
     expect(settings.toJson()['debugShowStorage'], false);
@@ -74,6 +78,7 @@ void main() {
       'viewerStartWithSelection': 'sim',
       'viewerOpenAnnotationsOnStart': null,
       'viewerHighlightColor': 'rosa-choque',
+      'viewerMouseScrollAmount': 5,
       'debugEnabled': 'talvez',
       'debugRefreshIntervalMs': 1234,
       'debugShowFps': 1,
@@ -83,6 +88,20 @@ void main() {
     });
 
     expect(settings, const AppSettings());
+  });
+
+  test('quantidade de rolagem do mouse aceita apenas a faixa válida', () {
+    final settings = const AppSettings().copyWith(
+      viewerMouseScrollAmount: 0.6,
+    );
+    expect(settings.viewerMouseScrollAmount, 0.6);
+
+    for (final invalid in [0.0, 0.05, 1.5, -1.0, '0.5', null]) {
+      final parsed = AppSettings.fromJson({
+        'viewerMouseScrollAmount': invalid,
+      });
+      expect(parsed.viewerMouseScrollAmount, 0.4);
+    }
   });
 
   test('copyWith altera preferências de depuração', () {

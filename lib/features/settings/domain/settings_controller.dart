@@ -60,6 +60,17 @@ class SettingsController extends ChangeNotifier {
     return _apply(_settings.copyWith(viewerHighlightColor: color));
   }
 
+  /// Ajusta o quanto a roda do mouse rola por evento (0.1 a 1.0, passo 0.1).
+  Future<void> setViewerMouseScrollAmount(double value) {
+    if (!value.isFinite ||
+        value < AppSettings.minViewerMouseScrollAmount ||
+        value > AppSettings.maxViewerMouseScrollAmount) {
+      return Future.value();
+    }
+    final rounded = (value * 10).round() / 10;
+    return _apply(_settings.copyWith(viewerMouseScrollAmount: rounded));
+  }
+
   Future<void> setDebugEnabled(bool value) {
     return _apply(_settings.copyWith(debugEnabled: value));
   }

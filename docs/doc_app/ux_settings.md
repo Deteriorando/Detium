@@ -37,6 +37,12 @@ funcionais são:
   seleção ativa, em vez de mover a página.
 - **Abrir painel de anotações:** mostra o painel lateral de anotações assim que
   o PDF carrega.
+- **Rolagem com o mouse:** a roda do mouse no leitor usa animação física suave;
+  o slider **Distância por rolagem** ajusta de 10% a 100% (padrão 40%) o quanto a
+  página avança a cada evento da roda. A velocidade efetiva usa escala de 3×
+  sobre o padrão do pdfrx, então o padrão de 40% é cerca de 6 vezes mais rápido
+  que o padrão do pdfrx e 100% chega a 15×. A alteração vale na hora para o
+  leitor aberto e fica persistida.
 - **Cor do marca-texto:** amarelo, verde, azul ou rosa. A cor escolhida é usada
   nas novas marcações livres e nas marcações criadas junto com anotações.
 
@@ -86,7 +92,7 @@ O painel usa os valores persistidos em `settings.json` (`debugEnabled`,
 | Tela geral | [`lib/features/settings/presentation/settings_page.dart`](../../lib/features/settings/presentation/settings_page.dart) | AppBar **Configurações** e conteúdo geral do app |
 | Tela do visualizador | [`lib/features/settings/presentation/viewer_settings_page.dart`](../../lib/features/settings/presentation/viewer_settings_page.dart) | AppBar **Configurações do visualizador** e conteúdo do leitor |
 | Conteúdo do app | [`lib/features/settings/presentation/widgets/app_settings_view.dart`](../../lib/features/settings/presentation/widgets/app_settings_view.dart) | Tema, cor de destaque, atalho para o visualizador e restauração dos padrões |
-| Conteúdo do visualizador | [`lib/features/settings/presentation/widgets/viewer_settings_view.dart`](../../lib/features/settings/presentation/widgets/viewer_settings_view.dart) | Opções de abertura, cor do marca-texto e lista de recursos futuros |
+| Conteúdo do visualizador | [`lib/features/settings/presentation/widgets/viewer_settings_view.dart`](../../lib/features/settings/presentation/widgets/viewer_settings_view.dart) | Opções de abertura, slider de rolagem do mouse, cor do marca-texto e lista de recursos futuros |
 
 ## Sobre e doações (planejado)
 

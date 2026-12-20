@@ -83,6 +83,7 @@ class AppSettings {
     this.viewerStartWithSelection = false,
     this.viewerOpenAnnotationsOnStart = false,
     this.viewerHighlightColor = ViewerHighlightColor.yellow,
+    this.viewerMouseScrollAmount = defaultViewerMouseScrollAmount,
     this.debugEnabled = false,
     this.debugRefreshIntervalMs = defaultDebugRefreshIntervalMs,
     this.debugShowFps = true,
@@ -90,6 +91,14 @@ class AppSettings {
     this.debugShowMemory = true,
     this.debugShowStorage = true,
   });
+
+  /// Quantidade padrão de rolagem por evento da roda do mouse (40% na
+  /// interface; escala de 3x no viewer).
+  static const double defaultViewerMouseScrollAmount = 0.4;
+
+  /// Limites aceitos para a quantidade de rolagem do mouse.
+  static const double minViewerMouseScrollAmount = 0.1;
+  static const double maxViewerMouseScrollAmount = 1.0;
 
   /// Intervalo padrão de atualização do painel de desempenho.
   static const int defaultDebugRefreshIntervalMs = 1000;
@@ -112,6 +121,9 @@ class AppSettings {
   /// Cor padrão das marcações livres.
   final ViewerHighlightColor viewerHighlightColor;
 
+  /// Fator aplicado ao delta da roda do mouse no visualizador.
+  final double viewerMouseScrollAmount;
+
   /// Ativa o painel de desempenho no visualizador.
   final bool debugEnabled;
 
@@ -130,6 +142,7 @@ class AppSettings {
     bool? viewerStartWithSelection,
     bool? viewerOpenAnnotationsOnStart,
     ViewerHighlightColor? viewerHighlightColor,
+    double? viewerMouseScrollAmount,
     bool? debugEnabled,
     int? debugRefreshIntervalMs,
     bool? debugShowFps,
@@ -145,6 +158,8 @@ class AppSettings {
       viewerOpenAnnotationsOnStart:
           viewerOpenAnnotationsOnStart ?? this.viewerOpenAnnotationsOnStart,
       viewerHighlightColor: viewerHighlightColor ?? this.viewerHighlightColor,
+      viewerMouseScrollAmount:
+          viewerMouseScrollAmount ?? this.viewerMouseScrollAmount,
       debugEnabled: debugEnabled ?? this.debugEnabled,
       debugRefreshIntervalMs:
           debugRefreshIntervalMs ?? this.debugRefreshIntervalMs,
@@ -162,6 +177,7 @@ class AppSettings {
       'viewerStartWithSelection': viewerStartWithSelection,
       'viewerOpenAnnotationsOnStart': viewerOpenAnnotationsOnStart,
       'viewerHighlightColor': viewerHighlightColor.name,
+      'viewerMouseScrollAmount': viewerMouseScrollAmount,
       'debugEnabled': debugEnabled,
       'debugRefreshIntervalMs': debugRefreshIntervalMs,
       'debugShowFps': debugShowFps,
@@ -193,6 +209,9 @@ class AppSettings {
       viewerHighlightColor: ViewerHighlightColor.fromJson(
         json['viewerHighlightColor'],
       ),
+      viewerMouseScrollAmount: _parseMouseScrollAmount(
+        json['viewerMouseScrollAmount'],
+      ),
       debugEnabled: debugEnabled is bool ? debugEnabled : false,
       debugRefreshIntervalMs:
           debugInterval is int &&
@@ -206,6 +225,16 @@ class AppSettings {
     );
   }
 
+  static double _parseMouseScrollAmount(Object? value) {
+    if (value is! num) return defaultViewerMouseScrollAmount;
+    final amount = value.toDouble();
+    if (amount < minViewerMouseScrollAmount ||
+        amount > maxViewerMouseScrollAmount) {
+      return defaultViewerMouseScrollAmount;
+    }
+    return amount;
+  }
+
   @override
   bool operator ==(Object other) {
     return identical(this, other) ||
@@ -216,6 +245,7 @@ class AppSettings {
             other.viewerOpenAnnotationsOnStart ==
                 viewerOpenAnnotationsOnStart &&
             other.viewerHighlightColor == viewerHighlightColor &&
+            other.viewerMouseScrollAmount == viewerMouseScrollAmount &&
             other.debugEnabled == debugEnabled &&
             other.debugRefreshIntervalMs == debugRefreshIntervalMs &&
             other.debugShowFps == debugShowFps &&
@@ -231,6 +261,7 @@ class AppSettings {
     viewerStartWithSelection,
     viewerOpenAnnotationsOnStart,
     viewerHighlightColor,
+    viewerMouseScrollAmount,
     debugEnabled,
     debugRefreshIntervalMs,
     debugShowFps,

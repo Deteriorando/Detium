@@ -42,7 +42,8 @@ features.
     "accentColor": "teal",
     "viewerStartWithSelection": true,
     "viewerOpenAnnotationsOnStart": false,
-    "viewerHighlightColor": "yellow"
+    "viewerHighlightColor": "yellow",
+    "viewerMouseScrollAmount": 0.4
   }
 }
 ```
@@ -62,8 +63,9 @@ São duas telas independentes:
   **Configurações do visualizador** e botão **Restaurar padrões**. O atalho
   empurra `ViewerSettingsPage` com o mesmo controlador.
 - `ViewerSettingsPage` — título **Configurações do visualizador**, corpo
-  `ViewerSettingsView`: `SwitchListTile`s de abertura, `ChoiceChip`s de cor do
-  marca-texto e a seção de recursos futuros.
+  `ViewerSettingsView`: `SwitchListTile`s de abertura, `Slider` de
+  `viewerMouseScrollAmount` (0.1 a 1.0, passo 0.1, padrão 0.4), `ChoiceChip`s de
+  cor do marca-texto e a seção de recursos futuros.
 
 Cada tela envolve o conteúdo em um `ListenableBuilder` para refletir as
 mudanças do controlador. A Home expõe o botão `open-settings` na AppBar, e o
@@ -79,11 +81,18 @@ mudanças do controlador. A Home expõe o botão `open-settings` na AppBar, e o
 - passa `viewerStartWithSelection` e `viewerOpenAnnotationsOnStart` ao
   `PdfViewerPage`, além de `onOpenViewerSettings` para abrir a tela separada
   pelo botão do leitor;
+- espelha `viewerMouseScrollAmount` em um `ValueNotifier<double>` injetado no
+  `PdfViewerPage`; o `PdfRenderView` escuta esse notifier e atualiza
+  `PdfViewerParams.scrollByMouseWheel` sem recarregar o documento;
 - converte `ViewerHighlightColor` para `MarkingColor` ao criar marcações livres
   e vinculadas.
 
 `PdfViewerPage` aplica as opções no `initState` (`PdfEngine.setTool` e
-`ValueNotifier<bool> _isAnnotationsOpen`). As AppBars da Home e do leitor usam
+`ValueNotifier<bool> _isAnnotationsOpen`). O `PdfRenderView` monta o
+`PdfViewerParams` com `PdfViewerScrollInteractionDelegateProviderPhysics`
+(rolagem/zoom do mouse e trackpad animados por decaimento exponencial) e
+`scrollByMouseWheel` vindo das configurações, escalado por
+`mouseScrollSpeedScale = 3.0` (assim 40% = 1.2 no pdfrx e 100% = 3.0). As AppBars da Home e do leitor usam
 `colorScheme.primary/onPrimary`, então a cor de destaque escolhida aparece em
 toda a interface.
 
@@ -94,7 +103,8 @@ toda a interface.
 | `test/app_settings_test.dart` | Padrões, `copyWith`, JSON completo, tolerância a campos inválidos e rótulos |
 | `test/settings_controller_test.dart` | Carga, alterações com notificação/persistência, no-op sem mudança e restauração dos padrões |
 | `test/json_settings_repository_test.dart` | Caminho do arquivo, formato, persistência entre instâncias, arquivo vazio/corrompido e formato plano |
-| `test/settings_page_test.dart` | Tela geral (tema, cor, restaurar, depuração), abertura da tela do visualizador, ajustes no leitor, botão `viewer-settings` da AppBar e aplicação do tema no `MaterialApp` |
+| `test/settings_page_test.dart` | Tela geral (tema, cor, restaurar, depuração), abertura da tela do visualizador, ajustes no leitor (inclusive slider de rolagem do mouse), botão `viewer-settings` da AppBar e aplicação do tema no `MaterialApp` |
+| `test/pdf_viewer_params_test.dart` | `scrollByMouseWheel` e delegate de física suave no `PdfViewerParams` |
 
 ## Painel de desempenho
 

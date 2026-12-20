@@ -75,6 +75,7 @@ class PdfViewerPage extends StatefulWidget {
     this.openAnnotationsOnStart = false,
     this.onOpenViewerSettings,
     this.performanceConfig,
+    this.mouseScrollAmount,
   });
 
   /// PDF já selecionado e validado que será aberto ao entrar no leitor.
@@ -116,6 +117,10 @@ class PdfViewerPage extends StatefulWidget {
 
   /// Configuração viva do painel de desempenho; quando nula, fica desligado.
   final ValueListenable<PerformanceMetricsConfig>? performanceConfig;
+
+  /// Quantidade de rolagem por evento da roda do mouse (veja pdfrx
+  /// `scrollByMouseWheel`). Quando nula, usa o padrão.
+  final ValueListenable<double>? mouseScrollAmount;
 
   @override
   State<PdfViewerPage> createState() => _PdfViewerPageState();
@@ -370,6 +375,7 @@ class _PdfViewerPageState extends State<PdfViewerPage> {
                               onSelectionControllerCreated: (controller) {
                                 _selectionController = controller;
                               },
+                              mouseScrollAmount: widget.mouseScrollAmount,
                             ),
                           ),
                         ),
