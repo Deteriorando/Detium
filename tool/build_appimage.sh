@@ -59,10 +59,10 @@ while (($# > 0)); do
 done
 
 VERSION="$(
-  sed -n 's/^version:[[:space:]]*\([0-9][0-9.]*\).*/\1/p' pubspec.yaml |
+  sed -n 's/^version:[[:space:]]*\([^+[:space:]]*\).*/\1/p' pubspec.yaml |
     head -n 1
 )"
-VERSION="${VERSION:-1.0.0}"
+VERSION="${VERSION:-0.0.0}"
 OUTPUT="${OUTPUT:-build/Detium-${VERSION}-${ARCH}.AppImage}"
 mkdir -p "$(dirname -- "$OUTPUT")"
 OUTPUT="$(cd -- "$(dirname -- "$OUTPUT")" && pwd)/$(basename -- "$OUTPUT")"
