@@ -1,13 +1,16 @@
 import 'package:material_ui/material_ui.dart';
 
 /// Botão de ícone usado na barra flutuante (estilo vidro fosco).
-class ToolbarButton extends StatelessWidget {
+class ToolbarButton extends StatefulWidget {
   final IconData icon;
   final VoidCallback? onPressed;
   final String tooltip;
   final bool selected;
   final double size;
   final double iconSize;
+
+  /// Dispara uma animação curta de escala/brilho ao ser tocado.
+  final bool pulseOnTap;
 
   const ToolbarButton({
     super.key,
@@ -17,39 +20,131 @@ class ToolbarButton extends StatelessWidget {
     this.selected = false,
     this.size = 38,
     this.iconSize = 20,
+    this.pulseOnTap = false,
   });
 
   @override
-  Widget build(BuildContext context) {
-    final bool enabled = onPressed != null;
+  State<ToolbarButton> createState() => _ToolbarButtonState();
+}
 
-    final Color background = selected
+class _ToolbarButtonState extends State<ToolbarButton>
+    with SingleTickerProviderStateMixin {
+  late final AnimationController _pulseController;
+  late final Animation<double> _scale;
+  late final Animation<double> _glow;
+
+  @override
+  void initState() {
+    super.initState();
+    _pulseController = AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: 240),
+    );
+    _scale = TweenSequence<double>([
+      TweenSequenceItem(
+        tween: Tween(
+          begin: 1.0,
+          end: 1.16,
+        ).chain(CurveTween(curve: Curves.easeOut)),
+        weight: 40,
+      ),
+      TweenSequenceItem(
+        tween: Tween(
+          begin: 1.16,
+          end: 1.0,
+        ).chain(CurveTween(curve: Curves.easeInOut)),
+        weight: 60,
+      ),
+    ]).animate(_pulseController);
+    _glow = TweenSequence<double>([
+      TweenSequenceItem(tween: Tween(begin: 0.0, end: 1.0), weight: 40),
+      TweenSequenceItem(tween: Tween(begin: 1.0, end: 0.0), weight: 60),
+    ]).animate(_pulseController);
+  }
+
+  @override
+  void dispose() {
+    _pulseController.dispose();
+    super.dispose();
+  }
+
+  void _handleTap() {
+    final onPressed = widget.onPressed;
+    if (onPressed == null) return;
+    if (widget.pulseOnTap) {
+      _pulseController.forward(from: 0);
+    }
+    onPressed();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final bool enabled = widget.onPressed != null;
+
+    final Color background = widget.selected
         ? Colors.blue.withValues(alpha: 0.9)
         : Colors.transparent;
 
     final Color foreground = !enabled
         ? Colors.white.withValues(alpha: 0.3)
-        : selected
-            ? Colors.white
-            : Colors.white.withValues(alpha: 0.85);
+        : widget.selected
+        ? Colors.white
+        : Colors.white.withValues(alpha: 0.85);
+
+    final button = AnimatedContainer(
+      duration: const Duration(milliseconds: 150),
+      width: widget.size,
+      height: widget.size,
+      decoration: BoxDecoration(
+        color: background,
+        borderRadius: BorderRadius.circular(10),
+      ),
+      child: Icon(widget.icon, size: widget.iconSize, color: foreground),
+    );
 
     return Tooltip(
-      message: tooltip,
+      message: widget.tooltip,
       child: InkWell(
-        onTap: onPressed,
+        onTap: _handleTap,
         borderRadius: BorderRadius.circular(10),
         hoverColor: Colors.white.withValues(alpha: 0.08),
         splashColor: Colors.white.withValues(alpha: 0.12),
-        child: AnimatedContainer(
-          duration: const Duration(milliseconds: 150),
-          width: size,
-          height: size,
-          decoration: BoxDecoration(
-            color: background,
-            borderRadius: BorderRadius.circular(10),
-          ),
-          child: Icon(icon, size: iconSize, color: foreground),
-        ),
+        child: widget.pulseOnTap
+            ? AnimatedBuilder(
+                animation: _pulseController,
+                builder: (context, child) {
+                  final glow = _glow.value;
+                  return Transform.scale(
+                    key: const ValueKey('toolbar-button-pulse'),
+                    scale: _scale.value,
+                    child: Stack(
+                      alignment: Alignment.center,
+                      children: [
+                        if (glow > 0)
+                          Container(
+                            width: widget.size,
+                            height: widget.size,
+                            decoration: BoxDecoration(
+                              borderRadius: BorderRadius.circular(10),
+                              boxShadow: [
+                                BoxShadow(
+                                  color: Colors.white.withValues(
+                                    alpha: 0.35 * glow,
+                                  ),
+                                  blurRadius: 10 * glow,
+                                  spreadRadius: 2 * glow,
+                                ),
+                              ],
+                            ),
+                          ),
+                        child!,
+                      ],
+                    ),
+                  );
+                },
+                child: button,
+              )
+            : button,
       ),
     );
   }

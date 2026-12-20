@@ -4,10 +4,11 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../domain/pdf_tool.dart';
 import '../pdf_engine_provider.dart';
+import 'page_jump_card.dart';
 import 'toolbar_button.dart';
 
 /// Barra de ferramentas flutuante (estilo Figma) com efeito de vidro fosco.
-class FloatingToolbar extends StatelessWidget {
+class FloatingToolbar extends StatefulWidget {
   const FloatingToolbar({super.key, this.onMarkSelection});
 
   /// Ação do botão de marcação livre. Nulo desativa o botão (ex.: testes ou
@@ -15,11 +16,34 @@ class FloatingToolbar extends StatelessWidget {
   final VoidCallback? onMarkSelection;
 
   @override
+  State<FloatingToolbar> createState() => _FloatingToolbarState();
+}
+
+class _FloatingToolbarState extends State<FloatingToolbar> {
+  static final Object _pageJumpGroup = Object();
+
+  bool _pageJumpOpen = false;
+
+  void _togglePageJump() {
+    setState(() => _pageJumpOpen = !_pageJumpOpen);
+  }
+
+  void _closePageJump() {
+    if (!_pageJumpOpen) return;
+    setState(() => _pageJumpOpen = false);
+  }
+
+  void _jumpToPage(int page) {
+    setState(() => _pageJumpOpen = false);
+    PdfEngineProvider.read(context).goToPage(page);
+  }
+
+  @override
   Widget build(BuildContext context) {
     final engine = PdfEngineProvider.of(context);
     final bool selectionActive = engine.tool == PdfTool.selection;
 
-    return ClipRRect(
+    final toolbar = ClipRRect(
       borderRadius: BorderRadius.circular(18),
       child: BackdropFilter(
         filter: ImageFilter.blur(sigmaX: 16, sigmaY: 16),
@@ -58,7 +82,8 @@ class FloatingToolbar extends StatelessWidget {
                   key: const ValueKey('create-free-marking'),
                   icon: Icons.highlight_alt,
                   tooltip: 'Marcar seleção',
-                  onPressed: onMarkSelection,
+                  pulseOnTap: true,
+                  onPressed: widget.onMarkSelection,
                 ),
                 const ToolbarDivider(),
                 ToolbarButton(
@@ -84,7 +109,16 @@ class FloatingToolbar extends StatelessWidget {
                       ? engine.previousPage
                       : null,
                 ),
-                ToolbarLabel(text: engine.pageLabel, minWidth: 56),
+                TapRegion(
+                  groupId: _pageJumpGroup,
+                  child: ToolbarLabel(
+                    key: const ValueKey('page-label'),
+                    text: engine.pageLabel,
+                    tooltip: engine.pageCount > 0 ? 'Ir para página' : null,
+                    minWidth: 56,
+                    onTap: engine.pageCount > 0 ? _togglePageJump : null,
+                  ),
+                ),
                 ToolbarButton(
                   icon: Icons.chevron_right,
                   tooltip: 'Próxima página',
@@ -95,6 +129,30 @@ class FloatingToolbar extends StatelessWidget {
           ),
         ),
       ),
+    );
+
+    final showPageJump = _pageJumpOpen && engine.pageCount > 0;
+    if (!showPageJump) return toolbar;
+
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.end,
+      children: [
+        TapRegion(
+          groupId: _pageJumpGroup,
+          onTapOutside: (_) => _closePageJump(),
+          child: Padding(
+            padding: const EdgeInsets.only(bottom: 8),
+            child: PageJumpCard(
+              currentPage: engine.pageNumber,
+              pageCount: engine.pageCount,
+              onJump: _jumpToPage,
+              onCancel: _closePageJump,
+            ),
+          ),
+        ),
+        toolbar,
+      ],
     );
   }
 }

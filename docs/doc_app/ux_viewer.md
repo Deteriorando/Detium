@@ -25,7 +25,7 @@
 | Marcações (marca-texto) | Seleção → **Marcar** no menu de contexto ou botão **Marcar seleção** na barra flutuante cria um destaque livre; salvar uma anotação cria um destaque vinculado. A geometria é persistida em `<suporte>/markings/markings.json` e repintada sobre o PDF em qualquer zoom. Detalhes em [Marcações de texto](ux_markings.md) |
 | Zoom | Botões −/+ em passos de 25%, faixa de 100% a 300%; clicar no percentual volta a 100% |
 | Zoom pelo teclado | `Ctrl/Cmd +` (`=` ou `+` do teclado numérico) aumenta, `Ctrl/Cmd -` diminui e `Ctrl/Cmd 0` volta a 100%, usando os mesmos passos e limites da barra, com o viewer ou os botões focados |
-| Páginas | Botões ◀/▶ e indicador `atual / total`, sincronizados com o scroll |
+| Páginas | Botões ◀/▶ e indicador `atual / total`, sincronizados com o scroll; clicar no indicador abre um card compacto acima dos botões de página com campo numérico que aceita apenas uma página existente (1 até o total do documento) e navega até ela |
 | Layout | Barra se adapta à largura (scroll horizontal em telas estreitas) |
 | Feedback | Indicador de carregamento ao abrir o arquivo e overlay bloqueante (`BlockingWaitOverlay`) ao trocar de PDF |
 
@@ -59,8 +59,9 @@
 | Estados do viewer | [`lib/features/viewer/presentation/widgets/pdf_viewer_states.dart`](../../lib/features/viewer/presentation/widgets/pdf_viewer_states.dart) | `PdfViewerLoadingState` e `PdfViewerEmptyState` (estado vazio e erro com ação de abrir outro PDF) |
 | Home | [`lib/features/home/presentation/home_page.dart`](../../lib/features/home/presentation/home_page.dart) | Tela inicial, "Abrir PDF" e lista de recentes |
 | Histórico | [`lib/features/history/domain/reading_history.dart`](../../lib/features/history/domain/reading_history.dart) | Estado/persistência do histórico (SQLite local) |
-| Barra | [`lib/features/viewer/presentation/widgets/floating_toolbar.dart`](../../lib/features/viewer/presentation/widgets/floating_toolbar.dart) | Barra flutuante, grupos de botões e botão **Marcar seleção** |
-| Botões | [`lib/features/viewer/presentation/widgets/toolbar_button.dart`](../../lib/features/viewer/presentation/widgets/toolbar_button.dart) | `ToolbarButton`, `ToolbarLabel`, `ToolbarDivider` |
+| Barra | [`lib/features/viewer/presentation/widgets/floating_toolbar.dart`](../../lib/features/viewer/presentation/widgets/floating_toolbar.dart) | Barra flutuante, grupos de botões, botão **Marcar seleção** com pulso visual ao clicar e indicador de página clicável |
+| Botões | [`lib/features/viewer/presentation/widgets/toolbar_button.dart`](../../lib/features/viewer/presentation/widgets/toolbar_button.dart) | `ToolbarButton` (com animação opcional de pulso), `ToolbarLabel`, `ToolbarDivider` |
+| Ir para página | [`lib/features/viewer/presentation/widgets/page_jump_card.dart`](../../lib/features/viewer/presentation/widgets/page_jump_card.dart) | `PageJumpCard`: card com campo numérico acima dos botões de página, com validação de página existente antes de chamar `PdfEngine.goToPage` |
 | Atalhos de zoom | [`lib/features/viewer/presentation/keyboard_zoom.dart`](../../lib/features/viewer/presentation/keyboard_zoom.dart) | `handleZoomShortcut`: `Ctrl/Cmd` + `+`/`-`/`0` chamam `zoomIn`/`zoomOut`/`resetZoom` |
 
 ### Fluxo de abertura
