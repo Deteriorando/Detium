@@ -4,6 +4,7 @@ import 'package:flutter/foundation.dart' show ValueListenable;
 import 'package:material_ui/material_ui.dart';
 import 'package:pdfrx/pdfrx.dart';
 
+import '../../../core/widgets/floating_message.dart';
 import '../domain/marking_overlay.dart';
 import '../domain/pdf_engine.dart';
 import '../domain/selection/selection_markup.dart';
@@ -151,15 +152,7 @@ class _PdfRenderViewState extends State<PdfRenderView> {
 
   void _showMessage(String message) {
     if (!mounted) return;
-    final messenger = ScaffoldMessenger.maybeOf(context);
-    if (messenger == null) return;
-    
-    messenger..hideCurrentSnackBar()..showSnackBar(
-        SnackBar(
-          content: Text(message),
-          duration: const Duration(milliseconds: 1500),
-        ),
-      );
+    showFloatingMessage(context, message);
   }
 
   Widget? _buildContextMenu(

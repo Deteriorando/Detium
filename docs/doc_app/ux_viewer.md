@@ -19,7 +19,7 @@
 | Ferramenta mover (pan) | Desativa a seleção de texto; a navegação usa scroll/arrasto do viewer, com roda do mouse animada por física suave e distância configurável |
 | Ferramenta seleção | `textSelectionParams.enabled: true`; arrastar seleciona texto (inclusive entre páginas), duplo clique seleciona a palavra, triplo clique seleciona a linha, quatro cliques selecionam o parágrafo e o clique simples limpa a seleção já no `pointer up` (sem esperar o timeout de duplo clique do `GestureDetector`); cliques no menu de contexto, arrastos, cancelamentos e long press preservam a seleção |
 | Seleção por linha/parágrafo | Triplo/quádruplo clique convertem o ponto clicado para coordenadas da página, carregam o texto estruturado do `pdfrx` (`PdfPageTextCache`) e aplicam `setTextSelectionPointRange`; a linha visual vai até a quebra `\n` e o parágrafo é delimitado por linha vazia, espaçamento vertical maior, mudança de alinhamento/indentação ou linha anterior curta |
-| Copiar texto | Menu de contexto (botão direito) e `Ctrl/Cmd+C` copiam a seleção mantendo-a ativa, com aviso "Texto copiado." em `SnackBar`; `Ctrl/Cmd+A` seleciona tudo e `Esc` limpa; PDFs sem permissão de cópia mostram "Este PDF não permite copiar texto." |
+| Copiar texto | Menu de contexto (botão direito) e `Ctrl/Cmd+C` copiam a seleção mantendo-a ativa, com aviso "Texto copiado." em card flutuante com fade; `Ctrl/Cmd+A` seleciona tudo e `Esc` limpa; PDFs sem permissão de cópia mostram "Este PDF não permite copiar texto." |
 | Menu de contexto | Itens próprios em português ("Marcar", "Anotar", "Copiar" e "Selecionar tudo") via `buildContextMenu`; painel amplo com ícones, espaçamento entre botões, divisor entre anotações e ações de cópia/seleção e cores do tema claro/escuro |
 | Anotações | Seleção de texto → **Anotar** no menu de contexto abre o diálogo de nome e salva em `<suporte>/annotations/annotations.json`; o lápis na AppBar abre o painel lateral direito com cards (nome, página e horário estático) que navegam à página salva. Cada anotação também cria uma marcação vinculada. Detalhes em [Anotações de texto](ux_annotations.md) |
 | Marcações (marca-texto) | Seleção → **Marcar** no menu de contexto ou botão **Marcar seleção** na barra flutuante cria um destaque livre; salvar uma anotação cria um destaque vinculado. A geometria é persistida em `<suporte>/markings/markings.json` e repintada sobre o PDF em qualquer zoom. Detalhes em [Marcações de texto](ux_markings.md) |
@@ -38,6 +38,7 @@
 | Resultado da seleção | [`lib/features/viewer/domain/pdf_selection.dart`](../../lib/features/viewer/domain/pdf_selection.dart) | `PdfSelectionResult` (cancelado/falha/sucesso) e `PdfPicker` |
 | Seletor + validação | [`lib/features/viewer/data/pdf_file_picker.dart`](../../lib/features/viewer/data/pdf_file_picker.dart) | `pickValidatedPdf` e `validatePdfPath` (extensão, existência e não vazio) |
 | Overlay de bloqueio | [`lib/core/widgets/blocking_wait_overlay.dart`](../../lib/core/widgets/blocking_wait_overlay.dart) | `ModalBarrier` + progresso + mensagem |
+| Avisos flutuantes | [`lib/core/widgets/floating_message.dart`](../../lib/core/widgets/floating_message.dart) | `showFloatingMessage`/`FloatingMessageToast`: card flutuante no `Overlay` com fade de entrada e saída simples, substituição do aviso ativo, `IgnorePointer` e cores do tema claro/escuro |
 | Ferramentas | [`lib/features/viewer/domain/pdf_tool.dart`](../../lib/features/viewer/domain/pdf_tool.dart) | Enum `PdfTool` |
 | Injeção | [`lib/features/viewer/presentation/pdf_engine_provider.dart`](../../lib/features/viewer/presentation/pdf_engine_provider.dart) | `InheritedNotifier` que expõe a engine aos widgets |
 | Seleção (linha/parágrafo) | [`lib/features/viewer/domain/selection/text_selection_range.dart`](../../lib/features/viewer/domain/selection/text_selection_range.dart) | `findClosestTextIndex`, `selectLineAt` e `selectParagraphAt`: localiza o caractere clicado e monta o intervalo de texto por geometria/quebras |
@@ -69,13 +70,13 @@
 1. Na Home, "Abrir PDF" bloqueia a interface com `BlockingWaitOverlay` e chama
    `pickValidatedPdf()` (`file_picker` somente `.pdf`). Só com `PdfSelectionSuccess`
    o app empurra `PdfViewerPage(initialSelection)`; cancelar ou falhar fica na Home
-   (erro em `SnackBar`). Um item recente passa por `validatePdfPath` antes de abrir.
+   (erro em card flutuante de aviso). Um item recente passa por `validatePdfPath` antes de abrir.
 2. O `PdfViewerPage` recebe a seleção já validada, chama `PdfEngine.loadSelection()`
    e guarda o `File` local do documento.
 3. Dentro do viewer, os botões dos estados vazio/erro ("Selecionar arquivo PDF" /
    "Abrir outro PDF") também bloqueiam o app durante a seleção/validação e só
    substituem o documento atual depois de um `PdfSelectionSuccess`; cancelar/falhar
-   mantém o documento/estado anterior e mostra o erro em `SnackBar`. A AppBar do
+   mantém o documento/estado anterior e mostra o erro em card flutuante de aviso. A AppBar do
    leitor tem o título (com a seta de voltar) e o botão de lápis que abre o painel
    lateral direito de anotações.
 4. `PdfRenderView` usa `PdfViewer.file` com o caminho local e passa

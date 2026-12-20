@@ -6,6 +6,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:path/path.dart' as p;
 
 import '../../../core/widgets/blocking_wait_overlay.dart';
+import '../../../core/widgets/floating_message.dart';
 import '../../../core/widgets/waiting_messages.dart';
 import '../data/pdf_file_picker.dart';
 import '../domain/marking_overlay.dart';
@@ -185,9 +186,7 @@ class _PdfViewerPageState extends State<PdfViewerPage> {
 
   void _showMessage(String message) {
     if (!mounted) return;
-    ScaffoldMessenger.of(context)
-      ..hideCurrentSnackBar()
-      ..showSnackBar(SnackBar(content: Text(message)));
+    showFloatingMessage(context, message);
   }
 
   /// Bloqueia o app enquanto escolhe e valida outro PDF; só troca o documento

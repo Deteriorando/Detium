@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:material_ui/material_ui.dart';
 import 'package:pdfrx/pdfrx.dart';
 
+import '../core/widgets/floating_message.dart';
 import '../features/annotations/data/annotations_repository_factory.dart';
 import '../features/annotations/domain/annotation.dart';
 import '../features/annotations/domain/annotations_controller.dart';
@@ -280,9 +281,7 @@ class _DetiumAppState extends State<DetiumApp> {
       );
     }
     if (!context.mounted) return;
-    ScaffoldMessenger.of(context)
-      ..hideCurrentSnackBar()
-      ..showSnackBar(const SnackBar(content: Text('Anotação salva.')));
+    showFloatingMessage(context, 'Anotação salva.');
   }
 
   Future<void> _freeMarking(
@@ -295,11 +294,7 @@ class _DetiumAppState extends State<DetiumApp> {
     if (!context.mounted) return;
     if (spans.isEmpty) {
       // Sem geometria a marcação não teria onde ser pintada nem removida.
-      ScaffoldMessenger.of(context)
-        ..hideCurrentSnackBar()
-        ..showSnackBar(
-          const SnackBar(content: Text('Não foi possível marcar este trecho.')),
-        );
+      showFloatingMessage(context, 'Não foi possível marcar este trecho.');
       return;
     }
     // Clicar de novo no mesmo trecho de uma marcação livre remove o destaque.
@@ -318,13 +313,7 @@ class _DetiumAppState extends State<DetiumApp> {
       text: selection.text,
       spans: spans,
     )) {
-      ScaffoldMessenger.of(context)
-        ..hideCurrentSnackBar()
-        ..showSnackBar(
-          const SnackBar(
-            content: Text('esta parte do texto já está marcada.'),
-          ),
-        );
+      showFloatingMessage(context, 'esta parte do texto já está marcada.');
       return;
     }
     // Se a seleção mistura trecho novo com trecho já marcado, salva apenas as
@@ -334,13 +323,7 @@ class _DetiumAppState extends State<DetiumApp> {
       spans: spans,
     );
     if (unmarked.isEmpty) {
-      ScaffoldMessenger.of(context)
-        ..hideCurrentSnackBar()
-        ..showSnackBar(
-          const SnackBar(
-            content: Text('esta parte do texto já está marcada.'),
-          ),
-        );
+      showFloatingMessage(context, 'esta parte do texto já está marcada.');
       return;
     }
     await _markings.add(

@@ -114,7 +114,7 @@ devolve o `SqliteReadingHistoryRepository` no desktop/mobile.
 - A `home` conhece o domínio de `history` (`ReadingHistory`/`ReadingHistoryEntry`),
   mas não abre o `viewer` diretamente: recebe callbacks assíncronos
   `onOpenPdf`/`onOpenRecent` (`Future<String?>`, erro ou `null`) e mostra a espera
-  bloqueante e o erro em `SnackBar`.
+  bloqueante e o erro em card flutuante de aviso.
 - O `viewer` também recebe um `PdfPicker` injetável; ao trocar de PDF, usa o mesmo
   fluxo bloqueante (seletor → validação → `PdfEngine.loadSelection`).
 - `core/database` só cuida de abrir o SQLite; o schema da tabela fica na feature

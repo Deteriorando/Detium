@@ -34,8 +34,8 @@ Ao abrir o app, o usuário vê a **Home** (não mais o visualizador vazio):
 
 Ao tocar em um item, o arquivo é validado antes da navegação e o visualizador abre
 direto na **última página lida**. Se o arquivo não existir mais no caminho salvo, a
-Home permanece aberta e mostra o aviso em uma `SnackBar`. Falhas de seleção/validação
-também aparecem em `SnackBar` na Home.
+Home permanece aberta e mostra o aviso em um card flutuante com fade. Falhas de
+seleção/validação também aparecem no card flutuante na Home.
 
 ## Histórico de leitura
 
@@ -61,7 +61,7 @@ também aparecem em `SnackBar` na Home.
 
 | Componente | Arquivo | Responsabilidade |
 |---|---|---|
-| Tela Home | [`lib/features/home/presentation/home_page.dart`](../../lib/features/home/presentation/home_page.dart) | Layout, lista de recentes, estado vazio/loading e espera bloqueante com SnackBar de erro |
+| Tela Home | [`lib/features/home/presentation/home_page.dart`](../../lib/features/home/presentation/home_page.dart) | Layout, lista de recentes, estado vazio/loading e espera bloqueante com aviso flutuante de erro |
 | Item recente | [`lib/features/home/presentation/widgets/recent_book_tile.dart`](../../lib/features/home/presentation/widgets/recent_book_tile.dart) | Card arredondado com nome, caminho, progresso, data relativa e remover |
 | Seletor + validação | [`lib/features/viewer/data/pdf_file_picker.dart`](../../lib/features/viewer/data/pdf_file_picker.dart) | `pickValidatedPdf` e `validatePdfPath` |
 | Resultado da seleção | [`lib/features/viewer/domain/pdf_selection.dart`](../../lib/features/viewer/domain/pdf_selection.dart) | `PdfSelectionResult`: cancelado, falha ou sucesso validado (caminho) |

@@ -115,7 +115,7 @@ passa:
   com o controller, o `documentPath` atual e um callback que devolve a página da
   anotação;
 - `onAnnotateSelection: _annotateSelection` → abre `AnnotationNameDialog`, chama
-  `_annotations.add(...)` e mostra `SnackBar` "Anotação salva.".
+  `_annotations.add(...)` e mostra o card flutuante "Anotação salva.".
 
 ### 2. Botão de lápis e painel lateral direito
 

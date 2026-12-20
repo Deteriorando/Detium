@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../core/widgets/blocking_wait_overlay.dart';
+import '../../../core/widgets/floating_message.dart';
 import '../../../core/widgets/waiting_messages.dart';
 import '../../history/domain/reading_history.dart';
 import '../../history/domain/reading_history_entry.dart';
@@ -58,9 +59,7 @@ class _HomePageState extends State<HomePage> {
       }
     }
     if (error != null && mounted) {
-      ScaffoldMessenger.of(context)
-        ..hideCurrentSnackBar()
-        ..showSnackBar(SnackBar(content: Text(error)));
+      showFloatingMessage(context, error);
     }
   }
 
