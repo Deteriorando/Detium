@@ -253,8 +253,12 @@ class _SelectionContextMenuPanelState
         _screenPadding,
       ),
       child: CustomSingleChildLayout(
-        delegate: DesktopTextSelectionToolbarLayoutDelegate(
+        delegate: _SelectionContextMenuLayoutDelegate(
           anchor: anchor - Offset(_screenPadding, _paddingAbove),
+          // No modo "segue o PDF" a posição é aplicada sem prender o menu nas
+          // bordas: assim ele acompanha o documento e pode sair da área visível
+          // junto com o trecho, em vez de ficar grudado no rodapé/toolbar.
+          keepOnScreen: !widget.followPdf,
         ),
         child: TapRegion(
           onTapOutside: _handleTapOutside,
@@ -303,6 +307,46 @@ class _ContextMenuAction {
   final String label;
   final IconData icon;
   final VoidCallback onPressed;
+}
+
+/// Posiciona o menu a partir da âncora.
+///
+/// No modo fixo mantém o painel inteiro visível, como o delegate padrão do
+/// Flutter. No modo que segue o PDF aplica a âncora exatamente: rolar/arrastar
+/// o documento move o menu e ele pode sair da tela junto com o trecho, sem
+/// ficar preso na borda inferior (onde fica a toolbar).
+class _SelectionContextMenuLayoutDelegate extends SingleChildLayoutDelegate {
+  const _SelectionContextMenuLayoutDelegate({
+    required this.anchor,
+    required this.keepOnScreen,
+  });
+
+  final Offset anchor;
+  final bool keepOnScreen;
+
+  @override
+  BoxConstraints getConstraintsForChild(BoxConstraints constraints) {
+    return constraints.loosen();
+  }
+
+  @override
+  Offset getPositionForChild(Size size, Size childSize) {
+    if (!keepOnScreen) return anchor;
+    final overhang = Offset(
+      anchor.dx + childSize.width - size.width,
+      anchor.dy + childSize.height - size.height,
+    );
+    return Offset(
+      overhang.dx > 0 ? anchor.dx - overhang.dx : anchor.dx,
+      overhang.dy > 0 ? anchor.dy - overhang.dy : anchor.dy,
+    );
+  }
+
+  @override
+  bool shouldRelayout(_SelectionContextMenuLayoutDelegate oldDelegate) {
+    return anchor != oldDelegate.anchor ||
+        keepOnScreen != oldDelegate.keepOnScreen;
+  }
 }
 
 class _SelectionContextMenuButton extends StatelessWidget {

@@ -38,10 +38,11 @@ funcionais são:
 - **Abrir painel de anotações:** mostra o painel lateral de anotações assim que
   o PDF carrega.
 - **Menu de contexto:** escolha entre **Segue o PDF** (o menu acompanha o
-  trecho selecionado ao rolar ou mover o documento) e **Fixo na tela** (o menu
-  permanece no mesmo ponto da tela, ignorando arrastos, e só fecha com clique
-  fora, ação escolhida ou `Esc`). O padrão é **Fixo na tela**; a alteração vale
-  na hora para o leitor aberto e fica persistida.
+  trecho selecionado ao rolar ou mover o documento e pode sair da área visível
+  junto com ele, sem ficar preso nas bordas ou na toolbar) e **Fixo na tela**
+  (o menu permanece no mesmo ponto da tela, ignorando arrastos, e só fecha com
+  clique fora, ação escolhida ou `Esc`). O padrão é **Fixo na tela**; a
+  alteração vale na hora para o leitor aberto e fica persistida.
 - **Rolagem com o mouse:** a roda do mouse no leitor usa animação física suave;
   o slider **Distância por rolagem** ajusta de 10% a 100% (padrão 40%) o quanto a
   página avança a cada evento da roda. A velocidade efetiva usa escala de 3×

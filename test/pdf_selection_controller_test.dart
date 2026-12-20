@@ -526,6 +526,12 @@ void main() {
       await tester.pumpWidget(buildMenu(const Offset(260, 90)));
       expect(tester.getTopLeft(card), const Offset(260, 90));
 
+      // Ao arrastar o PDF para baixo, a âncora pode passar da borda inferior.
+      // O menu deve continuar junto do documento, sem grudar no rodapé nem na
+      // toolbar.
+      await tester.pumpWidget(buildMenu(const Offset(260, 700)));
+      expect(tester.getTopLeft(card), const Offset(260, 700));
+
       // Arrastar fora do menu não fecha o menu.
       await tester.dragFrom(const Offset(700, 500), const Offset(0, -120));
       await tester.pump();
