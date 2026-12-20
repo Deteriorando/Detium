@@ -250,30 +250,66 @@ void main() {
     expect(delegate.selected, isTrue);
   });
 
-  test('menu de contexto mantém Align na raiz para o posicionamento do pdfrx', () {
-    final delegate = _FakeSelectionDelegate();
-    int? markedPointer;
-    final menu = buildPdfSelectionContextMenu(
-      PdfViewerContextMenuBuilderParams(
-        isTextSelectionEnabled: true,
-        anchorA: const Offset(20, 30),
-        textSelectionDelegate: delegate,
-        dismissContextMenu: () {},
-        contextMenuFor: PdfViewerPart.selectedText,
-      ),
-      onCopy: () {},
-      onSelectAll: () {},
-      onAnnotate: () {},
-      onMark: () {},
-      onPointerDown: (pointer) => markedPointer = pointer,
-    );
+  testWidgets(
+    'menu de contexto mantém Align na raiz e deixa cliques fora ao visualizador',
+    (tester) async {
+      final delegate = _FakeSelectionDelegate();
+      final menuPointers = <int>[];
+      final outsidePointers = <int>[];
+      var copies = 0;
+      Widget? builtMenu;
 
-    expect(menu, isA<Align>());
-    final listener = (menu! as Align).child! as Listener;
-    expect(listener.behavior, HitTestBehavior.opaque);
-    listener.onPointerDown!(const PointerDownEvent(pointer: 42));
-    expect(markedPointer, 42);
-  });
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(
+            body: Stack(
+              children: [
+                Positioned.fill(
+                  child: Listener(
+                    behavior: HitTestBehavior.opaque,
+                    onPointerDown: (event) => outsidePointers.add(event.pointer),
+                    child: const ColoredBox(color: Colors.white),
+                  ),
+                ),
+                Builder(
+                  builder: (context) {
+                    builtMenu = buildPdfSelectionContextMenu(
+                      context,
+                      PdfViewerContextMenuBuilderParams(
+                        isTextSelectionEnabled: true,
+                        anchorA: const Offset(160, 120),
+                        textSelectionDelegate: delegate,
+                        dismissContextMenu: () {},
+                        contextMenuFor: PdfViewerPart.selectedText,
+                      ),
+                      onCopy: () => copies++,
+                      onSelectAll: () {},
+                      onAnnotate: () {},
+                      onMark: () {},
+                      onPointerDown: menuPointers.add,
+                    );
+                    return builtMenu ?? const SizedBox.shrink();
+                  },
+                ),
+              ],
+            ),
+          ),
+        ),
+      );
+
+      expect(builtMenu, isA<Align>());
+
+      await tester.tapAt(const Offset(700, 500));
+      expect(outsidePointers, isNotEmpty);
+      expect(menuPointers, isEmpty);
+
+      outsidePointers.clear();
+      await tester.tap(find.text('Copiar'));
+      expect(menuPointers, isNotEmpty);
+      expect(outsidePointers, isEmpty);
+      expect(copies, 1);
+    },
+  );
 
   test('atalhos sem modificador e Esc sem seleção não são consumidos', () {
     final controller = PdfSelectionController(

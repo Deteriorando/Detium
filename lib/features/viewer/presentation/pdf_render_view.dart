@@ -167,6 +167,7 @@ class _PdfRenderViewState extends State<PdfRenderView> {
     PdfViewerContextMenuBuilderParams params,
   ) {
     return buildPdfSelectionContextMenu(
+      context,
       params,
       onCopy: () => unawaited(_selection.copySelection()),
       onSelectAll: _selection.selectAll,

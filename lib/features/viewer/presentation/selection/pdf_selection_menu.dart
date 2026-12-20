@@ -4,7 +4,12 @@ import 'package:pdfrx/pdfrx.dart';
 /// Monta o menu de contexto em pt-BR para a seleção de texto.
 ///
 /// Em PDFs sem permissão de cópia o item "Copiar" é omitido.
+///
+/// O widget raiz precisa continuar sendo um [Align]: o pdfrx usa esse tipo para
+/// posicionar o menu. O painel em si fica compacto para que cliques fora dele
+/// continuem chegando ao visualizador e fechem o menu.
 Widget? buildPdfSelectionContextMenu(
+  BuildContext context,
   PdfViewerContextMenuBuilderParams params, {
   required VoidCallback onCopy,
   required VoidCallback onSelectAll,
@@ -56,19 +61,46 @@ Widget? buildPdfSelectionContextMenu(
       ),
   ];
   if (items.isEmpty) return null;
-  // O pdfrx detecta o posicionamento pelo widget raiz ser `Align`; o
-  // `Listener` fica por dentro para não quebrar o layout do menu.
+
+  const screenPadding = 8.0;
+  final paddingAbove = MediaQuery.paddingOf(context).top + screenPadding;
   return Align(
     alignment: Alignment.topLeft,
-    child: Listener(
-      behavior: HitTestBehavior.opaque,
-      onPointerDown: (event) => onPointerDown?.call(event.pointer),
-      child: AdaptiveTextSelectionToolbar.buttonItems(
-        anchors: TextSelectionToolbarAnchors(
-          primaryAnchor: params.anchorA,
-          secondaryAnchor: params.anchorB,
+    child: Padding(
+      padding: EdgeInsets.fromLTRB(
+        screenPadding,
+        paddingAbove,
+        screenPadding,
+        screenPadding,
+      ),
+      child: CustomSingleChildLayout(
+        delegate: DesktopTextSelectionToolbarLayoutDelegate(
+          anchor: params.anchorA - Offset(screenPadding, paddingAbove),
         ),
-        buttonItems: items,
+        child: Listener(
+          behavior: HitTestBehavior.opaque,
+          onPointerDown: (event) => onPointerDown?.call(event.pointer),
+          child: SizedBox(
+            width: 222,
+            child: Material(
+              borderRadius: const BorderRadius.all(Radius.circular(7)),
+              clipBehavior: Clip.antiAlias,
+              elevation: 1,
+              type: MaterialType.card,
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  for (final item in items)
+                    DesktopTextSelectionToolbarButton.text(
+                      context: context,
+                      onPressed: item.onPressed,
+                      text: item.label ?? '',
+                    ),
+                ],
+              ),
+            ),
+          ),
+        ),
       ),
     ),
   );
