@@ -2,6 +2,10 @@
 cmake_minimum_required(VERSION 3.13)
 project(runner LANGUAGES CXX)
 
+# Exporta compile_commands.json para o clangd/Zed resolver os includes do GTK e
+# do Flutter (o build Linux gera em build/linux/x64/<modo>/).
+set(CMAKE_EXPORT_COMPILE_COMMANDS ON)
+
 # The name of the executable created for the application. Change this to change
 # the on-disk name of your application.
 set(BINARY_NAME "detium")
