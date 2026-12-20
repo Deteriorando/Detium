@@ -78,9 +78,11 @@ personalizados — e indica que ainda não estão disponíveis.
 
 A seção **Depuração** da tela geral fica desligada por padrão:
 
-- **Modo de depuração:** quando ativo, o visualizador exibe um painel flutuante
-  logo abaixo da AppBar, sempre aberto enquanto a opção estiver ligada. O
-  painel não intercepta cliques no PDF.
+- **Modo de depuração:** quando ativo, o visualizador exibe um card flutuante
+  logo abaixo da AppBar, sempre aberto enquanto a opção estiver ligada. O card
+  pode ser arrastado pela tela, ficando limitado pela AppBar, pelas bordas e
+  pelo painel de anotações quando ele está aberto; fora do card os cliques
+  continuam chegando ao PDF.
 - **Atualizar a cada:** intervalo de coleta das métricas — 0,5 s, 1 s (padrão),
   2 s ou 5 s.
 - **Métricas exibidas:** cada informação pode ser ligada/desligada

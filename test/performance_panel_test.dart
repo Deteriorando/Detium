@@ -71,6 +71,163 @@ void main() {
     await tester.pump();
   });
 
+  testWidgets('card de desempenho é arrastável e limitado pela AppBar', (
+    tester,
+  ) async {
+    final metrics = ValueNotifier<List<PerformanceMetric>>(const [
+      FpsMetric(enabled: true, fps: 60),
+      MemoryMetric(enabled: true, bytes: 20 * 1024 * 1024),
+    ]);
+    addTearDown(metrics.dispose);
+
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          appBar: AppBar(title: const Text('Leitor')),
+          body: PerformancePanel(metrics: metrics),
+        ),
+      ),
+    );
+    await tester.pump();
+
+    final card = find.byKey(const ValueKey('performance-overlay'));
+    final appBarBottom = tester.getBottomLeft(find.byType(AppBar)).dy;
+    expect(tester.getTopLeft(card), Offset(8, appBarBottom + 8));
+
+    // Arrasta para baixo/direita dentro da área livre.
+    await tester.drag(card, const Offset(120, 90));
+    await tester.pump();
+    final moved = tester.getTopLeft(card);
+    expect(moved.dx, greaterThan(8));
+    expect(moved.dy, greaterThan(appBarBottom + 8));
+
+    // Não ultrapassa as bordas inferior/direita da tela.
+    await tester.drag(card, const Offset(2000, 2000));
+    await tester.pump();
+    final atBottomRight = tester.getRect(card);
+    expect(atBottomRight.right, lessThanOrEqualTo(800.0));
+    expect(atBottomRight.bottom, lessThanOrEqualTo(600.0));
+
+    // Não sobe por cima da AppBar nem sai pela esquerda.
+    await tester.drag(card, const Offset(-3000, -3000));
+    await tester.pump();
+    expect(tester.getTopLeft(card), Offset(0, appBarBottom));
+  });
+
+  testWidgets('área fora do card de desempenho continua chegando ao PDF', (
+    tester,
+  ) async {
+    final metrics = ValueNotifier<List<PerformanceMetric>>(const [
+      FpsMetric(enabled: true, fps: 60),
+    ]);
+    addTearDown(metrics.dispose);
+    var backgroundTaps = 0;
+
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: Stack(
+            children: [
+              Positioned.fill(
+                child: GestureDetector(
+                  behavior: HitTestBehavior.opaque,
+                  onTap: () => backgroundTaps++,
+                  child: const ColoredBox(color: Colors.white),
+                ),
+              ),
+              Positioned.fill(child: PerformancePanel(metrics: metrics)),
+            ],
+          ),
+        ),
+      ),
+    );
+    await tester.pump();
+
+    await tester.tapAt(const Offset(700, 500));
+    expect(backgroundTaps, 1);
+
+    await tester.tap(find.byKey(const ValueKey('performance-overlay')));
+    expect(backgroundTaps, 1);
+  });
+
+  testWidgets('card de desempenho respeita o painel de anotações à direita', (
+    tester,
+  ) async {
+    final metrics = ValueNotifier<List<PerformanceMetric>>(const [
+      FpsMetric(enabled: true, fps: 60),
+    ]);
+    addTearDown(metrics.dispose);
+
+    Widget buildPanel({required bool annotationsOpen}) {
+      return MaterialApp(
+        home: Scaffold(
+          body: PerformancePanel(
+            metrics: metrics,
+            rightInset: annotationsOpen ? 360 : 0,
+          ),
+        ),
+      );
+    }
+
+    await tester.pumpWidget(buildPanel(annotationsOpen: false));
+    await tester.pump();
+    final card = find.byKey(const ValueKey('performance-overlay'));
+
+    await tester.drag(card, const Offset(2000, 0));
+    await tester.pump();
+    expect(tester.getTopRight(card).dx, lessThanOrEqualTo(800.0));
+
+    // Com anotações abertas, o card é trazido para a esquerda do painel.
+    await tester.pumpWidget(buildPanel(annotationsOpen: true));
+    await tester.pump();
+    expect(tester.getTopRight(card).dx, lessThanOrEqualTo(440.0));
+
+    // E não pode ser arrastado para dentro do painel.
+    await tester.drag(card, const Offset(1000, 0));
+    await tester.pump();
+    expect(tester.getTopRight(card).dx, lessThanOrEqualTo(440.0));
+  });
+
+  testWidgets('visualizador limita o card de desempenho pela aba de anotações', (
+    tester,
+  ) async {
+    final config = ValueNotifier(const PerformanceMetricsConfig(enabled: true));
+    addTearDown(config.dispose);
+
+    await tester.pumpWidget(
+      MaterialApp(
+        home: PdfViewerPage(
+          initialSelection: const PdfSelectionSuccess(
+            name: 'livro.pdf',
+            path: '/caminho/que/nao/existe.pdf',
+          ),
+          performanceConfig: config,
+          openAnnotationsOnStart: true,
+          annotationsPanelBuilder: (context, documentPath, onGoToPage) {
+            return const SizedBox.expand(
+              key: ValueKey('test-annotations-content'),
+            );
+          },
+        ),
+      ),
+    );
+    await tester.pump();
+
+    final annotations = find.byKey(
+      const ValueKey('test-annotations-content'),
+    );
+    expect(annotations, findsOneWidget);
+    final annotationsLeft = tester.getTopLeft(annotations).dx;
+    final card = find.byKey(const ValueKey('performance-overlay'));
+
+    await tester.drag(card, const Offset(2000, 0));
+    await tester.pump();
+    expect(tester.getTopRight(card).dx, lessThanOrEqualTo(annotationsLeft));
+
+    await tester.pumpWidget(const SizedBox.shrink());
+    await tester.pump();
+  });
+
   test('PerformanceMonitor coleta as quatro métricas configuradas', () async {
     TestWidgetsFlutterBinding.ensureInitialized();
     final engine = PdfEngine();

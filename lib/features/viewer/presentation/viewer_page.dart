@@ -134,6 +134,7 @@ class PdfViewerPage extends StatefulWidget {
 
 class _PdfViewerPageState extends State<PdfViewerPage> {
   static const Duration _progressDebounce = Duration(milliseconds: 400);
+  static const double _annotationsPanelWidth = 360;
 
   final PdfEngine _pdfEngine = PdfEngine();
   final ValueNotifier<bool> _isAnnotationsOpen = ValueNotifier<bool>(false);
@@ -394,11 +395,20 @@ class _PdfViewerPageState extends State<PdfViewerPage> {
                           ),
                         ),
                         if (_performanceMonitor != null)
-                          Positioned(
-                            top: 8,
-                            left: 8,
-                            child: PerformancePanel(
-                              metrics: _performanceMonitor!,
+                          Positioned.fill(
+                            child: ValueListenableBuilder<bool>(
+                              valueListenable: _isAnnotationsOpen,
+                              builder: (context, annotationsOpen, _) {
+                                final panelVisible =
+                                    annotationsOpen &&
+                                    widget.annotationsPanelBuilder != null;
+                                return PerformancePanel(
+                                  metrics: _performanceMonitor!,
+                                  rightInset: panelVisible
+                                      ? _annotationsPanelWidth
+                                      : 0,
+                                );
+                              },
                             ),
                           ),
                         Positioned(
@@ -413,7 +423,7 @@ class _PdfViewerPageState extends State<PdfViewerPage> {
                                 return const SizedBox.shrink();
                               }
                               return SizedBox(
-                                width: 360,
+                                width: _annotationsPanelWidth,
                                 child: ListenableBuilder(
                                   listenable: _pdfEngine,
                                   builder: (context, _) {

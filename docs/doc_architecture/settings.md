@@ -126,7 +126,9 @@ padrão) com intervalo configurável (`debugRefreshIntervalMs`, opções 500, 10
   `ValueNotifier<PerformanceMetricsConfig>` e o injeta no `PdfViewerPage`.
 - `PdfViewerPage` cria um `PerformanceMonitor` somente quando o modo está ativo
   e o descarta/reconstitui quando a configuração muda; o painel
-  `PerformancePanel` é posicionado no topo do corpo, abaixo da AppBar.
+  `PerformancePanel` é um card arrastável posicionado no corpo (abaixo da
+  AppBar), limitado pelas bordas da área e pelo painel lateral de anotações
+  quando aberto; fora do card os eventos seguem para o PDF.
 - `PerformanceMonitor` mede FPS via `SchedulerBinding` timings, tempo de
   carregamento de página pela transição de `PdfViewerController.visibleRenderState`,
   memória residente via `ProcessInfo.currentRss` e tamanho do PDF via
