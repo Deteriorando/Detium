@@ -166,7 +166,7 @@ class _PdfRenderViewState extends State<PdfRenderView> {
     BuildContext context,
     PdfViewerContextMenuBuilderParams params,
   ) {
-    return buildPdfSelectionContextMenu(
+    final menu = buildPdfSelectionContextMenu(
       params,
       onCopy: () => unawaited(_selection.copySelection()),
       onSelectAll: _selection.selectAll,
@@ -176,6 +176,13 @@ class _PdfRenderViewState extends State<PdfRenderView> {
       onMark: widget.onFreeMarking == null
           ? null
           : () => unawaited(_markSelection()),
+    );
+    if (menu == null) return null;
+    return Listener(
+      onPointerDown: (event) => _selection.notePointerOnContextMenu(
+        event.pointer,
+      ),
+      child: menu,
     );
   }
 
@@ -219,6 +226,9 @@ class _PdfRenderViewState extends State<PdfRenderView> {
   Widget _withInteraction(Widget child) {
     return Listener(
       onPointerDown: _selection.handlePointerDown,
+      onPointerMove: _selection.handlePointerMove,
+      onPointerUp: _selection.handlePointerUp,
+      onPointerCancel: _selection.handlePointerCancel,
       child: _withSelectionTheme(child),
     );
   }

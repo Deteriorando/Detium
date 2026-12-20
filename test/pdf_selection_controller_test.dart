@@ -4,8 +4,78 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:pdfrx/pdfrx.dart';
 
 import 'package:detium/features/viewer/domain/pdf_engine.dart';
+import 'package:detium/features/viewer/domain/pdf_tool.dart';
 import 'package:detium/features/viewer/presentation/selection/pdf_selection_controller.dart';
 import 'package:detium/features/viewer/presentation/pdf_viewer_key_handler.dart';
+
+class _FakeSelectionDelegate implements PdfTextSelectionDelegate {
+  bool selected = true;
+  int clears = 0;
+
+  @override
+  bool get hasSelectedText => selected;
+
+  @override
+  Future<void> clearTextSelection() {
+    clears++;
+    selected = false;
+    return Future<void>.value();
+  }
+
+  @override
+  dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
+}
+
+class _FakeViewerController extends PdfViewerController {
+  _FakeViewerController(this.delegate);
+
+  final _FakeSelectionDelegate delegate;
+
+  @override
+  bool get isReady => true;
+
+  @override
+  PdfTextSelectionDelegate get textSelectionDelegate => delegate;
+}
+
+class _FakeSelectionEngine extends PdfEngine {
+  _FakeSelectionEngine(this._controller);
+
+  final PdfViewerController _controller;
+
+  @override
+  PdfViewerController get pdfViewerController => _controller;
+}
+
+PointerDownEvent _down(
+  int pointer,
+  Offset position, {
+  Duration timeStamp = Duration.zero,
+}) {
+  return PointerDownEvent(
+    pointer: pointer,
+    position: position,
+    buttons: kPrimaryButton,
+    kind: PointerDeviceKind.mouse,
+    timeStamp: timeStamp,
+  );
+}
+
+PointerMoveEvent _move(int pointer, Offset position) {
+  return PointerMoveEvent(
+    pointer: pointer,
+    position: position,
+    kind: PointerDeviceKind.mouse,
+  );
+}
+
+PointerUpEvent _up(int pointer, Offset position) {
+  return PointerUpEvent(
+    pointer: pointer,
+    position: position,
+    kind: PointerDeviceKind.mouse,
+  );
+}
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
@@ -47,6 +117,126 @@ void main() {
 
     controller.dispose();
     await controller.copySelection();
+  });
+
+  test('clique simples limpa a seleção já no pointer up', () {
+    final delegate = _FakeSelectionDelegate();
+    final fakeEngine = _FakeSelectionEngine(_FakeViewerController(delegate));
+    fakeEngine.setTool(PdfTool.selection);
+    addTearDown(fakeEngine.dispose);
+    final controller = PdfSelectionController(
+      engine: fakeEngine,
+      onMessage: (_) {},
+    );
+    addTearDown(controller.dispose);
+
+    controller.handlePointerDown(_down(1, const Offset(20, 30)));
+    expect(delegate.clears, 0);
+    controller.handlePointerUp(_up(1, const Offset(20, 30)));
+
+    expect(delegate.clears, 1);
+    expect(delegate.selected, isFalse);
+  });
+
+  test('arrastar para selecionar não limpa a seleção no pointer up', () {
+    final delegate = _FakeSelectionDelegate();
+    final fakeEngine = _FakeSelectionEngine(_FakeViewerController(delegate));
+    fakeEngine.setTool(PdfTool.selection);
+    addTearDown(fakeEngine.dispose);
+    final controller = PdfSelectionController(
+      engine: fakeEngine,
+      onMessage: (_) {},
+    );
+    addTearDown(controller.dispose);
+
+    controller.handlePointerDown(_down(1, const Offset(20, 30)));
+    controller.handlePointerMove(_move(1, const Offset(80, 30)));
+    controller.handlePointerUp(_up(1, const Offset(80, 30)));
+    expect(delegate.clears, 0);
+
+    // Depois do arrasto a contagem de cliques recomeça: o próximo clique
+    // simples limpa normalmente.
+    controller.handlePointerDown(_down(2, const Offset(90, 90)));
+    controller.handlePointerUp(_up(2, const Offset(90, 90)));
+    expect(delegate.clears, 1);
+  });
+
+  test('duplo clique não limpa a palavra selecionada no pointer up', () {
+    final delegate = _FakeSelectionDelegate()..selected = false;
+    final fakeEngine = _FakeSelectionEngine(_FakeViewerController(delegate));
+    fakeEngine.setTool(PdfTool.selection);
+    addTearDown(fakeEngine.dispose);
+    final controller = PdfSelectionController(
+      engine: fakeEngine,
+      onMessage: (_) {},
+    );
+    addTearDown(controller.dispose);
+
+    controller.handlePointerDown(_down(1, const Offset(20, 30)));
+    controller.handlePointerUp(_up(1, const Offset(20, 30)));
+    expect(delegate.clears, 0);
+
+    delegate.selected = true;
+    controller.handlePointerDown(
+      _down(2, const Offset(20, 30), timeStamp: const Duration(milliseconds: 100)),
+    );
+    controller.handlePointerUp(_up(2, const Offset(20, 30)));
+    expect(delegate.clears, 0);
+    expect(delegate.selected, isTrue);
+  });
+
+  test('clique no menu de contexto não limpa a seleção', () {
+    final delegate = _FakeSelectionDelegate();
+    final fakeEngine = _FakeSelectionEngine(_FakeViewerController(delegate));
+    fakeEngine.setTool(PdfTool.selection);
+    addTearDown(fakeEngine.dispose);
+    final controller = PdfSelectionController(
+      engine: fakeEngine,
+      onMessage: (_) {},
+    );
+    addTearDown(controller.dispose);
+
+    controller.notePointerOnContextMenu(7);
+    controller.handlePointerDown(_down(7, const Offset(20, 30)));
+    controller.handlePointerUp(_up(7, const Offset(20, 30)));
+    expect(delegate.clears, 0);
+
+    controller.handlePointerDown(_down(8, const Offset(200, 200)));
+    controller.handlePointerUp(_up(8, const Offset(200, 200)));
+    expect(delegate.clears, 1);
+  });
+
+  test('cancelamento e long press não limpam a seleção no pointer up', () {
+    final delegate = _FakeSelectionDelegate();
+    final fakeEngine = _FakeSelectionEngine(_FakeViewerController(delegate));
+    fakeEngine.setTool(PdfTool.selection);
+    addTearDown(fakeEngine.dispose);
+    final controller = PdfSelectionController(
+      engine: fakeEngine,
+      onMessage: (_) {},
+    );
+    addTearDown(controller.dispose);
+
+    controller.handlePointerDown(_down(1, const Offset(20, 30)));
+    controller.handlePointerCancel(
+      PointerCancelEvent(pointer: 1, position: const Offset(20, 30)),
+    );
+    controller.handlePointerUp(_up(1, const Offset(20, 30)));
+    expect(delegate.clears, 0);
+
+    controller.handlePointerDown(_down(2, const Offset(40, 50)));
+    controller.handleGeneralTap(
+      fakeEngine.pdfViewerController,
+      const PdfViewerGeneralTapHandlerDetails(
+        localPosition: Offset(40, 50),
+        documentPosition: Offset(40, 50),
+        type: PdfViewerGeneralTapType.longPress,
+        tapOn: PdfViewerPart.background,
+      ),
+    );
+    controller.handlePointerUp(_up(2, const Offset(40, 50)));
+    expect(delegate.clears, 0);
+    expect(delegate.selected, isTrue);
   });
 
   test('atalhos sem modificador e Esc sem seleção não são consumidos', () {

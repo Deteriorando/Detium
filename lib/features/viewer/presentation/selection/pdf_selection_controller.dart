@@ -1,7 +1,16 @@
 import 'dart:async';
 import 'dart:ui' show Offset;
 
-import 'package:flutter/gestures.dart' show PointerDownEvent, kPrimaryButton;
+import 'package:flutter/gestures.dart'
+    show
+        PointerCancelEvent,
+        PointerDeviceKind,
+        PointerDownEvent,
+        PointerMoveEvent,
+        PointerUpEvent,
+        kPrecisePointerHitSlop,
+        kPrimaryButton,
+        kTouchSlop;
 import 'package:flutter/services.dart' show Clipboard, ClipboardData;
 import 'package:pdfrx/pdfrx.dart';
 
@@ -35,27 +44,51 @@ class PdfSelectionController {
   final SelectionClipboardWriter _writeClipboard;
   final DateTime Function() _now;
   final ClickSequenceTracker _clickTracker = ClickSequenceTracker();
+  final Set<int> _contextMenuPointers = <int>{};
   _TapSuppression? _pendingTapSuppression;
+  _PendingClick? _pendingClick;
   bool _disposed = false;
 
   void dispose() {
     _disposed = true;
     _clickTracker.reset();
+    _contextMenuPointers.clear();
     _pendingTapSuppression = null;
+    _pendingClick = null;
+  }
+
+  /// Marca um ponteiro que começou sobre o menu de contexto, para que o
+  /// clique em "Copiar"/"Anotar"/"Marcar" não limpe a seleção no pointer up.
+  void notePointerOnContextMenu(int pointer) {
+    if (_disposed) return;
+    _contextMenuPointers.add(pointer);
   }
 
   /// Conta cliques primários e dispara linha (3º) ou parágrafo (4º+) no
   /// pointer down, antes que o reconhecimento de gestos do pdfrx atrase a ação.
   void handlePointerDown(PointerDownEvent event) {
     if (_disposed) return;
+    final startedOnContextMenu = _contextMenuPointers.remove(event.pointer);
     if ((event.buttons & kPrimaryButton) == 0 || !engine.isSelection) {
       _resetClickTracking();
       return;
     }
+    if (startedOnContextMenu) {
+      _pendingClick = null;
+      return;
+    }
     final controller = engine.pdfViewerController;
-    if (!controller.isReady) return;
+    if (!controller.isReady) {
+      _pendingClick = null;
+      return;
+    }
     _pendingTapSuppression = null;
     final action = _clickTracker.registerClick(event.timeStamp, event.position);
+    _pendingClick = _PendingClick(
+      pointer: event.pointer,
+      downPosition: event.position,
+      clickCount: _clickTracker.count,
+    );
     if (action == MultiClickAction.none) return;
     final docPosition = controller.globalToDocument(event.position);
     if (docPosition == null) return;
@@ -67,6 +100,55 @@ class PdfSelectionController {
         paragraph: action == MultiClickAction.selectParagraph,
       ),
     );
+  }
+
+  void handlePointerMove(PointerMoveEvent event) {
+    if (_disposed) return;
+    final pending = _pendingClick;
+    if (pending == null || pending.pointer != event.pointer) return;
+    if ((event.position - pending.downPosition).distance >
+        _clickSlop(event.kind)) {
+      pending.exceededSlop = true;
+    }
+  }
+
+  /// Limpa a seleção no fim de um clique simples, sem esperar o timeout do
+  /// duplo clique do `GestureDetector` do pdfrx (~300 ms).
+  void handlePointerUp(PointerUpEvent event) {
+    if (_disposed) return;
+    _contextMenuPointers.remove(event.pointer);
+    final pending = _pendingClick;
+    if (pending == null || pending.pointer != event.pointer) return;
+    _pendingClick = null;
+    final controller = engine.pdfViewerController;
+    if (!controller.isReady || !engine.isSelection) return;
+    if (pending.clickCount != 1 || pending.exceededSlop) {
+      if (pending.exceededSlop) _clickTracker.reset();
+      return;
+    }
+    if ((event.position - pending.downPosition).distance >
+        _clickSlop(event.kind)) {
+      _clickTracker.reset();
+      return;
+    }
+    final delegate = controller.textSelectionDelegate;
+    if (!delegate.hasSelectedText) return;
+    unawaited(delegate.clearTextSelection());
+  }
+
+  void handlePointerCancel(PointerCancelEvent event) {
+    if (_disposed) return;
+    _contextMenuPointers.remove(event.pointer);
+    if (_pendingClick?.pointer == event.pointer) {
+      _clickTracker.reset();
+      _pendingClick = null;
+    }
+  }
+
+  static double _clickSlop(PointerDeviceKind kind) {
+    return kind == PointerDeviceKind.mouse
+        ? kPrecisePointerHitSlop
+        : kTouchSlop;
   }
 
   bool handleGeneralTap(
@@ -229,7 +311,21 @@ class PdfSelectionController {
   void _resetClickTracking() {
     _clickTracker.reset();
     _pendingTapSuppression = null;
+    _pendingClick = null;
   }
+}
+
+class _PendingClick {
+  _PendingClick({
+    required this.pointer,
+    required this.downPosition,
+    required this.clickCount,
+  });
+
+  final int pointer;
+  final Offset downPosition;
+  final int clickCount;
+  bool exceededSlop = false;
 }
 
 class _TapSuppression {

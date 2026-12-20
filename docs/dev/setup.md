@@ -32,6 +32,7 @@ flutter test                    # testes
 flutter build linux --release
 flutter build windows --release
 ./tool/build_appimage.sh        # AppImage Linux x86_64 em build/Detium-<versão>-x86_64.AppImage
+./tool/build_and_copy_appimage.sh  # gera a AppImage e copia para a Área de trabalho
 ```
 
 ## AppImage (Linux x86_64)
@@ -45,7 +46,16 @@ O script `tool/build_appimage.sh` roda `flutter build linux --release`, monta um
 ./tool/build_appimage.sh                # build completo + AppImage
 ./tool/build_appimage.sh --skip-build   # reaproveita o último bundle Linux
 ./tool/build_appimage.sh -o /tmp/Detium.AppImage
+
+./tool/build_and_copy_appimage.sh       # build + AppImage + cópia na Área de trabalho
+./tool/build_and_copy_appimage.sh --skip-build
+./tool/build_and_copy_appimage.sh --dest /tmp/entrega
 ```
+
+O `tool/build_and_copy_appimage.sh` chama o `build_appimage.sh` e copia o
+arquivo gerado para a Área de trabalho detectada por `xdg-user-dir DESKTOP`
+(com fallback para `~/Área de trabalho`, `~/Área de Trabalho` e `~/Desktop`).
+Use `--dest DIR` para escolher outro destino.
 
 - O `appimagetool` e o runtime type2 são baixados na primeira execução para
   `~/.cache/detium/`; defina `APPIMAGETOOL=/caminho` ou
@@ -126,6 +136,7 @@ docs/                                 # esta documentação
 test/                                 # testes de widget, domínio, engine e SQLite
 packaging/linux/                      # AppRun, .desktop e ícone da AppImage
 tool/build_appimage.sh                # build e empacotamento da AppImage
+tool/build_and_copy_appimage.sh       # build, empacotamento e cópia para a Área de trabalho
 ```
 
 Dependências novas para o histórico: `sqflite_common_ffi` + `sqlite3` (banco),
