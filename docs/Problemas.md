@@ -197,6 +197,41 @@ dos atalhos internos) com `autofocus`, e um `Focus` na `PdfViewerPage` mantém o
 atalhos ativos quando o foco está nos botões da barra/AppBar. Coberto por
 `test/keyboard_zoom_test.dart`.
 
+## 10. Memória não cai ao fechar o visualizador — ✅ resolvido (Linux/glibc)
+
+**Sintoma:** depois de abrir e fechar o leitor várias vezes, o RSS do Detium subia
+a cada ciclo mesmo com a `PdfViewerPage` destruída; parecia que nada era liberado
+ao sair do visualizador.
+
+**Causa:** não era vazamento de objetos Dart/pdfrx/PDFium — o documento era
+descartado e o `PdfViewer.dispose()` soltava imagens/listeners. No Linux, imagens e
+fontes rasterizadas grandes eram alocadas e liberadas em threads do rasterizador e
+ficavam retidas nas arenas secundárias do `malloc` (glibc): `malloc_stats()` mostrou
+arenas com 48/33/17 MB de `system bytes` e menos de 0,3 MB em uso, que o
+`malloc_trim(0)` sozinho não devolvia ao SO. O RSS ficava ~30–50 MB acima do piso e
+crescia por ciclo.
+
+**Solução:**
+
+- `linux/runner/main.cc`: `mallopt(M_MMAP_THRESHOLD, 128 * 1024)` e
+  `M_TRIM_THRESHOLD` para buffers grandes irem via `mmap` e voltarem ao SO ao serem
+  liberados.
+- `lib/core/memory/native_memory_trimmer.dart`: `malloc_trim(0)` via FFI no Linux
+  (no-op nas demais plataformas), chamado por `PdfEngine.dispose()` após o
+  `PdfViewer` ser desmontado.
+
+**Validação:** sonda release com `PdfEngine`/`PdfRenderView` reais e
+`assets/pdf/pdftest.pdf` (481 páginas), 20 ciclos de abrir → rolar/zoom → fechar:
+o pico caiu de ~225–260 MB para ~160–173 MB e o RSS pós-fechamento estabilizou em
+~160–171 MB (antes ~225–260 MB e subindo). Detalhes em
+[Tratamento de Memória](doc_render/memory_manager.md).
+
+**Limitação:** o `mallopt`/`malloc_trim` é específico de Linux/glibc; Windows e
+mobile ainda precisam de medição equivalente (o trim é no-op nesses alvos).
+
+**Prevenção:** ao adicionar caches/buffers nativos grandes, medir o RSS após fechar
+a tela em ciclos repetidos — não só o pico com o visualizador aberto.
+
 ## Template para novos registros
 
 ```markdown

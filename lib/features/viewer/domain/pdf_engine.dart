@@ -4,6 +4,7 @@ import 'dart:io';
 import 'package:flutter/foundation.dart';
 import 'package:pdfrx/pdfrx.dart';
 
+import '../../../core/memory/native_memory_trimmer.dart';
 import 'pdf_selection.dart';
 import 'pdf_tool.dart';
 
@@ -314,5 +315,8 @@ class PdfEngine with ChangeNotifier {
     _pdfViewerController.removeListener(_handleControllerChanged);
     _releaseDocument();
     super.dispose();
+    // O filho PdfViewer já foi descartado antes daqui; devolve ao SO o que o
+    // alocador nativo ainda mantinha reservado para imagens/páginas.
+    NativeMemoryTrimmer.trim();
   }
 }

@@ -22,6 +22,13 @@
   documento e cache.
 - `PdfEngine.dispose()` cancela timers, remove o listener do controller e marca a
   engine como descartada (notificações tardias são ignoradas).
+- **Linux/glibc:** o runner (`linux/runner/main.cc`) configura
+  `M_MMAP_THRESHOLD`/`M_TRIM_THRESHOLD` em **128 KiB** para que buffers grandes
+  (imagens rasterizadas, fontes, texto) sejam servidos via `mmap` e devolvidos ao
+  SO ao serem liberados; depois que o `PdfViewer` é desmontado,
+  `PdfEngine.dispose()` chama `NativeMemoryTrimmer.trim()` (`malloc_trim(0)`)
+  para devolver as páginas livres restantes das arenas do alocador. Nas demais
+  plataformas o trim é um no-op e vale o alocador do sistema.
 - O zoom máximo é **300%** (`PdfEngine.maxZoom`). O custo de um raster cresce com o
   quadrado do zoom, então esse teto é a principal trava contra picos.
 
@@ -29,7 +36,11 @@
 
 - **Teto do orçamento:** o cache é por viewer; abrir dois documentos grandes em
   sequência libera o primeiro apenas quando a `documentRevision` muda.
-- **Sem métricas:** não há medição automática de pico de memória por documento.
+- **Sem métricas automáticas:** não há coleta de pico por documento; com o modo de
+  depuração ativo, o painel de desempenho exibe o RSS (`ProcessInfo.currentRss`).
+- **Trim específico de Linux:** `mallopt`/`malloc_trim` só atuam em Linux/glibc;
+  Windows e mobile dependem do alocador do sistema (ainda sem medição de ciclos
+  abertos/fechados nesses alvos).
 
 ## Medições (Linux, build release)
 
@@ -101,7 +112,53 @@ baixou o pico de ~257 MB para ~206 MB.
   orçamento, o ganho do orçamento compartilhado é maior nesse nível do que nos 150%
   medidos.
 
-### Nova arquitetura?
+### Liberação ao fechar o visualizador (Linux/glibc)
+
+Investigação feita com uma sonda release usando `PdfEngine` e `PdfRenderView` reais
+(abrir `assets/pdf/pdftest.pdf`, 481 páginas; aguardar renderizar; avançar duas
+páginas; zoom 150%; fechar/descartar; repetir 20 ciclos) e `ProcessInfo.currentRss`
++ `/proc/self/smaps_rollup` + `malloc_stats()`.
+
+#### Sintoma e causa
+
+- O documento **estava** sendo liberado: o `PdfViewer.dispose()` removia listeners,
+  liberava as imagens (`releaseAllImages`) e o `PdfDocumentRef` descartava o
+  `PdfDocument` (confirmado em teste com `PdfDocumentRef.resolveListenable()`).
+  A sonda direta do `pdfrx_engine` (20 ciclos de abrir/renderizar/texto/fechar)
+  também estabilizava.
+- O que crescia era o **heap nativo do glibc**: imagens rasterizadas/fontes grandes
+  eram alocadas e liberadas nas threads do rasterizador e ficavam presas nas arenas
+  secundárias do `malloc`. Logo após fechar e rodar `malloc_trim(0)`,
+  `malloc_stats()` mostrava arenas com **48 MB, 33 MB e 17 MB** de `system bytes`
+  e menos de **0,3 MB** em uso; o RSS ficava ~30–50 MB acima do piso e subia a cada
+  ciclo (mesmo com trim manual, ~169 MB no ciclo 1 → ~225 MB no ciclo 20).
+- Com `MALLOC_MMAP_THRESHOLD_=131072` no ambiente, o mesmo teste de 20 ciclos já
+  estabilizava em ~154–165 MB, confirmando que o problema era o alocador e não um
+  vazamento de objetos Dart/pdfrx/PDFium.
+
+#### Correção
+
+1. `linux/runner/main.cc`: `mallopt(M_MMAP_THRESHOLD, 128 * 1024)` e
+   `mallopt(M_TRIM_THRESHOLD, 128 * 1024)` antes de iniciar GTK/Flutter, para
+   buffers grandes irem direto para `mmap` e retornarem ao SO ao serem liberados.
+2. `lib/core/memory/native_memory_trimmer.dart`: chama `malloc_trim(0)` via FFI
+   (Linux; no-op nas outras plataformas), acionado por `PdfEngine.dispose()` depois
+   do `PdfViewer` já ter sido desmontado (os filhos são descartados antes do pai).
+
+#### Resultado (mesma sonda, 20 ciclos, sem variáveis de ambiente)
+
+| Momento | Antes | Depois |
+|---|---:|---:|
+| Maior pico ao abrir | ~225–260 MB | ~160–173 MB |
+| RSS após fechar (ciclo 1) | ~169–231 MB | ~152–157 MB |
+| RSS após fechar (ciclo 20) | ~225–260 MB, ainda subindo | ~160–171 MB, estável |
+
+O patamar pós-fechamento ~157–171 MB fica ~30–35 MB acima do boot (~126 MB) por
+caches de engine/Dart/Mesa/fontes aquecidos no primeiro uso; o valor oscila ~10 MB
+com a coleta de lixo, mas não cresce por ciclo. O teste unitário
+`test/native_memory_trimmer_test.dart` cobre o lookup/call de `malloc_trim`.
+
+## Nova arquitetura?
 
 Para manter rolagem contínua, zoom e seleção, o pdfrx com orçamento compartilhado já
 fica perto do piso (~110 MB privados contra 47 MB do app vazio). Ir abaixo de ~150 MB
