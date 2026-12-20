@@ -69,7 +69,7 @@ Use `--dest DIR` para escolher outro destino.
   igual ou mais nova que a da máquina de build (aqui, Linux Mint 22.3 / Ubuntu
   24.04). Para distribuir em distros mais antigas, gere em uma base mais antiga.
 - Para executar em sistemas sem FUSE 2:
-  `./Detium-0.3.0-pre-release-x86_64.AppImage --appimage-extract-and-run`.
+  `./Detium-0.4.0-x86_64.AppImage --appimage-extract-and-run`.
 
 ## Estrutura
 
