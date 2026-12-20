@@ -171,6 +171,7 @@ class _PdfRenderViewState extends State<PdfRenderView> {
           ? null
           : () => unawaited(_markSelection()),
       onPointerDown: _selection.notePointerOnContextMenu,
+      sessionId: _selection.contextMenuSessionId,
     );
   }
 

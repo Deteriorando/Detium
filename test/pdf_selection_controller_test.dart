@@ -250,6 +250,41 @@ void main() {
     expect(delegate.selected, isTrue);
   });
 
+  test('botão direito abre nova sessão de menu de contexto', () {
+    final delegate = _FakeSelectionDelegate();
+    final fakeEngine = _FakeSelectionEngine(_FakeViewerController(delegate));
+    fakeEngine.setTool(PdfTool.selection);
+    addTearDown(fakeEngine.dispose);
+    final controller = PdfSelectionController(
+      engine: fakeEngine,
+      onMessage: (_) {},
+    );
+    addTearDown(controller.dispose);
+
+    expect(controller.contextMenuSessionId, 0);
+    controller.handlePointerDown(
+      const PointerDownEvent(
+        pointer: 1,
+        position: Offset(20, 30),
+        buttons: kSecondaryButton,
+        kind: PointerDeviceKind.mouse,
+      ),
+    );
+    expect(controller.contextMenuSessionId, 1);
+
+    // Botão direito sobre o próprio menu não inicia outra sessão.
+    controller.notePointerOnContextMenu(2);
+    controller.handlePointerDown(
+      const PointerDownEvent(
+        pointer: 2,
+        position: Offset(30, 40),
+        buttons: kSecondaryButton,
+        kind: PointerDeviceKind.mouse,
+      ),
+    );
+    expect(controller.contextMenuSessionId, 1);
+  });
+
   testWidgets(
     'menu de contexto mantém Align na raiz e deixa cliques fora ao visualizador',
     (tester) async {
@@ -317,6 +352,128 @@ void main() {
       expect(menuPointers, isNotEmpty);
       expect(outsidePointers, isEmpty);
       expect(copies, 1);
+    },
+  );
+
+
+  testWidgets(
+    'menu ignora arrasto e rolagem e só fecha com clique fora ou nova sessão',
+    (tester) async {
+      final delegate = _FakeSelectionDelegate();
+      var anchor = const Offset(220, 180);
+      var sessionId = 1;
+      var dismissals = 0;
+
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(
+            body: Stack(
+              children: [
+                const Positioned.fill(
+                  child: ColoredBox(color: Colors.white),
+                ),
+                StatefulBuilder(
+                  builder: (context, setState) {
+                    return buildPdfSelectionContextMenu(
+                          context,
+                          PdfViewerContextMenuBuilderParams(
+                            isTextSelectionEnabled: true,
+                            anchorA: anchor,
+                            textSelectionDelegate: delegate,
+                            dismissContextMenu: () => dismissals++,
+                            contextMenuFor: PdfViewerPart.selectedText,
+                          ),
+                          onCopy: () {},
+                          onSelectAll: () {},
+                          onAnnotate: () {},
+                          onMark: () {},
+                          sessionId: sessionId,
+                        ) ??
+                        const SizedBox.shrink();
+                  },
+                ),
+              ],
+            ),
+          ),
+        ),
+      );
+
+      final card = find.byKey(const ValueKey('selection-context-menu'));
+      final initialPosition = tester.getTopLeft(card);
+
+      // Mesma sessão: mudar o anchor (como ao rolar o PDF) não move o menu.
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(
+            body: Stack(
+              children: [
+                const Positioned.fill(
+                  child: ColoredBox(color: Colors.white),
+                ),
+                StatefulBuilder(
+                  builder: (context, setState) {
+                    return buildPdfSelectionContextMenu(
+                          context,
+                          PdfViewerContextMenuBuilderParams(
+                            isTextSelectionEnabled: true,
+                            anchorA: const Offset(220, 60),
+                            textSelectionDelegate: delegate,
+                            dismissContextMenu: () => dismissals++,
+                            contextMenuFor: PdfViewerPart.selectedText,
+                          ),
+                          onCopy: () {},
+                          onSelectAll: () {},
+                          onAnnotate: () {},
+                          onMark: () {},
+                          sessionId: 1,
+                        ) ??
+                        const SizedBox.shrink();
+                  },
+                ),
+              ],
+            ),
+          ),
+        ),
+      );
+      expect(tester.getTopLeft(card), initialPosition);
+
+      // Arrastar fora do menu (rolar/pan) não fecha o menu.
+      await tester.dragFrom(const Offset(700, 500), const Offset(0, -120));
+      await tester.pump();
+      expect(dismissals, 0);
+      expect(card, findsOneWidget);
+
+      // Clique simples fora fecha o menu.
+      await tester.tapAt(const Offset(700, 500));
+      await tester.pump();
+      expect(dismissals, 1);
+
+      // Uma nova sessão (novo botão direito) captura o novo anchor.
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(
+            body: Builder(
+              builder: (context) => buildPdfSelectionContextMenu(
+                    context,
+                    PdfViewerContextMenuBuilderParams(
+                      isTextSelectionEnabled: true,
+                      anchorA: const Offset(240, 160),
+                      textSelectionDelegate: delegate,
+                      dismissContextMenu: () {},
+                      contextMenuFor: PdfViewerPart.selectedText,
+                    ),
+                    onCopy: () {},
+                    onSelectAll: () {},
+                    onAnnotate: () {},
+                    onMark: () {},
+                    sessionId: 2,
+                  ) ??
+                  const SizedBox.shrink(),
+            ),
+          ),
+        ),
+      );
+      expect(tester.getTopLeft(card), const Offset(240, 160));
     },
   );
 

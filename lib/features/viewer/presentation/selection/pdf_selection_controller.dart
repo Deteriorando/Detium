@@ -10,6 +10,7 @@ import 'package:flutter/gestures.dart'
         PointerUpEvent,
         kPrecisePointerHitSlop,
         kPrimaryButton,
+        kSecondaryButton,
         kTouchSlop;
 import 'package:flutter/services.dart' show Clipboard, ClipboardData;
 import 'package:pdfrx/pdfrx.dart';
@@ -47,7 +48,12 @@ class PdfSelectionController {
   final Set<int> _contextMenuPointers = <int>{};
   _TapSuppression? _pendingTapSuppression;
   _PendingClick? _pendingClick;
+  int _contextMenuSessionId = 0;
   bool _disposed = false;
+
+  /// Identifica uma nova abertura do menu de contexto; usado para fixar a
+  /// posição do menu na tela sem que ele acompanhe o documento ao rolar.
+  int get contextMenuSessionId => _contextMenuSessionId;
 
   void dispose() {
     _disposed = true;
@@ -69,6 +75,11 @@ class PdfSelectionController {
   void handlePointerDown(PointerDownEvent event) {
     if (_disposed) return;
     final startedOnContextMenu = _contextMenuPointers.remove(event.pointer);
+    if ((event.buttons & kSecondaryButton) != 0 &&
+        !startedOnContextMenu &&
+        engine.isSelection) {
+      _contextMenuSessionId++;
+    }
     if ((event.buttons & kPrimaryButton) == 0 || !engine.isSelection) {
       _resetClickTracking();
       return;
@@ -161,6 +172,9 @@ class PdfSelectionController {
     }
     if (details.type == PdfViewerGeneralTapType.longPress ||
         details.type == PdfViewerGeneralTapType.secondaryTap) {
+      if (details.type == PdfViewerGeneralTapType.longPress) {
+        _contextMenuSessionId++;
+      }
       _resetClickTracking();
       return false;
     }

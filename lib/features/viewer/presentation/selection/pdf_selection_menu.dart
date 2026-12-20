@@ -1,3 +1,14 @@
+import 'package:flutter/gestures.dart'
+    show
+        GestureBinding,
+        PointerCancelEvent,
+        PointerDeviceKind,
+        PointerDownEvent,
+        PointerEvent,
+        PointerMoveEvent,
+        PointerUpEvent,
+        kPrecisePointerHitSlop,
+        kTouchSlop;
 import 'package:material_ui/material_ui.dart';
 import 'package:pdfrx/pdfrx.dart';
 
@@ -8,6 +19,10 @@ import 'package:pdfrx/pdfrx.dart';
 /// O widget raiz precisa continuar sendo um [Align]: o pdfrx usa esse tipo para
 /// posicionar o menu. O painel em si fica compacto para que cliques fora dele
 /// continuem chegando ao visualizador e fechem o menu.
+///
+/// A posição inicial é congelada por sessão ([sessionId]): rolar ou arrastar o
+/// documento não movimenta o menu. Ele só fecha com um clique fora ou ao
+/// escolher uma ação.
 Widget? buildPdfSelectionContextMenu(
   BuildContext context,
   PdfViewerContextMenuBuilderParams params, {
@@ -16,6 +31,7 @@ Widget? buildPdfSelectionContextMenu(
   VoidCallback? onAnnotate,
   VoidCallback? onMark,
   ValueChanged<int>? onPointerDown,
+  int sessionId = 0,
 }) {
   final delegate = params.textSelectionDelegate;
   final annotationItems = <_ContextMenuAction>[
@@ -104,41 +120,153 @@ Widget? buildPdfSelectionContextMenu(
   }
 
   return Align(
+    key: ValueKey('selection-context-menu-root-$sessionId'),
     alignment: Alignment.topLeft,
-    child: Padding(
+    child: _SelectionContextMenuPanel(
+      initialAnchor: params.anchorA,
+      paddingAbove: paddingAbove,
+      onDismiss: params.dismissContextMenu,
+      onPointerDown: onPointerDown,
+      children: children,
+    ),
+  );
+}
+
+class _SelectionContextMenuPanel extends StatefulWidget {
+  const _SelectionContextMenuPanel({
+    required this.initialAnchor,
+    required this.paddingAbove,
+    required this.onDismiss,
+    required this.children,
+    this.onPointerDown,
+  });
+
+  final Offset initialAnchor;
+  final double paddingAbove;
+  final VoidCallback onDismiss;
+  final ValueChanged<int>? onPointerDown;
+  final List<Widget> children;
+
+  @override
+  State<_SelectionContextMenuPanel> createState() =>
+      _SelectionContextMenuPanelState();
+}
+
+class _SelectionContextMenuPanelState
+    extends State<_SelectionContextMenuPanel> {
+  static const double _screenPadding = 8;
+
+  late final Offset _anchor;
+  late final double _paddingAbove;
+  int? _outsidePointer;
+  Offset? _outsideDownPosition;
+  bool _outsideExceededSlop = false;
+  bool _dismissed = false;
+
+  @override
+  void initState() {
+    super.initState();
+    // A posição da sessão fica congelada: rolagem/arrasto do PDF não move o
+    // menu. Uma nova sessão (novo botão direito) cria outro widget com chave
+    // própria e captura a nova posição.
+    _anchor = widget.initialAnchor;
+    _paddingAbove = widget.paddingAbove;
+    GestureBinding.instance.pointerRouter.addGlobalRoute(_handleGlobalPointer);
+  }
+
+  @override
+  void dispose() {
+    GestureBinding.instance.pointerRouter.removeGlobalRoute(
+      _handleGlobalPointer,
+    );
+    super.dispose();
+  }
+
+  void _handleTapOutside(PointerDownEvent event) {
+    _outsidePointer = event.pointer;
+    _outsideDownPosition = event.position;
+    _outsideExceededSlop = false;
+  }
+
+  void _handleGlobalPointer(PointerEvent event) {
+    if (!mounted || event.pointer != _outsidePointer) return;
+    if (event is PointerMoveEvent) {
+      final down = _outsideDownPosition;
+      if (down != null &&
+          (event.position - down).distance > _clickSlop(event.kind)) {
+        _outsideExceededSlop = true;
+      }
+    } else if (event is PointerUpEvent) {
+      final down = _outsideDownPosition;
+      final moved =
+          _outsideExceededSlop ||
+          (down != null &&
+              (event.position - down).distance > _clickSlop(event.kind));
+      _resetOutsidePointer();
+      if (!moved) _dismiss();
+    } else if (event is PointerCancelEvent) {
+      _resetOutsidePointer();
+    }
+  }
+
+  void _resetOutsidePointer() {
+    _outsidePointer = null;
+    _outsideDownPosition = null;
+    _outsideExceededSlop = false;
+  }
+
+  static double _clickSlop(PointerDeviceKind kind) {
+    return kind == PointerDeviceKind.mouse
+        ? kPrecisePointerHitSlop
+        : kTouchSlop;
+  }
+
+  void _dismiss() {
+    if (_dismissed) return;
+    _dismissed = true;
+    widget.onDismiss();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
+    return Padding(
       padding: EdgeInsets.fromLTRB(
-        screenPadding,
-        paddingAbove,
-        screenPadding,
-        screenPadding,
+        _screenPadding,
+        _paddingAbove,
+        _screenPadding,
+        _screenPadding,
       ),
       child: CustomSingleChildLayout(
         delegate: DesktopTextSelectionToolbarLayoutDelegate(
-          anchor: params.anchorA - Offset(screenPadding, paddingAbove),
+          anchor: _anchor - Offset(_screenPadding, _paddingAbove),
         ),
-        child: Listener(
-          behavior: HitTestBehavior.opaque,
-          onPointerDown: (event) => onPointerDown?.call(event.pointer),
-          child: SizedBox(
-            width: 272,
-            child: Material(
-              key: const ValueKey('selection-context-menu'),
-              color: colors.surfaceContainerHigh,
-              elevation: 8,
-              shadowColor: colors.shadow.withValues(alpha: 0.45),
-              borderRadius: BorderRadius.circular(14),
-              clipBehavior: Clip.antiAlias,
-              child: DecoratedBox(
-                decoration: BoxDecoration(
-                  borderRadius: BorderRadius.circular(14),
-                  border: Border.all(color: colors.outlineVariant),
-                ),
-                child: Padding(
-                  padding: const EdgeInsets.symmetric(vertical: 6),
-                  child: Column(
-                    mainAxisSize: MainAxisSize.min,
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: children,
+        child: TapRegion(
+          onTapOutside: _handleTapOutside,
+          child: Listener(
+            behavior: HitTestBehavior.opaque,
+            onPointerDown: (event) => widget.onPointerDown?.call(event.pointer),
+            child: SizedBox(
+              width: 272,
+              child: Material(
+                key: const ValueKey('selection-context-menu'),
+                color: colors.surfaceContainerHigh,
+                elevation: 8,
+                shadowColor: colors.shadow.withValues(alpha: 0.45),
+                borderRadius: BorderRadius.circular(14),
+                clipBehavior: Clip.antiAlias,
+                child: DecoratedBox(
+                  decoration: BoxDecoration(
+                    borderRadius: BorderRadius.circular(14),
+                    border: Border.all(color: colors.outlineVariant),
+                  ),
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(vertical: 6),
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: widget.children,
+                    ),
                   ),
                 ),
               ),
@@ -146,8 +274,8 @@ Widget? buildPdfSelectionContextMenu(
           ),
         ),
       ),
-    ),
-  );
+    );
+  }
 }
 
 class _ContextMenuAction {
