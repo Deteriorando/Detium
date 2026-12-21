@@ -5,11 +5,25 @@ import 'package:path/path.dart' as p;
 import 'package:path_provider/path_provider.dart';
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 
+import '../../mobile/platform/mobile_database_factory.dart';
+import '../platform/app_platform.dart';
+
 /// Nome da pasta (dentro do diretório de suporte do app) que guarda o banco.
 const String appDatabaseFolder = 'database';
 
 /// Nome do arquivo SQLite principal do aplicativo.
 const String appDatabaseFileName = 'detium.db';
+
+/// Resolve a fábrica de banco adequada à plataforma atual.
+///
+/// `sqflite` no Android/iOS; `sqflite_common_ffi` no desktop. Uma fábrica
+/// injetada (testes) sempre tem prioridade.
+DatabaseFactory resolveAppDatabaseFactory({DatabaseFactory? databaseFactory}) {
+  if (databaseFactory != null) return databaseFactory;
+  if (isMobilePlatform) return createMobileDatabaseFactory();
+  sqfliteFfiInit();
+  return databaseFactoryFfi;
+}
 
 /// Abre (criando se necessário) o banco SQLite do app.
 ///
@@ -23,8 +37,7 @@ Future<Database> openAppDatabase({
   String? baseDirectory,
   DatabaseFactory? databaseFactory,
 }) async {
-  final factory = databaseFactory ?? databaseFactoryFfi;
-  if (databaseFactory == null) sqfliteFfiInit();
+  final factory = resolveAppDatabaseFactory(databaseFactory: databaseFactory);
 
   final root = baseDirectory ?? (await getApplicationSupportDirectory()).path;
   final folder = Directory(p.join(root, appDatabaseFolder));

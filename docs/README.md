@@ -30,6 +30,7 @@ Muitas pessoas vão falar que já existem ferramentas parecidas ou iguais a um l
 
 ### 🪛 Arquitetura
 - [Feature-first](doc_architecture/feature_first.md)
+- [Adaptação para Mobile](doc_architecture/mobile.md)
 - [Sistema de anotações — implementação](doc_architecture/annotations.md)
 - [Sistema de marcações — implementação](doc_architecture/markings.md)
 - [Configurações — implementação](doc_architecture/settings.md)

@@ -6,9 +6,11 @@ import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:path/path.dart' as p;
 
+import '../../../core/platform/app_platform.dart';
 import '../../../core/widgets/blocking_wait_overlay.dart';
 import '../../../core/widgets/floating_message.dart';
 import '../../../core/widgets/waiting_messages.dart';
+import '../../../mobile/annotations/mobile_annotations_overlay.dart';
 import '../../markings/domain/marking_overlay.dart';
 import '../data/pdf_file_picker.dart';
 import '../domain/overlay_appearance.dart';
@@ -332,8 +334,12 @@ class _PdfViewerPageState extends State<PdfViewerPage> {
     _isAnnotationsOpen.value = !_isAnnotationsOpen.value;
   }
 
-  void _goToAnnotationPage(int page) {
+  void _closeAnnotations() {
     _isAnnotationsOpen.value = false;
+  }
+
+  void _goToAnnotationPage(int page) {
+    _closeAnnotations();
     _pdfEngine.goToPage(page);
   }
 
@@ -351,6 +357,7 @@ class _PdfViewerPageState extends State<PdfViewerPage> {
 
   @override
   Widget build(BuildContext context) {
+    final isMobile = isMobilePlatform;
     return PdfEngineProvider(
       engine: _pdfEngine,
       child: PopScope(
@@ -431,16 +438,28 @@ class _PdfViewerPageState extends State<PdfViewerPage> {
                             hasAnnotationsPanel:
                                 widget.annotationsPanelBuilder != null,
                             overlayAppearance: _overlayAppearance,
-                            annotationsPanelWidth: _annotationsPanelWidth,
+                            annotationsPanelWidth: isMobile
+                                ? 0
+                                : _annotationsPanelWidth,
                           ),
-                        AnnotationsOverlay(
-                          engine: _pdfEngine,
-                          isOpen: _isAnnotationsOpen,
-                          panelBuilder: widget.annotationsPanelBuilder,
-                          documentPath: _currentDocumentId,
-                          onGoToPage: _goToAnnotationPage,
-                          width: _annotationsPanelWidth,
-                        ),
+                        if (isMobile)
+                          MobileAnnotationsOverlay(
+                            engine: _pdfEngine,
+                            isOpen: _isAnnotationsOpen,
+                            panelBuilder: widget.annotationsPanelBuilder,
+                            documentPath: _currentDocumentId,
+                            onGoToPage: _goToAnnotationPage,
+                            onClose: _closeAnnotations,
+                          )
+                        else
+                          AnnotationsOverlay(
+                            engine: _pdfEngine,
+                            isOpen: _isAnnotationsOpen,
+                            panelBuilder: widget.annotationsPanelBuilder,
+                            documentPath: _currentDocumentId,
+                            onGoToPage: _goToAnnotationPage,
+                            width: _annotationsPanelWidth,
+                          ),
                       ],
                     ),
                   ),

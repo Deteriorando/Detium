@@ -107,6 +107,8 @@ São duas telas independentes:
   `transparency-global` ou `transparency-<componente>`), a seção **Desfoque
   dos componentes** (switch `blur-use-global` e sliders `blur-global` ou
   `blur-<componente>`, 0–32 px, passo de 1 px) e a seção de recursos futuros.
+  No celular (`isMobilePlatform`), as seções **Menu de contexto** e **Rolagem
+  com o mouse** são ocultas por serem específicas de desktop.
 
 Cada tela envolve o conteúdo em um `ListenableBuilder` para refletir as
 mudanças do controlador. A Home expõe o botão `open-settings` na AppBar, e o

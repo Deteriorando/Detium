@@ -2,6 +2,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'package:detium/app/app.dart';
+import 'package:detium/core/platform/app_platform.dart';
 import 'package:detium/features/history/data/in_memory_history_repository.dart';
 import 'package:detium/features/history/domain/reading_history.dart';
 import 'package:detium/features/settings/domain/app_settings.dart';
@@ -150,6 +151,32 @@ void main() {
       findsOneWidget,
     );
     expect(find.text('50%'), findsOneWidget);
+  });
+
+  testWidgets('tela do visualizador oculta opções de desktop no celular', (
+    tester,
+  ) async {
+    setDebugAppPlatformFamily(AppPlatformFamily.mobile);
+    addTearDown(() => setDebugAppPlatformFamily(null));
+    final controller = await _controller();
+    addTearDown(controller.dispose);
+
+    await tester.pumpWidget(
+      MaterialApp(home: ViewerSettingsPage(controller: controller)),
+    );
+
+    expect(find.text('Ao abrir um documento'), findsOneWidget);
+    expect(find.text('Marca-texto'), findsOneWidget);
+    expect(find.text('Menu de contexto'), findsNothing);
+    expect(find.text('Rolagem com o mouse'), findsNothing);
+    expect(
+      find.byKey(const ValueKey('viewer-context-menu-position')),
+      findsNothing,
+    );
+    expect(
+      find.byKey(const ValueKey('viewer-mouse-scroll-slider')),
+      findsNothing,
+    );
   });
 
   testWidgets('tela do visualizador ajusta o desfoque dos componentes', (

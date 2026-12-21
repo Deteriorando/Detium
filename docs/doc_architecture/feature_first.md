@@ -24,12 +24,20 @@ lib/
 │       └── reading_history_recorder.dart # registro de abertura/progresso no histórico
 ├── core/
 │   ├── database/
-│   │   └── app_database.dart         # SQLite em <suporte do app>/database/detium.db
+│   │   └── app_database.dart         # SQLite em <suporte>/database/detium.db (sqflite no mobile, FFI no desktop)
+│   ├── platform/
+│   │   └── app_platform.dart         # detecção central desktop/mobile
 │   ├── storage/
 │   │   └── atomic_file.dart          # escrita atômica (tmp + rename) dos JSONs
 │   └── widgets/
 │       ├── blocking_wait_overlay.dart # bloqueio modal de espera
 │       └── waiting_messages.dart      # mensagens de espera
+├── mobile/                           # código exclusivo de celular (Android/iOS)
+│   ├── annotations/
+│   │   ├── mobile_annotations_overlay.dart # folha inferior com puxador e fechar
+│   │   └── mobile_annotations_panel.dart   # painel compacto de anotações
+│   └── platform/
+│       └── mobile_database_factory.dart    # fábrica nativa do sqflite
 └── features/
     ├── annotations/
     │   ├── data/
@@ -131,8 +139,19 @@ devolve o `SqliteReadingHistoryRepository` no desktop/mobile.
 - O `viewer` também recebe um `PdfPicker` injetável; ao trocar de PDF, usa o mesmo
   fluxo bloqueante (seletor → validação → `PdfEngine.loadSelection`).
 - `core/database` só cuida de abrir o SQLite; o schema da tabela fica na feature
-  `history`. `core/widgets` guarda widgets genéricos sem conhecer features
+  `history`. `resolveAppDatabaseFactory` escolhe `sqflite` no Android/iOS
+  (`mobile/platform/mobile_database_factory.dart`) e `sqflite_common_ffi` no
+  desktop. `core/widgets` guarda widgets genéricos sem conhecer features
   (`BlockingWaitOverlay`).
+- A UI compartilhada se adapta quando a diferença é pequena (ex.: a barra
+  flutuante rola horizontalmente em telas estreitas e `ViewerSettingsView` oculta
+  as seções de menu de contexto/rolagem com mouse no celular). Quando o layout ou
+  a interação divergem de verdade, o componente específico vai para `lib/mobile/`
+  e é escolhido em um único ponto adaptativo: `PdfViewerPage` usa
+  `MobileAnnotationsOverlay` no celular e `AnnotationsOverlay` no desktop;
+  `AnnotationsMarkingsOrchestrator` monta `MobileAnnotationsPanel` ou
+  `AnnotationsPanel`. Regras de negócio, controllers e repositórios continuam
+  sempre em `features/`.
 
 ## Regras
 
@@ -144,6 +163,14 @@ devolve o `SqliteReadingHistoryRepository` no desktop/mobile.
   atrás de uma interface (`PdfRenderer`) no domínio para não vazar tipos externos.
 - Todo acesso ao banco deve passar pelo repositório da feature; operações de disco
   não rodam na thread de UI.
+- Detecção de plataforma usa apenas `isMobilePlatform`/`isDesktopPlatform`
+  (`core/platform/app_platform.dart`); testes substituem a família com
+  `setDebugAppPlatformFamily`. Não espalhar `Platform.isAndroid`/`Platform.isLinux`
+  na UI.
+- `lib/mobile/` só pode conter apresentação/adaptadores específicos de celular;
+  domínio, controllers e persistência continuam compartilhados em `features/` e
+  `core/`. Se um widget mobile precisar de dados da feature, ele reutiliza o
+  controller/lista compartilhada (ex.: `AnnotationsList`).
 
 ## Features atuais
 
@@ -201,3 +228,7 @@ features/
 - `test/app_pages_controller_test.dart`, `test/annotations_markings_orchestrator_test.dart`
   e `test/reading_history_recorder_test.dart`: navegação entre páginas, validação
   de PDFs recentes e fluxo de anotações/marcações/histórico isolados do `app.dart`.
+- `test/app_platform_test.dart`: classificação desktop/mobile e escolha da fábrica
+  SQLite por plataforma.
+- `test/mobile_annotations_test.dart`: painel mobile, folha inferior de anotações
+  no leitor Android e injeção via `DetiumApp`.

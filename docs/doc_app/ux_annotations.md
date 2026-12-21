@@ -33,8 +33,11 @@ em `data/` e todas as interfaces em `presentation/widgets/`.
 
 ## Painel lateral direito
 
-- É uma camada (`Positioned` dentro do `Stack` do corpo do leitor), posicionada à
-  direita e **abaixo da AppBar** (não é mais um `Scaffold.endDrawer`).
+- No desktop é uma camada (`Positioned` dentro do `Stack` do corpo do leitor),
+  posicionada à direita e **abaixo da AppBar** (não é mais um
+  `Scaffold.endDrawer`). No celular, `MobileAnnotationsOverlay` apresenta o
+  `MobileAnnotationsPanel` como uma **folha inferior** com puxador visual e botão
+  de fechar (`close-annotations`).
 - O botão de lápis (`Icons.edit`, tooltip **Anotações**, chave `toggle-annotations`)
   na AppBar **ativa e desativa** o painel; quando ativo, o botão fica destacado
   (`isSelected`).
@@ -111,6 +114,7 @@ em `data/` e todas as interfaces em `presentation/widgets/`.
 | Memória (testes) | [`lib/features/annotations/data/in_memory_annotations_repository.dart`](../../lib/features/annotations/data/in_memory_annotations_repository.dart) | Mesma semântica sem disco |
 | Fábrica | [`lib/features/annotations/data/annotations_repository_factory.dart`](../../lib/features/annotations/data/annotations_repository_factory.dart) | Cria o repositório JSON local |
 | Painel | [`lib/features/annotations/presentation/widgets/annotations_panel.dart`](../../lib/features/annotations/presentation/widgets/annotations_panel.dart) | Camada lateral direita (`AnnotationsPanel`) com loading, vazio, lista, opacidade do fundo (`opacity`) e desfoque de fundo (`blur`) |
+| Painel mobile | [`lib/mobile/annotations/`](../../lib/mobile/annotations/) | `MobileAnnotationsOverlay` (folha inferior com puxador/fechar) e `MobileAnnotationsPanel` (painel compacto) reutilizando `AnnotationsList` |
 | Card | [`lib/features/annotations/presentation/widgets/annotation_card.dart`](../../lib/features/annotations/presentation/widgets/annotation_card.dart) | Nome, página, horário estático, prévia, toque para abrir e botão de remover |
 | Diálogo | [`lib/features/annotations/presentation/widgets/annotation_name_dialog.dart`](../../lib/features/annotations/presentation/widgets/annotation_name_dialog.dart) | Nome da anotação e prévia do trecho selecionado |
 | Ligação com o app | [`lib/app/controllers/annotations_markings_orchestrator.dart`](../../lib/app/controllers/annotations_markings_orchestrator.dart) | Abre o diálogo, salva a anotação + marcação vinculada, alterna marcação livre, remove em cascata e injeta o painel/callbacks no leitor |

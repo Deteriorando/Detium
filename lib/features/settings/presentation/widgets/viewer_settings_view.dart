@@ -8,6 +8,7 @@ import 'components/viewerSettings/transparency_settings.dart';
 
 import 'package:material_ui/material_ui.dart';
 
+import '../../../../core/platform/app_platform.dart';
 import '../../domain/settings_controller.dart';
 
 /// Conteúdo da tela separada de configurações do visualizador de PDF.
@@ -31,10 +32,12 @@ class ViewerSettingsView extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
                 DocumentStartSettings(controller: controller),
-                const SizedBox(height: 24),
-                ContextMenuSettings(controller: controller),
-                const SizedBox(height: 24),
-                MouseScrollSettings(controller: controller),
+                if (!isMobilePlatform) ...[
+                  const SizedBox(height: 24),
+                  ContextMenuSettings(controller: controller),
+                  const SizedBox(height: 24),
+                  MouseScrollSettings(controller: controller),
+                ],
                 const SizedBox(height: 24),
                 HighlightSettings(controller: controller),
                 const SizedBox(height: 24),

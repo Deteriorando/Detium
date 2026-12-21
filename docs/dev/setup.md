@@ -80,9 +80,13 @@ lib/
 │   ├── app.dart                      # DetiumApp: composição, tema e ciclo de vida
 │   └── controllers/                  # páginas, anotações/marcações e histórico
 ├── core/
-│   ├── database/app_database.dart    # SQLite em <suporte>/database/detium.db
+│   ├── database/app_database.dart    # SQLite (sqflite no mobile, FFI no desktop)
+│   ├── platform/app_platform.dart    # detecção central desktop/mobile
 │   ├── storage/atomic_file.dart      # Escrita atômica (tmp + rename) dos JSONs
 │   └── widgets/                      # BlockingWaitOverlay e mensagens de espera
+├── mobile/                           # exclusivo Android/iOS
+│   ├── annotations/                  # folha inferior e painel compacto
+│   └── platform/                     # fábrica nativa do SQLite
 └── features/
     ├── annotations/
     │   ├── data/                     # JSON local e fábrica do repositório
@@ -140,9 +144,10 @@ tool/build_appimage.sh                # build e empacotamento da AppImage
 tool/build_and_copy_appimage.sh       # build, empacotamento e cópia para a Área de trabalho
 ```
 
-Dependências novas para o histórico: `sqflite_common_ffi` + `sqlite3` (banco),
-`path_provider` (diretório de suporte) e `path` (junção de caminhos). O build Linux
-empacota `libsqlite3.so` junto do bundle.
+Dependências novas para o histórico: `sqflite_common_ffi` + `sqlite3` (banco no
+desktop), `sqflite` (banco no Android/iOS), `path_provider` (diretório de suporte)
+e `path` (junção de caminhos). O build Linux empacota `libsqlite3.so` junto do
+bundle.
 
 As anotações usam o mesmo `path_provider`/`path`, gravando JSON
 (`<suporte>/annotations/annotations.json`) com `dart:convert`/`dart:io`. As marcações

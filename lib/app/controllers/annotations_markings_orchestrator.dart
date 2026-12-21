@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../../core/platform/app_platform.dart';
 import '../../core/widgets/floating_message.dart';
 import '../../features/annotations/domain/annotation.dart';
 import '../../features/annotations/domain/annotations_controller.dart';
@@ -12,6 +13,7 @@ import '../../features/markings/domain/markings_controller.dart';
 import '../../features/settings/domain/app_settings.dart';
 import '../../features/settings/domain/settings_controller.dart';
 import '../../features/viewer/domain/selection/selection_markup.dart';
+import '../../mobile/annotations/mobile_annotations_panel.dart';
 
 /// Orquestra o fluxo entre anotações, marcações e o leitor.
 ///
@@ -42,18 +44,31 @@ class AnnotationsMarkingsOrchestrator {
   ) {
     return ListenableBuilder(
       listenable: settingsController,
-      builder: (context, _) => AnnotationsPanel(
-        controller: annotations,
-        documentPath: documentPath,
-        onOpenAnnotation: (annotation) => onGoToPage(annotation.page),
-        onRemove: removeAnnotation,
-        opacity: settingsController.settings.opacityOf(
+      builder: (context, _) {
+        final settings = settingsController.settings;
+        final opacity = settings.opacityOf(
           TransparentComponent.annotationsPanel,
-        ),
-        blur: settingsController.settings.blurOf(
-          TransparentComponent.annotationsPanel,
-        ),
-      ),
+        );
+        final blur = settings.blurOf(TransparentComponent.annotationsPanel);
+        if (isMobilePlatform) {
+          return MobileAnnotationsPanel(
+            controller: annotations,
+            documentPath: documentPath,
+            onOpenAnnotation: (annotation) => onGoToPage(annotation.page),
+            onRemove: removeAnnotation,
+            opacity: opacity,
+            blur: blur,
+          );
+        }
+        return AnnotationsPanel(
+          controller: annotations,
+          documentPath: documentPath,
+          onOpenAnnotation: (annotation) => onGoToPage(annotation.page),
+          onRemove: removeAnnotation,
+          opacity: opacity,
+          blur: blur,
+        );
+      },
     );
   }
 
