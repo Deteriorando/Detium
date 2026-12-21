@@ -7,14 +7,10 @@ import '../../viewer/domain/selection/selection_markup.dart';
 
 /// Coordena a integração das marcações com o visualizador de PDF.
 class MarkingCoordinator {
-  MarkingCoordinator({
-    required MarkingsController controller,
-    required MarkingColor Function() highlightColor,
-  }) : _controller = controller,
-       _highlightColor = highlightColor;
+  MarkingCoordinator({required this.controller, required this.highlightColor});
 
-  final MarkingsController _controller;
-  final MarkingColor Function() _highlightColor;
+  final MarkingsController controller;
+  final MarkingColor Function() highlightColor;
 
   /// Converte a geometria da seleção para o modelo persistido.
   List<MarkingSpan> toMarkingSpans(SelectionMarkup selection) {
@@ -40,7 +36,7 @@ class MarkingCoordinator {
   List<MarkingOverlaySpan> buildOverlay(String documentPath) {
     final result = <MarkingOverlaySpan>[];
 
-    for (final marking in _controller.forDocument(documentPath)) {
+    for (final marking in controller.forDocument(documentPath)) {
       for (final span in marking.spans) {
         if (span.rects.isEmpty) continue;
 
@@ -59,7 +55,4 @@ class MarkingCoordinator {
 
     return result;
   }
-
-  /// Cor padrão escolhida nas configurações para novas marcações.
-  MarkingColor get highlightColor => _highlightColor();
 }

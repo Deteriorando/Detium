@@ -1,7 +1,7 @@
 import 'package:flutter/foundation.dart';
 import 'package:material_ui/material_ui.dart';
 
-import '../../domain/overlay_opacity.dart';
+import '../../domain/overlay_appearance.dart';
 import '../performance/performance_monitor.dart';
 import '../performance/performance_panel.dart';
 
@@ -11,14 +11,14 @@ class ViewerPerformanceOverlay extends StatelessWidget {
     required this.metrics,
     required this.isAnnotationsOpen,
     required this.hasAnnotationsPanel,
-    required this.overlayOpacity,
+    required this.overlayAppearance,
     required this.annotationsPanelWidth,
   });
 
   final PerformanceMonitor metrics;
   final ValueListenable<bool> isAnnotationsOpen;
   final bool hasAnnotationsPanel;
-  final ValueListenable<ViewerOverlayOpacity> overlayOpacity;
+  final ValueListenable<ViewerOverlayAppearance> overlayAppearance;
   final double annotationsPanelWidth;
 
   @override
@@ -29,13 +29,14 @@ class ViewerPerformanceOverlay extends StatelessWidget {
         builder: (context, annotationsOpen, _) {
           final panelVisible = annotationsOpen && hasAnnotationsPanel;
 
-          return ValueListenableBuilder<ViewerOverlayOpacity>(
-            valueListenable: overlayOpacity,
-            builder: (context, opacity, _) {
+          return ValueListenableBuilder<ViewerOverlayAppearance>(
+            valueListenable: overlayAppearance,
+            builder: (context, appearance, _) {
               return PerformancePanel(
                 metrics: metrics,
                 rightInset: panelVisible ? annotationsPanelWidth : 0,
-                opacity: opacity.performancePanel,
+                opacity: appearance.performancePanelOpacity,
+                blur: appearance.performancePanelBlur,
               );
             },
           );

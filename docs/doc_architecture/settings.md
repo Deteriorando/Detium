@@ -21,16 +21,19 @@ features.
 - `ViewerContextMenuPosition { followsPdf, fixedOnScreen }` — posição do menu
   de contexto da seleção: acompanha o PDF ou fica fixa na tela (padrão).
 - `TransparentComponent { floatingToolbar, performancePanel, selectionMenu,
-  annotationsPanel }` — componentes flutuantes com transparência ajustável;
-  cada um guarda o rótulo e a transparência local padrão
-  (`defaultTransparency`: 0.45, 0.05, 0.0 e 0.0).
+  annotationsPanel }` — componentes flutuantes com transparência e desfoque
+  ajustáveis; cada um guarda o rótulo, a transparência local padrão
+  (`defaultTransparency`: 0.45, 0.05, 0.0 e 0.0) e o desfoque local padrão em
+  pixels (`defaultBlur`: 16.0, 0.0, 0.0 e 0.0).
 - `AppSettings` — objeto imutável com `copyWith`, `toJson`, `fromJson`,
   igualdade e hash. Campos desconhecidos ou inválidos caem nos padrões.
   Para a transparência guarda `transparencyUseGlobal` (padrão `true`),
   `globalTransparency` (padrão 0.2) e `componentTransparency` (mapa com os
   valores locais já escolhidos). Três métodos resolvem o valor efetivo:
   `localTransparency(c)`, `transparencyOf(c)` (global ou local conforme o modo)
-  e `opacityOf(c)` (`1 - transparencyOf(c)`).
+  e `opacityOf(c)` (`1 - transparencyOf(c)`). Para o desfoque guarda
+  `componentBlur` (mapa de pixels por componente) e expõe `localBlur(c)` e
+  `blurOf(c)` (padrão do componente quando ausente).
 
 `SettingsController` estende `ChangeNotifier`:
 
@@ -40,6 +43,8 @@ features.
 - `setTransparencyUseGlobal`, `setGlobalTransparency` e
   `setComponentTransparency` alteram a transparência; os dois últimos recusam
   valores fora de 0.0–0.9 e arredondam para o passo de 5%.
+- `setComponentBlur` altera o desfoque local de um componente, recusa valores
+  fora de 0–32 px e arredonda para o passo de 1 px.
 - `reset()` aplica `const AppSettings()` e persiste.
 - `flush()`/`close()` aguardam as gravações; `dispose()` fecha o repositório.
 
@@ -64,6 +69,10 @@ features.
     "componentTransparency": {
       "floatingToolbar": 0.45,
       "annotationsPanel": 0.1
+    },
+    "componentBlur": {
+      "floatingToolbar": 16.0,
+      "annotationsPanel": 4.0
     }
   }
 }
@@ -89,8 +98,9 @@ São duas telas independentes:
   na tela**), `Slider` de `viewerMouseScrollAmount` (0.1 a 1.0, passo 0.1,
   padrão 0.4), `ChoiceChip`s de cor do marca-texto, a seção **Transparência
   dos componentes** (switch `transparency-use-global` e sliders
-  `transparency-global` ou `transparency-<componente>`) e a seção de recursos
-  futuros.
+  `transparency-global` ou `transparency-<componente>`), a seção **Desfoque
+  dos componentes** (um slider `blur-<componente>` por componente, 0–32 px,
+  passo de 1 px) e a seção de recursos futuros.
 
 Cada tela envolve o conteúdo em um `ListenableBuilder` para refletir as
 mudanças do controlador. A Home expõe o botão `open-settings` na AppBar, e o
@@ -112,10 +122,11 @@ mudanças do controlador. A Home expõe o botão `open-settings` na AppBar, e o
 - espelha `viewerContextMenuPosition` em um `ValueNotifier<bool>` injetado no
   `PdfViewerPage`/`PdfRenderView`; o menu de contexto acompanha o PDF quando
   ativo ou congela a âncora na tela por sessão, sem recarregar o documento;
-- espelha a transparência efetiva em um `ValueNotifier<ViewerOverlayOpacity>`
-  injetado no `PdfViewerPage` (barra, painel de desempenho e menu de seleção) e
-  repassa `opacityOf(annotationsPanel)` ao `AnnotationsPanel` dentro de um
-  `ListenableBuilder` no builder do painel;
+- espelha a aparência efetiva (transparência e desfoque) em um
+  `ValueNotifier<ViewerOverlayAppearance>` injetado no `PdfViewerPage` (barra,
+  painel de desempenho e menu de seleção) e repassa `opacityOf`/`blurOf` do
+  painel de anotações ao `AnnotationsPanel` dentro de um `ListenableBuilder` no
+  builder do painel;
 - converte `ViewerHighlightColor` para `MarkingColor` ao criar marcações livres
   e vinculadas.
 
@@ -147,28 +158,49 @@ considerados iguais e não geram gravação desnecessária.
 ### Fluxo até a interface
 
 O leitor (`features/viewer`) não depende do domínio de configurações. Por isso o
-`app/` converte as preferências em `ViewerOverlayOpacity` (três `double`s de
-opacidade) e as entrega por `ValueListenable`, no mesmo padrão de
-`mouseScrollAmount` e `contextMenuFollowsPdf`:
+`app/` converte as preferências em `ViewerOverlayAppearance` (opacidade e
+desfoque de barra, painel de desempenho e menu de seleção) e os entrega por
+`ValueListenable`, no mesmo padrão de `mouseScrollAmount` e
+`contextMenuFollowsPdf`:
 
-| Componente | Como recebe a opacidade | Aplicação |
+| Componente | Como recebe a aparência | Aplicação |
 |---|---|---|
-| `FloatingToolbar` | `ToolbarOverlay(opacity:)` dentro de um `ValueListenableBuilder` na `PdfViewerPage` | `Colors.black.withValues(alpha: opacity)` no fundo da pílula |
-| `PerformancePanel` | `opacity:` dentro de um `ValueListenableBuilder` na `PdfViewerPage` | `colorScheme.surface.withValues(alpha: opacity)` no card |
-| Menu de seleção | `PdfRenderView.overlayOpacity` lido em `_buildContextMenu` → `buildPdfSelectionContextMenu(opacity:)` | `surfaceContainerHigh.withValues(alpha: opacity)` no `Material` |
-| `AnnotationsPanel` | `opacity:` passado pelo `_buildAnnotationsPanel` do `app/` | `colorScheme.surface.withValues(alpha: opacity)` no `Material` |
+| `FloatingToolbar` | `ToolbarOverlay(opacity:, blur:)` dentro de um `ValueListenableBuilder` na `PdfViewerPage` | `Colors.black.withValues(alpha: opacity)` no fundo e `OverlayBlur(blur:)` ao redor da pílula |
+| `PerformancePanel` | `opacity:`/`blur:` dentro de um `ValueListenableBuilder` na `ViewerPerformanceOverlay` | `colorScheme.surface.withValues(alpha: opacity)` no card e `OverlayBlur(blur:)` no fundo arredondado |
+| Menu de seleção | `PdfRenderView.overlayAppearance` lido em `_buildContextMenu` → `buildPdfSelectionContextMenu(opacity:, blur:)` | `surfaceContainerHigh.withValues(alpha: opacity)` no `Material` e `OverlayBlur(blur:)` no conteúdo |
+| `AnnotationsPanel` | `opacity:`/`blur:` passados pelo `_buildAnnotationsPanel` do `app/` | `colorScheme.surface.withValues(alpha: opacity)` no `Material` e `OverlayBlur(blur:)` no conteúdo |
 
-O menu de seleção lê o valor no momento em que é construído, então a mudança só
-aparece no próximo menu aberto. Sem `overlayOpacity` injetado (por exemplo em
-testes de widget), o leitor usa `ViewerOverlayOpacity()` com a aparência
-original: 0.55 na barra, 0.95 no painel de desempenho e 1.0 no menu.
+O menu de seleção lê os valores no momento em que é construído, então a mudança
+só aparece no próximo menu aberto. Sem `overlayAppearance` injetado (por exemplo
+em testes de widget), o leitor usa `ViewerOverlayAppearance()` com a aparência
+original: 0.55/16 px na barra, 0.95/0 px no painel de desempenho, 1.0/0 px no
+menu de seleção e 1.0/0 px no painel de anotações.
 
 ### Limitações
 
-- Só a barra tem desfoque de fundo (`BackdropFilter`); nos demais componentes,
-  transparência alta reduz a legibilidade sobre texto do PDF.
+- O desfoque é aplicado por `BackdropFilter` em cada componente; valores altos
+  aumentam o custo de composição em áreas grandes (especialmente o painel de
+  anotações).
 - O painel de desempenho tinha opacidade fixa de 0.94; o padrão local passou a
   ser 5% de transparência (0.95), por causa do passo de 5% do slider.
+
+## Desfoque dos componentes
+
+O desfoque é local por componente, sem modo global, e persiste em
+`componentBlur`:
+
+```text
+desfoque do componente = componentBlur[c] ?? c.defaultBlur
+```
+
+Valores fora de 0–32 px são ignorados na leitura do JSON e recusados pelo
+controller. Como na transparência, igualdade e hash de `AppSettings` comparam o
+valor local *efetivo*, então um mapa vazio e um mapa com os padrões são iguais.
+
+O widget compartilhado `OverlayBlur` só cria `BackdropFilter` quando o desfoque
+é maior que zero; com 0 px o componente mantém apenas a opacidade configurada.
+A barra usa recorte arredondado (`ClipRRect`), enquanto o menu de seleção e o
+painel de anotações reaproveitam o recorte/retângulo do próprio `Material`.
 
 ## Testes
 
@@ -177,8 +209,9 @@ original: 0.55 na barra, 0.95 no painel de desempenho e 1.0 no menu.
 | `test/app_settings_test.dart` | Padrões, `copyWith`, JSON completo, tolerância a campos inválidos e rótulos |
 | `test/settings_controller_test.dart` | Carga, alterações com notificação/persistência, no-op sem mudança e restauração dos padrões |
 | `test/json_settings_repository_test.dart` | Caminho do arquivo, formato, persistência entre instâncias, arquivo vazio/corrompido e formato plano |
-| `test/settings_page_test.dart` | Tela geral (tema, cor, restaurar, depuração), abertura da tela do visualizador, ajustes no leitor (inclusive posição do menu de contexto e slider de rolagem do mouse), botão `viewer-settings` da AppBar e aplicação do tema no `MaterialApp` |
-| `test/pdf_selection_controller_test.dart` | Seleção rápida, menu de contexto (posição fixa e seguindo o PDF), temas e atalhos |
+| `test/settings_page_test.dart` | Tela geral (tema, cor, restaurar, depuração), abertura da tela do visualizador, ajustes no leitor (inclusive posição do menu de contexto, slider de rolagem do mouse e desfoque dos componentes), botão `viewer-settings` da AppBar e aplicação do tema no `MaterialApp` |
+| `test/pdf_selection_controller_test.dart` | Seleção rápida, menu de contexto (posição fixa, seguindo o PDF e desfoque), temas e atalhos |
+| `test/overlay_appearance_test.dart` | `OverlayBlur` condicional e aplicação do desfoque na barra, no painel de desempenho e no painel de anotações |
 | `test/pdf_viewer_params_test.dart` | `scrollByMouseWheel` e delegate de física suave no `PdfViewerParams` |
 
 > **Pendente:** a transparência dos componentes ainda não tem testes. Cobertura

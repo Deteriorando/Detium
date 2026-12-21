@@ -1,6 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
-import '../../domain/overlay_opacity.dart';
+import '../../domain/overlay_appearance.dart';
 import '../../domain/pdf_engine.dart';
 import 'floating_toolbar.dart';
 
@@ -9,12 +9,14 @@ class ToolbarOverlay extends StatelessWidget {
   final PdfEngine engine;
   final VoidCallback? onMarkSelection;
   final double opacity;
+  final double blur;
 
   const ToolbarOverlay({
     super.key,
     required this.engine,
     this.onMarkSelection,
-    this.opacity = ViewerOverlayOpacity.defaultToolbar,
+    this.opacity = ViewerOverlayAppearance.defaultToolbarOpacity,
+    this.blur = ViewerOverlayAppearance.defaultToolbarBlur,
   });
 
   @override
@@ -31,6 +33,7 @@ class ToolbarOverlay extends StatelessWidget {
               child: FloatingToolbar(
                 onMarkSelection: onMarkSelection,
                 opacity: opacity,
+                blur: blur,
               ),
             ),
           ),

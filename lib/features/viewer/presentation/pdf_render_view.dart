@@ -6,7 +6,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:pdfrx/pdfrx.dart';
 
 import '../../../core/widgets/floating_message.dart';
-import '../domain/overlay_opacity.dart';
+import '../domain/overlay_appearance.dart';
 import '../domain/pdf_engine.dart';
 import '../domain/selection/selection_markup.dart';
 import 'selection/pdf_selection_controller.dart';
@@ -52,8 +52,8 @@ class PdfRenderView extends StatefulWidget {
   /// rolar/arrastar; quando falso, permanece fixo na tela.
   final ValueListenable<bool>? contextMenuFollowsPdf;
 
-  /// Opacidade do fundo das camadas flutuantes (usada pelo menu de seleção).
-  final ValueListenable<ViewerOverlayOpacity>? overlayOpacity;
+  /// Aparência do fundo das camadas flutuantes (usada pelo menu de seleção).
+  final ValueListenable<ViewerOverlayAppearance>? overlayAppearance;
 
   final PdfSelectionController selectionController;
 
@@ -68,7 +68,7 @@ class PdfRenderView extends StatefulWidget {
     this.markingsOverlayBuilder,
     this.mouseScrollAmount,
     this.contextMenuFollowsPdf,
-    this.overlayOpacity,
+    this.overlayAppearance,
   });
 
   @override
@@ -194,8 +194,11 @@ class _PdfRenderViewState extends State<PdfRenderView> {
       sessionId: _selection.contextMenuSessionId,
       followPdf: widget.contextMenuFollowsPdf?.value ?? false,
       opacity:
-          widget.overlayOpacity?.value.selectionMenu ??
-          ViewerOverlayOpacity.defaultSelectionMenu,
+          widget.overlayAppearance?.value.selectionMenuOpacity ??
+          ViewerOverlayAppearance.defaultSelectionMenuOpacity,
+      blur:
+          widget.overlayAppearance?.value.selectionMenuBlur ??
+          ViewerOverlayAppearance.defaultSelectionMenuBlur,
     );
   }
 

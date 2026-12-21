@@ -16,6 +16,11 @@ void main() {
       settings.viewerContextMenuPosition,
       ViewerContextMenuPosition.fixedOnScreen,
     );
+    expect(settings.componentBlur, isEmpty);
+    expect(settings.blurOf(TransparentComponent.floatingToolbar), 16.0);
+    expect(settings.blurOf(TransparentComponent.performancePanel), 0.0);
+    expect(settings.blurOf(TransparentComponent.selectionMenu), 0.0);
+    expect(settings.blurOf(TransparentComponent.annotationsPanel), 0.0);
     expect(settings.debugEnabled, isFalse);
     expect(settings.debugRefreshIntervalMs, 1000);
     expect(settings.debugShowFps, isTrue);
@@ -107,17 +112,68 @@ void main() {
   });
 
   test('quantidade de rolagem do mouse aceita apenas a faixa válida', () {
-    final settings = const AppSettings().copyWith(
-      viewerMouseScrollAmount: 0.6,
-    );
+    final settings = const AppSettings().copyWith(viewerMouseScrollAmount: 0.6);
     expect(settings.viewerMouseScrollAmount, 0.6);
 
     for (final invalid in [0.0, 0.05, 1.5, -1.0, '0.5', null]) {
-      final parsed = AppSettings.fromJson({
-        'viewerMouseScrollAmount': invalid,
-      });
+      final parsed = AppSettings.fromJson({'viewerMouseScrollAmount': invalid});
       expect(parsed.viewerMouseScrollAmount, 0.4);
     }
+  });
+
+  test('desfoque local por componente usa padrão e aceita valores válidos', () {
+    const settings = AppSettings(
+      componentBlur: {
+        TransparentComponent.floatingToolbar: 8.0,
+        TransparentComponent.selectionMenu: 12.0,
+      },
+    );
+
+    expect(settings.blurOf(TransparentComponent.floatingToolbar), 8.0);
+    expect(settings.blurOf(TransparentComponent.selectionMenu), 12.0);
+    expect(settings.blurOf(TransparentComponent.performancePanel), 0.0);
+
+    final copied = settings.copyWith(
+      componentBlur: {TransparentComponent.annotationsPanel: 6.0},
+    );
+    expect(copied.blurOf(TransparentComponent.annotationsPanel), 6.0);
+    expect(copied.blurOf(TransparentComponent.floatingToolbar), 16.0);
+
+    expect(
+      const AppSettings(
+        componentBlur: {TransparentComponent.floatingToolbar: 16.0},
+      ),
+      const AppSettings(),
+    );
+  });
+
+  test('JSON preserva e valida o desfoque por componente', () {
+    const settings = AppSettings(
+      componentBlur: {
+        TransparentComponent.floatingToolbar: 8.0,
+        TransparentComponent.selectionMenu: 12.0,
+      },
+    );
+
+    expect(AppSettings.fromJson(settings.toJson()), settings);
+    expect(settings.toJson()['componentBlur'], {
+      'floatingToolbar': 8.0,
+      'selectionMenu': 12.0,
+    });
+
+    final parsed = AppSettings.fromJson({
+      'componentBlur': {
+        'floatingToolbar': 40,
+        'performancePanel': -1,
+        'selectionMenu': 'forte',
+        'desconhecido': 4,
+        'annotationsPanel': 6,
+      },
+    });
+    expect(parsed.blurOf(TransparentComponent.floatingToolbar), 16.0);
+    expect(parsed.blurOf(TransparentComponent.performancePanel), 0.0);
+    expect(parsed.blurOf(TransparentComponent.selectionMenu), 0.0);
+    expect(parsed.blurOf(TransparentComponent.annotationsPanel), 6.0);
   });
 
   test('copyWith altera preferências de depuração', () {

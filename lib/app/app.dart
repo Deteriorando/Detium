@@ -21,7 +21,7 @@ import '../features/settings/domain/settings_controller.dart';
 import '../features/settings/presentation/settings_page.dart';
 import '../features/settings/presentation/viewer_settings_page.dart';
 import '../features/viewer/data/pdf_file_picker.dart';
-import '../features/viewer/domain/overlay_opacity.dart';
+import '../features/viewer/domain/overlay_appearance.dart';
 import '../features/viewer/domain/pdf_selection.dart';
 import '../features/viewer/domain/performance/performance_metric.dart';
 import '../features/viewer/domain/selection/selection_markup.dart';
@@ -74,7 +74,7 @@ class _DetiumAppState extends State<DetiumApp> {
   late final ValueNotifier<PerformanceMetricsConfig> _performanceConfig;
   late final ValueNotifier<double> _mouseScrollAmount;
   late final ValueNotifier<bool> _contextMenuFollowsPdf;
-  late final ValueNotifier<ViewerOverlayOpacity> _overlayOpacity;
+  late final ValueNotifier<ViewerOverlayAppearance> _overlayAppearance;
 
   PdfPicker get _pickPdf => widget.pickPdf ?? pickValidatedPdf;
 
@@ -117,11 +117,11 @@ class _DetiumAppState extends State<DetiumApp> {
     _performanceConfig = ValueNotifier(_readPerformanceConfig());
     _mouseScrollAmount = ValueNotifier(_readMouseScrollAmount());
     _contextMenuFollowsPdf = ValueNotifier(_readContextMenuFollowsPdf());
-    _overlayOpacity = ValueNotifier(_readOverlayOpacity());
+    _overlayAppearance = ValueNotifier(_readOverlayAppearance());
     _settingsController.addListener(_syncPerformanceConfig);
     _settingsController.addListener(_syncMouseScrollAmount);
     _settingsController.addListener(_syncContextMenuFollowsPdf);
-    _settingsController.addListener(_syncOverlayOpacity);
+    _settingsController.addListener(_syncOverlayAppearance);
     unawaited(_settingsController.load());
   }
 
@@ -164,21 +164,28 @@ class _DetiumAppState extends State<DetiumApp> {
     _contextMenuFollowsPdf.value = next;
   }
 
-  ViewerOverlayOpacity _readOverlayOpacity() {
+  ViewerOverlayAppearance _readOverlayAppearance() {
     final settings = _settingsController.settings;
-    return ViewerOverlayOpacity(
-      toolbar: settings.opacityOf(TransparentComponent.floatingToolbar),
-      performancePanel: settings.opacityOf(
+    return ViewerOverlayAppearance(
+      toolbarOpacity: settings.opacityOf(TransparentComponent.floatingToolbar),
+      toolbarBlur: settings.blurOf(TransparentComponent.floatingToolbar),
+      performancePanelOpacity: settings.opacityOf(
         TransparentComponent.performancePanel,
       ),
-      selectionMenu: settings.opacityOf(TransparentComponent.selectionMenu),
+      performancePanelBlur: settings.blurOf(
+        TransparentComponent.performancePanel,
+      ),
+      selectionMenuOpacity: settings.opacityOf(
+        TransparentComponent.selectionMenu,
+      ),
+      selectionMenuBlur: settings.blurOf(TransparentComponent.selectionMenu),
     );
   }
 
-  void _syncOverlayOpacity() {
-    final next = _readOverlayOpacity();
-    if (next == _overlayOpacity.value) return;
-    _overlayOpacity.value = next;
+  void _syncOverlayAppearance() {
+    final next = _readOverlayAppearance();
+    if (next == _overlayAppearance.value) return;
+    _overlayAppearance.value = next;
   }
 
   @override
@@ -189,11 +196,11 @@ class _DetiumAppState extends State<DetiumApp> {
     _settingsController.removeListener(_syncPerformanceConfig);
     _settingsController.removeListener(_syncMouseScrollAmount);
     _settingsController.removeListener(_syncContextMenuFollowsPdf);
-    _settingsController.removeListener(_syncOverlayOpacity);
+    _settingsController.removeListener(_syncOverlayAppearance);
     _performanceConfig.dispose();
     _mouseScrollAmount.dispose();
     _contextMenuFollowsPdf.dispose();
-    _overlayOpacity.dispose();
+    _overlayAppearance.dispose();
     if (_ownsSettings) _settingsController.dispose();
     super.dispose();
   }
@@ -239,6 +246,9 @@ class _DetiumAppState extends State<DetiumApp> {
         opacity: _settingsController.settings.opacityOf(
           TransparentComponent.annotationsPanel,
         ),
+        blur: _settingsController.settings.blurOf(
+          TransparentComponent.annotationsPanel,
+        ),
       ),
     );
   }
@@ -280,7 +290,7 @@ class _DetiumAppState extends State<DetiumApp> {
         annotationId: annotation.id,
         text: selection.text,
         page: selection.page,
-        color: _markingCoordinator.highlightColor,
+        color: _markingCoordinator.highlightColor(),
         spans: unmarked,
       );
     }
@@ -336,7 +346,7 @@ class _DetiumAppState extends State<DetiumApp> {
       mode: MarkingMode.free,
       text: selection.text,
       page: selection.page,
-      color: _markingCoordinator.highlightColor,
+      color: _markingCoordinator.highlightColor(),
       spans: unmarked,
     );
   }
@@ -406,7 +416,7 @@ class _DetiumAppState extends State<DetiumApp> {
                 performanceConfig: _performanceConfig,
                 mouseScrollAmount: _mouseScrollAmount,
                 contextMenuFollowsPdf: _contextMenuFollowsPdf,
-                overlayOpacity: _overlayOpacity,
+                overlayAppearance: _overlayAppearance,
               ),
             ),
           ),
@@ -447,7 +457,7 @@ class _DetiumAppState extends State<DetiumApp> {
             performanceConfig: _performanceConfig,
             mouseScrollAmount: _mouseScrollAmount,
             contextMenuFollowsPdf: _contextMenuFollowsPdf,
-            overlayOpacity: _overlayOpacity,
+            overlayAppearance: _overlayAppearance,
           ),
         ),
       ),

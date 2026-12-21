@@ -11,7 +11,7 @@ import '../../../core/widgets/floating_message.dart';
 import '../../../core/widgets/waiting_messages.dart';
 import '../../markings/domain/marking_overlay.dart';
 import '../data/pdf_file_picker.dart';
-import '../domain/overlay_opacity.dart';
+import '../domain/overlay_appearance.dart';
 import '../domain/pdf_engine.dart';
 import '../domain/pdf_selection.dart';
 import '../domain/pdf_tool.dart';
@@ -84,7 +84,7 @@ class PdfViewerPage extends StatefulWidget {
     this.performanceConfig,
     this.mouseScrollAmount,
     this.contextMenuFollowsPdf,
-    this.overlayOpacity,
+    this.overlayAppearance,
   });
 
   /// PDF já selecionado e validado que será aberto ao entrar no leitor.
@@ -135,18 +135,19 @@ class PdfViewerPage extends StatefulWidget {
   /// rolar/arrastar; quando falso, permanece fixo na tela.
   final ValueListenable<bool>? contextMenuFollowsPdf;
 
-  /// Opacidade viva do fundo das camadas flutuantes (barra, painel de
-  /// desempenho e menu de seleção). Quando nula, usa a aparência padrão.
-  final ValueListenable<ViewerOverlayOpacity>? overlayOpacity;
+  /// Aparência viva do fundo das camadas flutuantes (barra, painel de
+  /// desempenho e menu de seleção), com opacidade e desfoque. Quando nula, usa
+  /// a aparência padrão.
+  final ValueListenable<ViewerOverlayAppearance>? overlayAppearance;
 
   @override
   State<PdfViewerPage> createState() => _PdfViewerPageState();
 }
 
 class _PdfViewerPageState extends State<PdfViewerPage> {
-  ValueListenable<ViewerOverlayOpacity> get _overlayOpacity =>
-      widget.overlayOpacity ??
-      const AlwaysStoppedAnimation(ViewerOverlayOpacity());
+  ValueListenable<ViewerOverlayAppearance> get _overlayAppearance =>
+      widget.overlayAppearance ??
+      const AlwaysStoppedAnimation(ViewerOverlayAppearance());
 
   static const Duration _progressDebounce = Duration(milliseconds: 400);
   static const double _annotationsPanelWidth = 360;
@@ -401,22 +402,27 @@ class _PdfViewerPageState extends State<PdfViewerPage> {
                               mouseScrollAmount: widget.mouseScrollAmount,
                               contextMenuFollowsPdf:
                                   widget.contextMenuFollowsPdf,
-                              overlayOpacity: widget.overlayOpacity,
+                              overlayAppearance: widget.overlayAppearance,
                             ),
                           ),
                         ),
                         Positioned.fill(
-                          child: ValueListenableBuilder<ViewerOverlayOpacity>(
-                            valueListenable: _overlayOpacity,
-                            builder: (context, opacity, _) => ToolbarOverlay(
-                              engine: _pdfEngine,
-                              opacity: opacity.toolbar,
-                              onMarkSelection: widget.onFreeMarking == null
-                                  ? null
-                                  : () =>
-                                        unawaited(_markSelectionFromToolbar()),
-                            ),
-                          ),
+                          child:
+                              ValueListenableBuilder<ViewerOverlayAppearance>(
+                                valueListenable: _overlayAppearance,
+                                builder: (context, appearance, _) =>
+                                    ToolbarOverlay(
+                                      engine: _pdfEngine,
+                                      opacity: appearance.toolbarOpacity,
+                                      blur: appearance.toolbarBlur,
+                                      onMarkSelection:
+                                          widget.onFreeMarking == null
+                                          ? null
+                                          : () => unawaited(
+                                              _markSelectionFromToolbar(),
+                                            ),
+                                    ),
+                              ),
                         ),
                         if (_performanceMonitor != null)
                           ViewerPerformanceOverlay(
@@ -424,7 +430,7 @@ class _PdfViewerPageState extends State<PdfViewerPage> {
                             isAnnotationsOpen: _isAnnotationsOpen,
                             hasAnnotationsPanel:
                                 widget.annotationsPanelBuilder != null,
-                            overlayOpacity: _overlayOpacity,
+                            overlayAppearance: _overlayAppearance,
                             annotationsPanelWidth: _annotationsPanelWidth,
                           ),
                         AnnotationsOverlay(

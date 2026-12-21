@@ -1,3 +1,4 @@
+import 'components/viewerSettings/blur_settings.dart';
 import 'components/viewerSettings/context_menu_settings.dart';
 import 'components/viewerSettings/document_start_settings.dart';
 import 'components/viewerSettings/highlight_settings.dart';
@@ -38,6 +39,8 @@ class ViewerSettingsView extends StatelessWidget {
                 HighlightSettings(controller: controller),
                 const SizedBox(height: 24),
                 TransparencySettings(controller: controller),
+                const SizedBox(height: 24),
+                BlurSettings(controller: controller),
                 const SizedBox(height: 24),
                 PlannedOptionsSettings(),
               ],

@@ -1,18 +1,18 @@
-import 'dart:ui' show ImageFilter;
-
 import 'package:material_ui/material_ui.dart';
 
-import '../../domain/overlay_opacity.dart';
+import '../../domain/overlay_appearance.dart';
 import '../pdf_engine_provider.dart';
 import 'floating_toolbar_actions.dart';
 import 'page_jump_card.dart';
+import 'overlay_blur.dart';
 
 /// Barra de ferramentas flutuante (estilo Figma) com efeito de vidro fosco.
 class FloatingToolbar extends StatefulWidget {
   const FloatingToolbar({
     super.key,
     this.onMarkSelection,
-    this.opacity = ViewerOverlayOpacity.defaultToolbar,
+    this.opacity = ViewerOverlayAppearance.defaultToolbarOpacity,
+    this.blur = ViewerOverlayAppearance.defaultToolbarBlur,
   });
 
   /// Ação do botão de marcação livre. Nulo desativa o botão (ex.: testes ou
@@ -21,6 +21,9 @@ class FloatingToolbar extends StatefulWidget {
 
   /// Opacidade do fundo da barra (0.0 a 1.0).
   final double opacity;
+
+  /// Desfoque de fundo da barra, em pixels.
+  final double blur;
 
   @override
   State<FloatingToolbar> createState() => _FloatingToolbarState();
@@ -49,32 +52,30 @@ class _FloatingToolbarState extends State<FloatingToolbar> {
   Widget build(BuildContext context) {
     final engine = PdfEngineProvider.of(context);
 
-    final toolbar = ClipRRect(
+    final toolbar = OverlayBlur(
+      blur: widget.blur,
       borderRadius: BorderRadius.circular(18),
-      child: BackdropFilter(
-        filter: ImageFilter.blur(sigmaX: 16, sigmaY: 16),
-        child: Container(
-          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-          decoration: BoxDecoration(
-            color: Colors.black.withValues(alpha: widget.opacity),
-            borderRadius: BorderRadius.circular(18),
-            border: Border.all(color: Colors.white.withValues(alpha: 0.12)),
-            boxShadow: const [
-              BoxShadow(
-                color: Colors.black38,
-                blurRadius: 20,
-                offset: Offset(0, 8),
-              ),
-            ],
-          ),
-          child: SingleChildScrollView(
-            scrollDirection: Axis.horizontal,
-            child: FloatingToolbarActions(
-              engine: engine,
-              onMarkSelection: widget.onMarkSelection,
-              pageJumpGroup: _pageJumpGroup,
-              onTogglePageJump: _togglePageJump,
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+        decoration: BoxDecoration(
+          color: Colors.black.withValues(alpha: widget.opacity),
+          borderRadius: BorderRadius.circular(18),
+          border: Border.all(color: Colors.white.withValues(alpha: 0.12)),
+          boxShadow: const [
+            BoxShadow(
+              color: Colors.black38,
+              blurRadius: 20,
+              offset: Offset(0, 8),
             ),
+          ],
+        ),
+        child: SingleChildScrollView(
+          scrollDirection: Axis.horizontal,
+          child: FloatingToolbarActions(
+            engine: engine,
+            onMarkSelection: widget.onMarkSelection,
+            pageJumpGroup: _pageJumpGroup,
+            onTogglePageJump: _togglePageJump,
           ),
         ),
       ),

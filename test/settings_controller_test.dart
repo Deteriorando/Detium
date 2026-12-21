@@ -104,6 +104,47 @@ void main() {
     expect(repository.saves, 0);
   });
 
+  test('altera, arredonda e persiste o desfoque por componente', () async {
+    final repository = _MemorySettingsRepository();
+    final controller = SettingsController(repository: repository);
+    addTearDown(controller.dispose);
+    await controller.load();
+
+    var notifications = 0;
+    controller.addListener(() => notifications++);
+
+    await controller.setComponentBlur(
+      TransparentComponent.floatingToolbar,
+      8.4,
+    );
+    await controller.setComponentBlur(TransparentComponent.selectionMenu, 12.6);
+
+    expect(notifications, 2);
+    expect(
+      controller.settings.blurOf(TransparentComponent.floatingToolbar),
+      8.0,
+    );
+    expect(
+      controller.settings.blurOf(TransparentComponent.selectionMenu),
+      13.0,
+    );
+    expect(repository.stored, controller.settings);
+
+    await controller.setComponentBlur(
+      TransparentComponent.performancePanel,
+      33,
+    );
+    await controller.setComponentBlur(
+      TransparentComponent.performancePanel,
+      -1,
+    );
+    expect(notifications, 2);
+    expect(
+      controller.settings.blurOf(TransparentComponent.performancePanel),
+      0.0,
+    );
+  });
+
   test('altera e persiste preferências de depuração', () async {
     final repository = _MemorySettingsRepository();
     final controller = SettingsController(repository: repository);

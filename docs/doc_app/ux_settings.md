@@ -54,6 +54,9 @@ funcionais são:
 - **Transparência dos componentes:** controla o quanto o fundo das camadas
   flutuantes deixa o PDF aparecer por trás. Veja a seção
   [Transparência dos componentes](#transparência-dos-componentes) abaixo.
+- **Desfoque dos componentes:** aplica um desfoque de fundo (blur) ajustável a
+  cada camada flutuante, de 0 a 32 px. Veja a seção
+  [Desfoque dos componentes](#desfoque-dos-componentes) abaixo.
 
 A seção **Personalização avançada** lista os recursos planejados para esta tela
 — modo escuro verdadeiro no PDF, layout/navegação, lupa/réguas e atalhos
@@ -88,9 +91,33 @@ Regras que valem nos dois modos:
 - A alteração vale na hora para o leitor aberto e fica persistida.
 - **Restaurar padrões** volta ao modo global em 20% e apaga os ajustes locais.
 
-> **Atenção:** os componentes sem desfoque de fundo (painel de desempenho, menu
-> de seleção e painel de anotações) podem ficar difíceis de ler sobre texto do
-> PDF com transparência alta.
+> **Atenção:** combine transparência alta com o desfoque dos componentes para
+> manter a legibilidade sobre texto do PDF. Sem desfoque, o painel de
+> desempenho, o menu de seleção e o painel de anotações podem ficar difíceis de
+> ler com transparência alta.
+
+## Desfoque dos componentes
+
+A seção **Desfoque dos componentes** fica logo abaixo da transparência na tela
+**Configurações do visualizador** e traz um slider para cada camada flutuante:
+
+| Componente | Padrão | Observação |
+|---|---|---|
+| Barra de ferramentas | 16 px | Mantém o efeito de vidro fosco original |
+| Painel de desempenho | 0 px | Card arrastável do modo de depuração |
+| Menu de seleção | 0 px | O valor é lido ao abrir o menu; mudanças valem no próximo menu |
+| Painel de anotações | 0 px | Painel lateral direito |
+
+Regras:
+
+- Os sliders vão de **0 a 32 px**, em passos de 1 px; 0 px desliga o desfoque.
+- O desfoque é aplicado **somente no fundo** (`BackdropFilter`), suavizando o
+  PDF e o conteúdo atrás do componente; textos, ícones e bordas continuam
+  nítidos.
+- Os valores são independentes entre si e da transparência (global ou local).
+- A alteração vale na hora para o leitor aberto e fica persistida.
+- **Restaurar padrões** volta ao desfoque original: 16 px na barra e 0 px nos
+  demais componentes.
 
 ## Persistência e integração
 
@@ -98,8 +125,10 @@ Regras que valem nos dois modos:
   objeto `settings`. No Linux, fica em `~/.local/share/<app>/settings/`.
 - **Tolerância:** campos ausentes ou inválidos caem nos padrões (`light`,
   `blue`, marca-texto `yellow`, menu de contexto `fixedOnScreen`, transparência
-  global ligada em 20%, switches desligados). Valores de transparência fora de
-  0%–90% e componentes desconhecidos em `componentTransparency` são ignorados.
+  global ligada em 20%, desfoque padrão por componente, switches desligados).
+  Valores de transparência fora de 0%–90%, valores de desfoque fora de 0–32 px e
+  componentes desconhecidos em `componentTransparency`/`componentBlur` são
+  ignorados.
 - **Tema:** `DetiumApp` escuta o `SettingsController` e reconstrói o
   `MaterialApp` com `theme`, `darkTheme` e `themeMode` derivados das
   preferências.
@@ -107,10 +136,11 @@ Regras que valem nos dois modos:
   botão `viewer-settings` da AppBar do leitor abre a tela separada, a cor do
   marca-texto é convertida para `MarkingColor` no `app/`, e o posicionamento do
   menu de contexto é espelhado em um `ValueNotifier<bool>` injetado no leitor
-  (atualizado na hora sem recarregar o PDF). A transparência efetiva da barra,
-  do painel de desempenho e do menu de seleção é calculada no `app/` e
-  espelhada em um `ValueNotifier<ViewerOverlayOpacity>`; a do painel de
-  anotações é aplicada direto no builder que o app injeta no leitor.
+  (atualizado na hora sem recarregar o PDF). A aparência efetiva (opacidade e
+  desfoque) da barra, do painel de desempenho e do menu de seleção é calculada
+  no `app/` e espelhada em um `ValueNotifier<ViewerOverlayAppearance>`; a
+  opacidade e o desfoque do painel de anotações são aplicados direto no builder
+  que o app injeta no leitor.
 - **Injeção em testes:** `DetiumApp(settings: ...)` aceita um
   `SettingsController` alternativo.
 
@@ -137,14 +167,15 @@ O painel usa os valores persistidos em `settings.json` (`debugEnabled`,
 
 | Componente | Arquivo | Responsabilidade |
 |---|---|---|
-| Modelo de preferências | [`lib/features/settings/domain/app_settings.dart`](../../lib/features/settings/domain/app_settings.dart) | `AppSettings`, enums de tema, cor de destaque, cor do marca-texto, posição do menu de contexto e `TransparentComponent`, com JSON tolerante e a regra global/local de transparência |
+| Modelo de preferências | [`lib/features/settings/domain/app_settings.dart`](../../lib/features/settings/domain/app_settings.dart) | `AppSettings`, enums de tema, cor de destaque, cor do marca-texto, posição do menu de contexto e `TransparentComponent`, com JSON tolerante, a regra global/local de transparência e o desfoque local por componente |
 | Controlador | [`lib/features/settings/domain/settings_controller.dart`](../../lib/features/settings/domain/settings_controller.dart) | Estado observável, alterações imediatas e gravações encadeadas |
 | Repositório | [`lib/features/settings/data/json_settings_repository.dart`](../../lib/features/settings/data/json_settings_repository.dart) | Leitura/gravação de `settings.json` |
 | Tela geral | [`lib/features/settings/presentation/settings_page.dart`](../../lib/features/settings/presentation/settings_page.dart) | AppBar **Configurações** e conteúdo geral do app |
 | Tela do visualizador | [`lib/features/settings/presentation/viewer_settings_page.dart`](../../lib/features/settings/presentation/viewer_settings_page.dart) | AppBar **Configurações do visualizador** e conteúdo do leitor |
 | Conteúdo do app | [`lib/features/settings/presentation/widgets/app_settings_view.dart`](../../lib/features/settings/presentation/widgets/app_settings_view.dart) | Tema, cor de destaque, atalho para o visualizador e restauração dos padrões |
-| Conteúdo do visualizador | [`lib/features/settings/presentation/widgets/viewer_settings_view.dart`](../../lib/features/settings/presentation/widgets/viewer_settings_view.dart) | Opções de abertura, posição do menu de contexto, slider de rolagem do mouse, cor do marca-texto, sliders de transparência (global e por componente) e lista de recursos futuros |
-| Opacidade das camadas | [`lib/features/viewer/domain/overlay_opacity.dart`](../../lib/features/viewer/domain/overlay_opacity.dart) | `ViewerOverlayOpacity`: opacidade de barra, painel de desempenho e menu de seleção entregue ao leitor sem acoplá-lo às configurações |
+| Conteúdo do visualizador | [`lib/features/settings/presentation/widgets/viewer_settings_view.dart`](../../lib/features/settings/presentation/widgets/viewer_settings_view.dart) | Opções de abertura, posição do menu de contexto, slider de rolagem do mouse, cor do marca-texto, sliders de transparência (global e por componente), sliders de desfoque por componente e lista de recursos futuros |
+| Aparência das camadas | [`lib/features/viewer/domain/overlay_appearance.dart`](../../lib/features/viewer/domain/overlay_appearance.dart) | `ViewerOverlayAppearance`: opacidade e desfoque de barra, painel de desempenho e menu de seleção entregues ao leitor sem acoplá-lo às configurações |
+| Desfoque das camadas | [`lib/features/viewer/presentation/widgets/overlay_blur.dart`](../../lib/features/viewer/presentation/widgets/overlay_blur.dart) | `OverlayBlur`: aplica `BackdropFilter` com o sigma configurado e recorta o arredondamento quando necessário |
 
 ## Sobre e doações (planejado)
 

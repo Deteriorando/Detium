@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../domain/annotation.dart';
 import '../../domain/annotations_controller.dart';
+import '../../../viewer/presentation/widgets/overlay_blur.dart';
 import 'annotation_card.dart';
 
 /// Painel lateral direito com as anotações do documento aberto.
@@ -20,6 +21,7 @@ class AnnotationsPanel extends StatelessWidget {
     required this.onOpenAnnotation,
     this.onRemove,
     this.opacity = 1.0,
+    this.blur = 0.0,
   });
 
   final AnnotationsController controller;
@@ -33,6 +35,9 @@ class AnnotationsPanel extends StatelessWidget {
   /// Opacidade do fundo do painel (0.0 a 1.0).
   final double opacity;
 
+  /// Desfoque de fundo do painel, em pixels.
+  final double blur;
+
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
@@ -42,76 +47,79 @@ class AnnotationsPanel extends StatelessWidget {
       color: theme.colorScheme.surface.withValues(alpha: opacity),
       elevation: 8,
       shadowColor: Colors.black.withValues(alpha: 0.3),
-      child: DecoratedBox(
-        decoration: BoxDecoration(
-          border: Border(
-            left: BorderSide(color: theme.colorScheme.outlineVariant),
+      child: OverlayBlur(
+        blur: blur,
+        child: DecoratedBox(
+          decoration: BoxDecoration(
+            border: Border(
+              left: BorderSide(color: theme.colorScheme.outlineVariant),
+            ),
           ),
-        ),
-        child: SafeArea(
-          top: false,
-          left: false,
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Padding(
-                padding: const EdgeInsets.fromLTRB(20, 14, 20, 12),
-                child: Row(
-                  children: [
-                    Icon(Icons.edit_note, color: theme.colorScheme.primary),
-                    const SizedBox(width: 10),
-                    Expanded(
-                      child: Text(
-                        'Anotações',
-                        style: theme.textTheme.titleLarge?.copyWith(
-                          fontWeight: FontWeight.w600,
+          child: SafeArea(
+            top: false,
+            left: false,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(20, 14, 20, 12),
+                  child: Row(
+                    children: [
+                      Icon(Icons.edit_note, color: theme.colorScheme.primary),
+                      const SizedBox(width: 10),
+                      Expanded(
+                        child: Text(
+                          'Anotações',
+                          style: theme.textTheme.titleLarge?.copyWith(
+                            fontWeight: FontWeight.w600,
+                          ),
                         ),
                       ),
-                    ),
-                  ],
+                    ],
+                  ),
                 ),
-              ),
-              const Divider(height: 1),
-              Expanded(
-                child: ListenableBuilder(
-                  listenable: controller,
-                  builder: (context, _) {
-                    if (controller.isLoading) {
-                      return const Center(child: CircularProgressIndicator());
-                    }
-                    final path = documentPath;
-                    final items = path == null
-                        ? const <Annotation>[]
-                        : controller.forDocument(path);
-                    if (items.isEmpty) {
-                      return _EmptyAnnotations(hasDocument: path != null);
-                    }
-                    return ListView.separated(
-                      key: const ValueKey('annotations-list'),
-                      padding: const EdgeInsets.all(16),
-                      itemCount: items.length,
-                      separatorBuilder: (_, _) => const SizedBox(height: 10),
-                      itemBuilder: (context, index) {
-                        final annotation = items[index];
-                        return AnnotationCard(
-                          key: ValueKey('annotation-card-${annotation.id}'),
-                          annotation: annotation,
-                          onTap: () => onOpenAnnotation(annotation),
-                          onRemove: () {
-                            final remove = onRemove;
-                            if (remove == null) {
-                              unawaited(controller.remove(annotation.id));
-                            } else {
-                              unawaited(remove(annotation));
-                            }
-                          },
-                        );
-                      },
-                    );
-                  },
+                const Divider(height: 1),
+                Expanded(
+                  child: ListenableBuilder(
+                    listenable: controller,
+                    builder: (context, _) {
+                      if (controller.isLoading) {
+                        return const Center(child: CircularProgressIndicator());
+                      }
+                      final path = documentPath;
+                      final items = path == null
+                          ? const <Annotation>[]
+                          : controller.forDocument(path);
+                      if (items.isEmpty) {
+                        return _EmptyAnnotations(hasDocument: path != null);
+                      }
+                      return ListView.separated(
+                        key: const ValueKey('annotations-list'),
+                        padding: const EdgeInsets.all(16),
+                        itemCount: items.length,
+                        separatorBuilder: (_, _) => const SizedBox(height: 10),
+                        itemBuilder: (context, index) {
+                          final annotation = items[index];
+                          return AnnotationCard(
+                            key: ValueKey('annotation-card-${annotation.id}'),
+                            annotation: annotation,
+                            onTap: () => onOpenAnnotation(annotation),
+                            onRemove: () {
+                              final remove = onRemove;
+                              if (remove == null) {
+                                unawaited(controller.remove(annotation.id));
+                              } else {
+                                unawaited(remove(annotation));
+                              }
+                            },
+                          );
+                        },
+                      );
+                    },
+                  ),
                 ),
-              ),
-            ],
+              ],
+            ),
           ),
         ),
       ),

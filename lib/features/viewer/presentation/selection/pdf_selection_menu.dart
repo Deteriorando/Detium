@@ -12,6 +12,8 @@ import 'package:flutter/gestures.dart'
 import 'package:material_ui/material_ui.dart';
 import 'package:pdfrx/pdfrx.dart';
 
+import '../widgets/overlay_blur.dart';
+
 /// Monta o menu de contexto em pt-BR para a seleção de texto.
 ///
 /// Em PDFs sem permissão de cópia o item "Copiar" é omitido.
@@ -35,6 +37,7 @@ Widget? buildPdfSelectionContextMenu(
   int sessionId = 0,
   bool followPdf = false,
   double opacity = 1.0,
+  double blur = 0.0,
 }) {
   final delegate = params.textSelectionDelegate;
   final annotationItems = <_ContextMenuAction>[
@@ -132,6 +135,7 @@ Widget? buildPdfSelectionContextMenu(
       onPointerDown: onPointerDown,
       followPdf: followPdf,
       opacity: opacity,
+      blur: blur,
       children: children,
     ),
   );
@@ -145,6 +149,7 @@ class _SelectionContextMenuPanel extends StatefulWidget {
     required this.children,
     required this.followPdf,
     this.opacity = 1.0,
+    this.blur = 0.0,
     this.onPointerDown,
   });
 
@@ -156,6 +161,9 @@ class _SelectionContextMenuPanel extends StatefulWidget {
 
   /// Opacidade do fundo do menu (0.0 a 1.0).
   final double opacity;
+
+  /// Desfoque de fundo do menu, em pixels.
+  final double blur;
   final List<Widget> children;
 
   @override
@@ -282,17 +290,20 @@ class _SelectionContextMenuPanelState
                 shadowColor: colors.shadow.withValues(alpha: 0.45),
                 borderRadius: BorderRadius.circular(14),
                 clipBehavior: Clip.antiAlias,
-                child: DecoratedBox(
-                  decoration: BoxDecoration(
-                    borderRadius: BorderRadius.circular(14),
-                    border: Border.all(color: colors.outlineVariant),
-                  ),
-                  child: Padding(
-                    padding: const EdgeInsets.symmetric(vertical: 6),
-                    child: Column(
-                      mainAxisSize: MainAxisSize.min,
-                      crossAxisAlignment: CrossAxisAlignment.stretch,
-                      children: widget.children,
+                child: OverlayBlur(
+                  blur: widget.blur,
+                  child: DecoratedBox(
+                    decoration: BoxDecoration(
+                      borderRadius: BorderRadius.circular(14),
+                      border: Border.all(color: colors.outlineVariant),
+                    ),
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(vertical: 6),
+                      child: Column(
+                        mainAxisSize: MainAxisSize.min,
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: widget.children,
+                      ),
                     ),
                   ),
                 ),

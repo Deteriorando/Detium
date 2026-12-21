@@ -3,8 +3,9 @@ import 'dart:math' as math;
 import 'package:flutter/foundation.dart' show ValueListenable;
 import 'package:material_ui/material_ui.dart';
 
-import '../../domain/overlay_opacity.dart';
+import '../../domain/overlay_appearance.dart';
 import '../../domain/performance/performance_metric.dart';
+import '../widgets/overlay_blur.dart';
 
 /// Painel flutuante com as métricas de desempenho do visualizador.
 ///
@@ -16,7 +17,8 @@ class PerformancePanel extends StatefulWidget {
     super.key,
     required this.metrics,
     this.rightInset = 0,
-    this.opacity = ViewerOverlayOpacity.defaultPerformancePanel,
+    this.opacity = ViewerOverlayAppearance.defaultPerformancePanelOpacity,
+    this.blur = ViewerOverlayAppearance.defaultPerformancePanelBlur,
   });
 
   final ValueListenable<List<PerformanceMetric>> metrics;
@@ -26,6 +28,9 @@ class PerformancePanel extends StatefulWidget {
 
   /// Opacidade do fundo do card (0.0 a 1.0).
   final double opacity;
+
+  /// Desfoque de fundo do card, em pixels.
+  final double blur;
 
   @override
   State<PerformancePanel> createState() => _PerformancePanelState();
@@ -116,15 +121,8 @@ class _PerformancePanelState extends State<PerformancePanel> {
                         return Container(
                           key: const ValueKey('performance-overlay'),
                           constraints: const BoxConstraints(maxWidth: 260),
-                          padding: const EdgeInsets.fromLTRB(12, 10, 12, 10),
                           decoration: BoxDecoration(
-                            color: colorScheme.surface.withValues(
-                              alpha: widget.opacity,
-                            ),
                             borderRadius: BorderRadius.circular(12),
-                            border: Border.all(
-                              color: colorScheme.outlineVariant,
-                            ),
                             boxShadow: const [
                               BoxShadow(
                                 color: Colors.black26,
@@ -133,74 +131,98 @@ class _PerformancePanelState extends State<PerformancePanel> {
                               ),
                             ],
                           ),
-                          child: Column(
-                            mainAxisSize: MainAxisSize.min,
-                            crossAxisAlignment: CrossAxisAlignment.stretch,
-                            children: [
-                              Row(
-                                children: [
-                                  Icon(
-                                    Icons.monitor_heart_outlined,
-                                    size: 16,
-                                    color: colorScheme.primary,
-                                  ),
-                                  const SizedBox(width: 6),
-                                  Expanded(
-                                    child: Text(
-                                      'Desempenho',
-                                      style: theme.textTheme.labelLarge
-                                          ?.copyWith(
-                                            fontWeight: FontWeight.w600,
-                                          ),
-                                    ),
-                                  ),
-                                  Icon(
-                                    Icons.drag_indicator,
-                                    size: 16,
-                                    color: colorScheme.outline,
-                                  ),
-                                ],
+                          child: OverlayBlur(
+                            blur: widget.blur,
+                            borderRadius: BorderRadius.circular(12),
+                            child: Container(
+                              padding: const EdgeInsets.fromLTRB(
+                                12,
+                                10,
+                                12,
+                                10,
                               ),
-                              const SizedBox(height: 6),
-                              if (visible.isEmpty)
-                                Text(
-                                  'Nenhuma métrica ativada.',
-                                  style: theme.textTheme.bodySmall?.copyWith(
-                                    color: colorScheme.onSurfaceVariant,
-                                  ),
-                                )
-                              else
-                                for (final metric in visible)
-                                  Padding(
-                                    padding: const EdgeInsets.symmetric(
-                                      vertical: 3,
-                                    ),
-                                    child: Row(
-                                      children: [
-                                        Icon(
-                                          _iconFor(metric),
-                                          size: 15,
-                                          color: colorScheme.onSurfaceVariant,
-                                        ),
-                                        const SizedBox(width: 6),
-                                        Expanded(
-                                          child: Text(
-                                            metric.label,
-                                            style: theme.textTheme.bodySmall,
-                                          ),
-                                        ),
-                                        const SizedBox(width: 8),
-                                        Text(
-                                          metric.value,
-                                          style: theme.textTheme.labelMedium
+                              decoration: BoxDecoration(
+                                color: colorScheme.surface.withValues(
+                                  alpha: widget.opacity,
+                                ),
+                                borderRadius: BorderRadius.circular(12),
+                                border: Border.all(
+                                  color: colorScheme.outlineVariant,
+                                ),
+                              ),
+                              child: Column(
+                                mainAxisSize: MainAxisSize.min,
+                                crossAxisAlignment: CrossAxisAlignment.stretch,
+                                children: [
+                                  Row(
+                                    children: [
+                                      Icon(
+                                        Icons.monitor_heart_outlined,
+                                        size: 16,
+                                        color: colorScheme.primary,
+                                      ),
+                                      const SizedBox(width: 6),
+                                      Expanded(
+                                        child: Text(
+                                          'Desempenho',
+                                          style: theme.textTheme.labelLarge
                                               ?.copyWith(
                                                 fontWeight: FontWeight.w600,
                                               ),
                                         ),
-                                      ],
-                                    ),
+                                      ),
+                                      Icon(
+                                        Icons.drag_indicator,
+                                        size: 16,
+                                        color: colorScheme.outline,
+                                      ),
+                                    ],
                                   ),
-                            ],
+                                  const SizedBox(height: 6),
+                                  if (visible.isEmpty)
+                                    Text(
+                                      'Nenhuma métrica ativada.',
+                                      style: theme.textTheme.bodySmall
+                                          ?.copyWith(
+                                            color: colorScheme.onSurfaceVariant,
+                                          ),
+                                    )
+                                  else
+                                    for (final metric in visible)
+                                      Padding(
+                                        padding: const EdgeInsets.symmetric(
+                                          vertical: 3,
+                                        ),
+                                        child: Row(
+                                          children: [
+                                            Icon(
+                                              _iconFor(metric),
+                                              size: 15,
+                                              color:
+                                                  colorScheme.onSurfaceVariant,
+                                            ),
+                                            const SizedBox(width: 6),
+                                            Expanded(
+                                              child: Text(
+                                                metric.label,
+                                                style:
+                                                    theme.textTheme.bodySmall,
+                                              ),
+                                            ),
+                                            const SizedBox(width: 8),
+                                            Text(
+                                              metric.value,
+                                              style: theme.textTheme.labelMedium
+                                                  ?.copyWith(
+                                                    fontWeight: FontWeight.w600,
+                                                  ),
+                                            ),
+                                          ],
+                                        ),
+                                      ),
+                                ],
+                              ),
+                            ),
                           ),
                         );
                       },

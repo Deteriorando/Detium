@@ -95,20 +95,27 @@ enum ViewerContextMenuPosition {
   }
 }
 
-/// Componentes flutuantes cuja transparência de fundo é ajustável.
+/// Componentes flutuantes cuja transparência e desfoque de fundo são ajustáveis.
 enum TransparentComponent {
-  floatingToolbar('Barra de ferramentas', 0.45),
-  performancePanel('Painel de desempenho', 0.05),
-  selectionMenu('Menu de seleção', 0.0),
-  annotationsPanel('Painel de anotações', 0.0);
+  floatingToolbar('Barra de ferramentas', 0.45, 16.0),
+  performancePanel('Painel de desempenho', 0.05, 0.0),
+  selectionMenu('Menu de seleção', 0.0, 0.0),
+  annotationsPanel('Painel de anotações', 0.0, 0.0);
 
-  const TransparentComponent(this.label, this.defaultTransparency);
+  const TransparentComponent(
+    this.label,
+    this.defaultTransparency,
+    this.defaultBlur,
+  );
 
   /// Nome exibido na tela de configurações.
   final String label;
 
   /// Transparência local padrão (aparência original do componente).
   final double defaultTransparency;
+
+  /// Desfoque de fundo local padrão, em pixels.
+  final double defaultBlur;
 
   /// Reconstrói o componente a partir do nome salvo; desconhecidos viram nulo.
   static TransparentComponent? fromName(Object? value) {
@@ -132,6 +139,7 @@ class AppSettings {
     this.transparencyUseGlobal = true,
     this.globalTransparency = defaultGlobalTransparency,
     this.componentTransparency = const {},
+    this.componentBlur = const {},
     this.debugEnabled = false,
     this.debugRefreshIntervalMs = defaultDebugRefreshIntervalMs,
     this.debugShowFps = true,
@@ -155,6 +163,11 @@ class AppSettings {
   static const double minTransparency = 0.0;
   static const double maxTransparency = 0.9;
   static const double transparencyStep = 0.05;
+
+  /// Limites e passo aceitos para o desfoque de fundo (0 a 32 px, passo de 1).
+  static const double minBlur = 0.0;
+  static const double maxBlur = 32.0;
+  static const double blurStep = 1.0;
 
   /// Intervalo padrão de atualização do painel de desempenho.
   static const int defaultDebugRefreshIntervalMs = 1000;
@@ -194,9 +207,23 @@ class AppSettings {
   /// [TransparentComponent.defaultTransparency].
   final Map<TransparentComponent, double> componentTransparency;
 
+  /// Desfoque local escolhido por componente, em pixels. Os ausentes usam
+  /// [TransparentComponent.defaultBlur].
+  final Map<TransparentComponent, double> componentBlur;
+
   /// Transparência local do componente, ignorando o modo global.
   double localTransparency(TransparentComponent component) {
     return componentTransparency[component] ?? component.defaultTransparency;
+  }
+
+  /// Desfoque local do componente, em pixels.
+  double localBlur(TransparentComponent component) {
+    return componentBlur[component] ?? component.defaultBlur;
+  }
+
+  /// Desfoque efetivo do componente, em pixels.
+  double blurOf(TransparentComponent component) {
+    return localBlur(component);
   }
 
   /// Transparência efetiva do componente (global ou local, conforme o modo).
@@ -234,6 +261,7 @@ class AppSettings {
     bool? transparencyUseGlobal,
     double? globalTransparency,
     Map<TransparentComponent, double>? componentTransparency,
+    Map<TransparentComponent, double>? componentBlur,
     bool? debugEnabled,
     int? debugRefreshIntervalMs,
     bool? debugShowFps,
@@ -258,6 +286,7 @@ class AppSettings {
       globalTransparency: globalTransparency ?? this.globalTransparency,
       componentTransparency:
           componentTransparency ?? this.componentTransparency,
+      componentBlur: componentBlur ?? this.componentBlur,
       debugEnabled: debugEnabled ?? this.debugEnabled,
       debugRefreshIntervalMs:
           debugRefreshIntervalMs ?? this.debugRefreshIntervalMs,
@@ -282,6 +311,9 @@ class AppSettings {
       'componentTransparency': {
         for (final entry in componentTransparency.entries)
           entry.key.name: entry.value,
+      },
+      'componentBlur': {
+        for (final entry in componentBlur.entries) entry.key.name: entry.value,
       },
       'debugEnabled': debugEnabled,
       'debugRefreshIntervalMs': debugRefreshIntervalMs,
@@ -328,6 +360,7 @@ class AppSettings {
       componentTransparency: _parseComponentTransparency(
         json['componentTransparency'],
       ),
+      componentBlur: _parseComponentBlur(json['componentBlur']),
       debugEnabled: debugEnabled is bool ? debugEnabled : false,
       debugRefreshIntervalMs:
           debugInterval is int &&
@@ -365,6 +398,26 @@ class AppSettings {
     return result;
   }
 
+  static double? _parseBlur(Object? value) {
+    if (value is! num) return null;
+    final amount = value.toDouble();
+    if (!amount.isFinite || amount < minBlur || amount > maxBlur) {
+      return null;
+    }
+    return amount;
+  }
+
+  static Map<TransparentComponent, double> _parseComponentBlur(Object? value) {
+    if (value is! Map) return const {};
+    final result = <TransparentComponent, double>{};
+    for (final entry in value.entries) {
+      final component = TransparentComponent.fromName(entry.key);
+      final amount = _parseBlur(entry.value);
+      if (component != null && amount != null) result[component] = amount;
+    }
+    return result;
+  }
+
   static double _parseMouseScrollAmount(Object? value) {
     if (value is! num) return defaultViewerMouseScrollAmount;
     final amount = value.toDouble();
@@ -392,6 +445,9 @@ class AppSettings {
             TransparentComponent.values.every(
               (c) => other.localTransparency(c) == localTransparency(c),
             ) &&
+            TransparentComponent.values.every(
+              (c) => other.localBlur(c) == localBlur(c),
+            ) &&
             other.debugEnabled == debugEnabled &&
             other.debugRefreshIntervalMs == debugRefreshIntervalMs &&
             other.debugShowFps == debugShowFps &&
@@ -414,6 +470,7 @@ class AppSettings {
     Object.hashAll([
       for (final c in TransparentComponent.values) localTransparency(c),
     ]),
+    Object.hashAll([for (final c in TransparentComponent.values) localBlur(c)]),
     debugEnabled,
     debugRefreshIntervalMs,
     debugShowFps,

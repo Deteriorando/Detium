@@ -104,17 +104,13 @@ void main() {
       find.byKey(const ValueKey('viewer-context-menu-position')),
     );
     await tester.pumpAndSettle();
-    await tester.tap(
-      find.byKey(const ValueKey('context-menu-followsPdf')),
-    );
+    await tester.tap(find.byKey(const ValueKey('context-menu-followsPdf')));
     await tester.pump();
     expect(
       controller.settings.viewerContextMenuPosition,
       ViewerContextMenuPosition.followsPdf,
     );
-    await tester.tap(
-      find.byKey(const ValueKey('context-menu-fixedOnScreen')),
-    );
+    await tester.tap(find.byKey(const ValueKey('context-menu-fixedOnScreen')));
     await tester.pump();
     expect(
       controller.settings.viewerContextMenuPosition,
@@ -154,6 +150,40 @@ void main() {
       findsOneWidget,
     );
     expect(find.text('50%'), findsOneWidget);
+  });
+
+  testWidgets('tela do visualizador ajusta o desfoque dos componentes', (
+    tester,
+  ) async {
+    final controller = await _controller();
+    addTearDown(controller.dispose);
+
+    await tester.pumpWidget(
+      MaterialApp(home: ViewerSettingsPage(controller: controller)),
+    );
+
+    expect(find.text('Desfoque dos componentes'), findsOneWidget);
+    final sliderFinder = find.descendant(
+      of: find.byKey(const ValueKey('blur-floatingToolbar')),
+      matching: find.byType(Slider),
+    );
+    await tester.ensureVisible(
+      find.byKey(const ValueKey('blur-floatingToolbar')),
+    );
+    await tester.pumpAndSettle();
+
+    final slider = tester.widget<Slider>(sliderFinder);
+    expect(slider.value, 16.0);
+    expect(slider.min, 0.0);
+    expect(slider.max, 32.0);
+    slider.onChanged!(8);
+    await tester.pump();
+
+    expect(
+      controller.settings.blurOf(TransparentComponent.floatingToolbar),
+      8.0,
+    );
+    expect(find.text('8 px'), findsOneWidget);
   });
 
   testWidgets('AppBar do visualizador aciona a tela de configurações', (

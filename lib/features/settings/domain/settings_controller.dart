@@ -105,6 +105,17 @@ class SettingsController extends ChangeNotifier {
     );
   }
 
+  /// Ajusta o desfoque local de um componente (0 a 32 px, passo de 1 px).
+  Future<void> setComponentBlur(TransparentComponent component, double value) {
+    final rounded = _normalizeBlur(value);
+    if (rounded == null) return Future.value();
+    return _apply(
+      _settings.copyWith(
+        componentBlur: {..._settings.componentBlur, component: rounded},
+      ),
+    );
+  }
+
   /// Valida o intervalo e arredonda para o passo de 5%; nulo se inválido.
   double? _normalizeTransparency(double value) {
     if (!value.isFinite ||
@@ -117,13 +128,24 @@ class SettingsController extends ChangeNotifier {
     return (value * 20).round() / 20;
   }
 
+  /// Valida o intervalo e arredonda para o passo de 1 px; nulo se inválido.
+  double? _normalizeBlur(double value) {
+    if (!value.isFinite ||
+        value < AppSettings.minBlur ||
+        value > AppSettings.maxBlur) {
+      return null;
+    }
+    return (value / AppSettings.blurStep).round() * AppSettings.blurStep;
+  }
+
   Future<void> setDebugEnabled(bool value) {
     return _apply(_settings.copyWith(debugEnabled: value));
   }
 
   Future<void> setDebugRefreshIntervalMs(int value) {
-    if (!AppSettings.debugRefreshIntervalOptions.contains(value))
+    if (!AppSettings.debugRefreshIntervalOptions.contains(value)) {
       return Future.value();
+    }
     return _apply(_settings.copyWith(debugRefreshIntervalMs: value));
   }
 

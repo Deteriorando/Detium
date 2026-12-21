@@ -123,7 +123,10 @@ void main() {
       type: PdfViewerGeneralTapType.tap,
       tapOn: PdfViewerPart.background,
     );
-    expect(controller.handleGeneralTap(engine.pdfViewerController, details), isFalse);
+    expect(
+      controller.handleGeneralTap(engine.pdfViewerController, details),
+      isFalse,
+    );
     expect(messages, isEmpty);
 
     controller.dispose();
@@ -189,7 +192,11 @@ void main() {
 
     delegate.selected = true;
     controller.handlePointerDown(
-      _down(2, const Offset(20, 30), timeStamp: const Duration(milliseconds: 100)),
+      _down(
+        2,
+        const Offset(20, 30),
+        timeStamp: const Duration(milliseconds: 100),
+      ),
     );
     controller.handlePointerUp(_up(2, const Offset(20, 30)));
     expect(delegate.clears, 0);
@@ -302,7 +309,8 @@ void main() {
                 Positioned.fill(
                   child: Listener(
                     behavior: HitTestBehavior.opaque,
-                    onPointerDown: (event) => outsidePointers.add(event.pointer),
+                    onPointerDown: (event) =>
+                        outsidePointers.add(event.pointer),
                     child: const ColoredBox(color: Colors.white),
                   ),
                 ),
@@ -333,7 +341,10 @@ void main() {
       );
 
       expect(builtMenu, isA<Align>());
-      expect(find.byKey(const ValueKey('selection-context-menu')), findsOneWidget);
+      expect(
+        find.byKey(const ValueKey('selection-context-menu')),
+        findsOneWidget,
+      );
       expect(
         find.byKey(const ValueKey('selection-context-menu-divider')),
         findsOneWidget,
@@ -355,7 +366,6 @@ void main() {
     },
   );
 
-
   testWidgets(
     'menu ignora arrasto e rolagem e só fecha com clique fora ou nova sessão',
     (tester) async {
@@ -369,9 +379,7 @@ void main() {
           home: Scaffold(
             body: Stack(
               children: [
-                const Positioned.fill(
-                  child: ColoredBox(color: Colors.white),
-                ),
+                const Positioned.fill(child: ColoredBox(color: Colors.white)),
                 StatefulBuilder(
                   builder: (context, setState) {
                     return buildPdfSelectionContextMenu(
@@ -407,9 +415,7 @@ void main() {
           home: Scaffold(
             body: Stack(
               children: [
-                const Positioned.fill(
-                  child: ColoredBox(color: Colors.white),
-                ),
+                const Positioned.fill(child: ColoredBox(color: Colors.white)),
                 StatefulBuilder(
                   builder: (context, setState) {
                     return buildPdfSelectionContextMenu(
@@ -453,7 +459,8 @@ void main() {
         MaterialApp(
           home: Scaffold(
             body: Builder(
-              builder: (context) => buildPdfSelectionContextMenu(
+              builder: (context) =>
+                  buildPdfSelectionContextMenu(
                     context,
                     PdfViewerContextMenuBuilderParams(
                       isTextSelectionEnabled: true,
@@ -477,73 +484,114 @@ void main() {
     },
   );
 
-  testWidgets(
-    'menu de contexto pode seguir a posição do PDF na mesma sessão',
-    (tester) async {
-      final delegate = _FakeSelectionDelegate();
-      var dismissals = 0;
+  testWidgets('menu de contexto pode seguir a posição do PDF na mesma sessão', (
+    tester,
+  ) async {
+    final delegate = _FakeSelectionDelegate();
+    var dismissals = 0;
 
-      Widget buildMenu(Offset anchor) {
-        return MaterialApp(
-          home: Scaffold(
-            body: Stack(
-              children: [
-                const Positioned.fill(
-                  child: ColoredBox(color: Colors.white),
-                ),
-                Builder(
-                  builder: (context) =>
-                      buildPdfSelectionContextMenu(
-                        context,
-                        PdfViewerContextMenuBuilderParams(
-                          isTextSelectionEnabled: true,
-                          anchorA: anchor,
-                          textSelectionDelegate: delegate,
-                          dismissContextMenu: () => dismissals++,
-                          contextMenuFor: PdfViewerPart.selectedText,
-                        ),
-                        onCopy: () {},
-                        onSelectAll: () {},
-                        onAnnotate: () {},
-                        onMark: () {},
-                        sessionId: 1,
-                        followPdf: true,
-                      ) ??
-                      const SizedBox.shrink(),
-                ),
-              ],
-            ),
+    Widget buildMenu(Offset anchor) {
+      return MaterialApp(
+        home: Scaffold(
+          body: Stack(
+            children: [
+              const Positioned.fill(child: ColoredBox(color: Colors.white)),
+              Builder(
+                builder: (context) =>
+                    buildPdfSelectionContextMenu(
+                      context,
+                      PdfViewerContextMenuBuilderParams(
+                        isTextSelectionEnabled: true,
+                        anchorA: anchor,
+                        textSelectionDelegate: delegate,
+                        dismissContextMenu: () => dismissals++,
+                        contextMenuFor: PdfViewerPart.selectedText,
+                      ),
+                      onCopy: () {},
+                      onSelectAll: () {},
+                      onAnnotate: () {},
+                      onMark: () {},
+                      sessionId: 1,
+                      followPdf: true,
+                    ) ??
+                    const SizedBox.shrink(),
+              ),
+            ],
           ),
-        );
-      }
+        ),
+      );
+    }
 
-      await tester.pumpWidget(buildMenu(const Offset(220, 180)));
-      final card = find.byKey(const ValueKey('selection-context-menu'));
-      expect(tester.getTopLeft(card), const Offset(220, 180));
+    await tester.pumpWidget(buildMenu(const Offset(220, 180)));
+    final card = find.byKey(const ValueKey('selection-context-menu'));
+    expect(tester.getTopLeft(card), const Offset(220, 180));
 
-      // Mesma sessão e modo "segue o PDF": a nova posição do documento move o
-      // menu.
-      await tester.pumpWidget(buildMenu(const Offset(260, 90)));
-      expect(tester.getTopLeft(card), const Offset(260, 90));
+    // Mesma sessão e modo "segue o PDF": a nova posição do documento move o
+    // menu.
+    await tester.pumpWidget(buildMenu(const Offset(260, 90)));
+    expect(tester.getTopLeft(card), const Offset(260, 90));
 
-      // Ao arrastar o PDF para baixo, a âncora pode passar da borda inferior.
-      // O menu deve continuar junto do documento, sem grudar no rodapé nem na
-      // toolbar.
-      await tester.pumpWidget(buildMenu(const Offset(260, 700)));
-      expect(tester.getTopLeft(card), const Offset(260, 700));
+    // Ao arrastar o PDF para baixo, a âncora pode passar da borda inferior.
+    // O menu deve continuar junto do documento, sem grudar no rodapé nem na
+    // toolbar.
+    await tester.pumpWidget(buildMenu(const Offset(260, 700)));
+    expect(tester.getTopLeft(card), const Offset(260, 700));
 
-      // Arrastar fora do menu não fecha o menu.
-      await tester.dragFrom(const Offset(700, 500), const Offset(0, -120));
-      await tester.pump();
-      expect(dismissals, 0);
-      expect(card, findsOneWidget);
+    // Arrastar fora do menu não fecha o menu.
+    await tester.dragFrom(const Offset(700, 500), const Offset(0, -120));
+    await tester.pump();
+    expect(dismissals, 0);
+    expect(card, findsOneWidget);
 
-      // Clique simples fora fecha o menu.
-      await tester.tapAt(const Offset(700, 500));
-      await tester.pump();
-      expect(dismissals, 1);
-    },
-  );
+    // Clique simples fora fecha o menu.
+    await tester.tapAt(const Offset(700, 500));
+    await tester.pump();
+    expect(dismissals, 1);
+  });
+
+  testWidgets('menu de contexto aplica o desfoque configurável', (
+    tester,
+  ) async {
+    final delegate = _FakeSelectionDelegate();
+
+    Widget buildMenu(double blur) {
+      return MaterialApp(
+        home: Scaffold(
+          body: Builder(
+            builder: (context) =>
+                buildPdfSelectionContextMenu(
+                  context,
+                  PdfViewerContextMenuBuilderParams(
+                    isTextSelectionEnabled: true,
+                    anchorA: const Offset(160, 120),
+                    textSelectionDelegate: delegate,
+                    dismissContextMenu: () {},
+                    contextMenuFor: PdfViewerPart.selectedText,
+                  ),
+                  onCopy: () {},
+                  onSelectAll: () {},
+                  onAnnotate: () {},
+                  onMark: () {},
+                  blur: blur,
+                ) ??
+                const SizedBox.shrink(),
+          ),
+        ),
+      );
+    }
+
+    final menu = find.byKey(const ValueKey('selection-context-menu'));
+    final blurFilter = find.descendant(
+      of: menu,
+      matching: find.byType(BackdropFilter),
+    );
+
+    await tester.pumpWidget(buildMenu(0));
+    expect(blurFilter, findsNothing);
+
+    await tester.pumpWidget(buildMenu(9));
+    expect(blurFilter, findsOneWidget);
+  });
 
   testWidgets('menu de contexto segue as cores do tema claro e escuro', (
     tester,
