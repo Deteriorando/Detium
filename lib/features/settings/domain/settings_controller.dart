@@ -105,6 +105,17 @@ class SettingsController extends ChangeNotifier {
     );
   }
 
+  Future<void> setBlurUseGlobal(bool value) {
+    return _apply(_settings.copyWith(blurUseGlobal: value));
+  }
+
+  /// Ajusta o desfoque global (0 a 32 px, passo de 1 px).
+  Future<void> setGlobalBlur(double value) {
+    final rounded = _normalizeBlur(value);
+    if (rounded == null) return Future.value();
+    return _apply(_settings.copyWith(globalBlur: rounded));
+  }
+
   /// Ajusta o desfoque local de um componente (0 a 32 px, passo de 1 px).
   Future<void> setComponentBlur(TransparentComponent component, double value) {
     final rounded = _normalizeBlur(value);

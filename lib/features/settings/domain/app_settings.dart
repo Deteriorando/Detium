@@ -139,6 +139,8 @@ class AppSettings {
     this.transparencyUseGlobal = true,
     this.globalTransparency = defaultGlobalTransparency,
     this.componentTransparency = const {},
+    this.blurUseGlobal = false,
+    this.globalBlur = defaultGlobalBlur,
     this.componentBlur = const {},
     this.debugEnabled = false,
     this.debugRefreshIntervalMs = defaultDebugRefreshIntervalMs,
@@ -163,6 +165,9 @@ class AppSettings {
   static const double minTransparency = 0.0;
   static const double maxTransparency = 0.9;
   static const double transparencyStep = 0.05;
+
+  /// Desfoque global padrão (16 px, mesmo efeito de vidro fosco da barra).
+  static const double defaultGlobalBlur = 16.0;
 
   /// Limites e passo aceitos para o desfoque de fundo (0 a 32 px, passo de 1).
   static const double minBlur = 0.0;
@@ -207,6 +212,13 @@ class AppSettings {
   /// [TransparentComponent.defaultTransparency].
   final Map<TransparentComponent, double> componentTransparency;
 
+  /// Quando verdadeiro, [globalBlur] vale para todos os componentes;
+  /// quando falso, cada componente usa o seu desfoque local.
+  final bool blurUseGlobal;
+
+  /// Desfoque único aplicado a todos os componentes (0 a 32 px).
+  final double globalBlur;
+
   /// Desfoque local escolhido por componente, em pixels. Os ausentes usam
   /// [TransparentComponent.defaultBlur].
   final Map<TransparentComponent, double> componentBlur;
@@ -221,9 +233,9 @@ class AppSettings {
     return componentBlur[component] ?? component.defaultBlur;
   }
 
-  /// Desfoque efetivo do componente, em pixels.
+  /// Desfoque efetivo do componente (global ou local, conforme o modo).
   double blurOf(TransparentComponent component) {
-    return localBlur(component);
+    return blurUseGlobal ? globalBlur : localBlur(component);
   }
 
   /// Transparência efetiva do componente (global ou local, conforme o modo).
@@ -261,6 +273,8 @@ class AppSettings {
     bool? transparencyUseGlobal,
     double? globalTransparency,
     Map<TransparentComponent, double>? componentTransparency,
+    bool? blurUseGlobal,
+    double? globalBlur,
     Map<TransparentComponent, double>? componentBlur,
     bool? debugEnabled,
     int? debugRefreshIntervalMs,
@@ -286,6 +300,8 @@ class AppSettings {
       globalTransparency: globalTransparency ?? this.globalTransparency,
       componentTransparency:
           componentTransparency ?? this.componentTransparency,
+      blurUseGlobal: blurUseGlobal ?? this.blurUseGlobal,
+      globalBlur: globalBlur ?? this.globalBlur,
       componentBlur: componentBlur ?? this.componentBlur,
       debugEnabled: debugEnabled ?? this.debugEnabled,
       debugRefreshIntervalMs:
@@ -312,6 +328,8 @@ class AppSettings {
         for (final entry in componentTransparency.entries)
           entry.key.name: entry.value,
       },
+      'blurUseGlobal': blurUseGlobal,
+      'globalBlur': globalBlur,
       'componentBlur': {
         for (final entry in componentBlur.entries) entry.key.name: entry.value,
       },
@@ -329,6 +347,7 @@ class AppSettings {
     final startWithSelection = json['viewerStartWithSelection'];
     final openAnnotations = json['viewerOpenAnnotationsOnStart'];
     final useGlobal = json['transparencyUseGlobal'];
+    final blurUseGlobal = json['blurUseGlobal'];
     final debugEnabled = json['debugEnabled'];
     final debugInterval = json['debugRefreshIntervalMs'];
     final debugShowFps = json['debugShowFps'];
@@ -360,6 +379,8 @@ class AppSettings {
       componentTransparency: _parseComponentTransparency(
         json['componentTransparency'],
       ),
+      blurUseGlobal: blurUseGlobal is bool ? blurUseGlobal : false,
+      globalBlur: _parseBlur(json['globalBlur']) ?? defaultGlobalBlur,
       componentBlur: _parseComponentBlur(json['componentBlur']),
       debugEnabled: debugEnabled is bool ? debugEnabled : false,
       debugRefreshIntervalMs:
@@ -442,6 +463,8 @@ class AppSettings {
             other.viewerContextMenuPosition == viewerContextMenuPosition &&
             other.transparencyUseGlobal == transparencyUseGlobal &&
             other.globalTransparency == globalTransparency &&
+            other.blurUseGlobal == blurUseGlobal &&
+            other.globalBlur == globalBlur &&
             TransparentComponent.values.every(
               (c) => other.localTransparency(c) == localTransparency(c),
             ) &&
@@ -470,6 +493,8 @@ class AppSettings {
     Object.hashAll([
       for (final c in TransparentComponent.values) localTransparency(c),
     ]),
+    blurUseGlobal,
+    globalBlur,
     Object.hashAll([for (final c in TransparentComponent.values) localBlur(c)]),
     debugEnabled,
     debugRefreshIntervalMs,

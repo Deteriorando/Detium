@@ -186,6 +186,51 @@ void main() {
     expect(find.text('8 px'), findsOneWidget);
   });
 
+  testWidgets('tela do visualizador alterna o desfoque global e local', (
+    tester,
+  ) async {
+    final controller = await _controller();
+    addTearDown(controller.dispose);
+
+    await tester.pumpWidget(
+      MaterialApp(home: ViewerSettingsPage(controller: controller)),
+    );
+
+    final switchFinder = find.byKey(const ValueKey('blur-use-global'));
+    await tester.ensureVisible(switchFinder);
+    await tester.pumpAndSettle();
+    expect(controller.settings.blurUseGlobal, isFalse);
+    expect(find.byKey(const ValueKey('blur-floatingToolbar')), findsOneWidget);
+    expect(find.byKey(const ValueKey('blur-global')), findsNothing);
+
+    await tester.tap(switchFinder);
+    await tester.pump();
+    expect(controller.settings.blurUseGlobal, isTrue);
+    expect(find.byKey(const ValueKey('blur-global')), findsOneWidget);
+    expect(find.byKey(const ValueKey('blur-floatingToolbar')), findsNothing);
+
+    final slider = tester.widget<Slider>(
+      find.descendant(
+        of: find.byKey(const ValueKey('blur-global')),
+        matching: find.byType(Slider),
+      ),
+    );
+    expect(slider.value, 16.0);
+    slider.onChanged!(6);
+    await tester.pump();
+
+    expect(controller.settings.globalBlur, 6.0);
+    for (final component in TransparentComponent.values) {
+      expect(controller.settings.blurOf(component), 6.0);
+    }
+    expect(find.text('6 px'), findsOneWidget);
+
+    await tester.tap(switchFinder);
+    await tester.pump();
+    expect(controller.settings.blurUseGlobal, isFalse);
+    expect(find.byKey(const ValueKey('blur-floatingToolbar')), findsOneWidget);
+  });
+
   testWidgets('AppBar do visualizador aciona a tela de configurações', (
     tester,
   ) async {

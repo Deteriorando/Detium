@@ -104,6 +104,43 @@ void main() {
     expect(repository.saves, 0);
   });
 
+  test('altera, valida e persiste o desfoque global', () async {
+    final repository = _MemorySettingsRepository();
+    final controller = SettingsController(repository: repository);
+    addTearDown(controller.dispose);
+    await controller.load();
+
+    var notifications = 0;
+    controller.addListener(() => notifications++);
+
+    await controller.setBlurUseGlobal(true);
+    await controller.setGlobalBlur(10.6);
+
+    expect(notifications, 2);
+    expect(controller.settings.blurUseGlobal, isTrue);
+    expect(controller.settings.globalBlur, 11.0);
+    for (final component in TransparentComponent.values) {
+      expect(controller.settings.blurOf(component), 11.0);
+    }
+    expect(repository.stored, controller.settings);
+
+    await controller.setGlobalBlur(33);
+    await controller.setGlobalBlur(-1);
+    expect(notifications, 2);
+    expect(controller.settings.globalBlur, 11.0);
+
+    await controller.setBlurUseGlobal(false);
+    expect(notifications, 3);
+    expect(
+      controller.settings.blurOf(TransparentComponent.floatingToolbar),
+      16.0,
+    );
+    expect(
+      controller.settings.blurOf(TransparentComponent.performancePanel),
+      0.0,
+    );
+  });
+
   test('altera, arredonda e persiste o desfoque por componente', () async {
     final repository = _MemorySettingsRepository();
     final controller = SettingsController(repository: repository);

@@ -21,18 +21,41 @@ class BlurSettings extends StatelessWidget {
           'Aplica um desfoque de fundo (blur) às barras e painéis flutuantes '
           'para suavizar o conteúdo do PDF atrás deles.',
       children: [
-        for (final component in TransparentComponent.values) ...[
-          if (component != TransparentComponent.values.first)
-            const Divider(height: 1),
-          _BlurSlider(
-            key: ValueKey('blur-${component.name}'),
-            label: component.label,
-            value: settings.localBlur(component),
-            onChanged: (value) {
-              unawaited(controller.setComponentBlur(component, value));
-            },
+        SwitchListTile(
+          key: const ValueKey('blur-use-global'),
+          title: const Text('Usar desfoque global'),
+          subtitle: const Text(
+            'Aplica o mesmo valor a todos os componentes. '
+            'Desative para ajustar cada um separadamente.',
           ),
-        ],
+          value: settings.blurUseGlobal,
+          onChanged: (value) {
+            unawaited(controller.setBlurUseGlobal(value));
+          },
+        ),
+        const Divider(height: 1),
+        if (settings.blurUseGlobal)
+          _BlurSlider(
+            key: const ValueKey('blur-global'),
+            label: 'Todos os componentes',
+            value: settings.globalBlur,
+            onChanged: (value) {
+              unawaited(controller.setGlobalBlur(value));
+            },
+          )
+        else
+          for (final component in TransparentComponent.values) ...[
+            if (component != TransparentComponent.values.first)
+              const Divider(height: 1),
+            _BlurSlider(
+              key: ValueKey('blur-${component.name}'),
+              label: component.label,
+              value: settings.localBlur(component),
+              onChanged: (value) {
+                unawaited(controller.setComponentBlur(component, value));
+              },
+            ),
+          ],
       ],
     );
   }

@@ -17,6 +17,8 @@ void main() {
       ViewerContextMenuPosition.fixedOnScreen,
     );
     expect(settings.componentBlur, isEmpty);
+    expect(settings.blurUseGlobal, isFalse);
+    expect(settings.globalBlur, 16.0);
     expect(settings.blurOf(TransparentComponent.floatingToolbar), 16.0);
     expect(settings.blurOf(TransparentComponent.performancePanel), 0.0);
     expect(settings.blurOf(TransparentComponent.selectionMenu), 0.0);
@@ -145,6 +147,55 @@ void main() {
       ),
       const AppSettings(),
     );
+  });
+
+  test('desfoque global vale para todos os componentes', () {
+    const settings = AppSettings(
+      blurUseGlobal: true,
+      globalBlur: 10.0,
+      componentBlur: {TransparentComponent.floatingToolbar: 4.0},
+    );
+
+    for (final component in TransparentComponent.values) {
+      expect(settings.blurOf(component), 10.0);
+    }
+    expect(settings.localBlur(TransparentComponent.floatingToolbar), 4.0);
+
+    final local = settings.copyWith(blurUseGlobal: false);
+    expect(local.blurOf(TransparentComponent.floatingToolbar), 4.0);
+    expect(local.blurOf(TransparentComponent.performancePanel), 0.0);
+  });
+
+  test('JSON preserva e valida o desfoque global', () {
+    const settings = AppSettings(
+      blurUseGlobal: true,
+      globalBlur: 12.0,
+      componentBlur: {
+        TransparentComponent.floatingToolbar: 8.0,
+        TransparentComponent.selectionMenu: 12.0,
+      },
+    );
+
+    expect(AppSettings.fromJson(settings.toJson()), settings);
+    expect(settings.toJson()['blurUseGlobal'], true);
+    expect(settings.toJson()['globalBlur'], 12.0);
+
+    final invalid = AppSettings.fromJson({
+      'blurUseGlobal': 'sim',
+      'globalBlur': 40,
+    });
+    expect(invalid.blurUseGlobal, isFalse);
+    expect(invalid.globalBlur, 16.0);
+
+    final negative = AppSettings.fromJson({'globalBlur': -1});
+    expect(negative.globalBlur, 16.0);
+
+    final valid = AppSettings.fromJson({
+      'blurUseGlobal': true,
+      'globalBlur': 0,
+    });
+    expect(valid.blurUseGlobal, isTrue);
+    expect(valid.blurOf(TransparentComponent.annotationsPanel), 0.0);
   });
 
   test('JSON preserva e valida o desfoque por componente', () {

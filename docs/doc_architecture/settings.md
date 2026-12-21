@@ -32,8 +32,10 @@ features.
   valores locais já escolhidos). Três métodos resolvem o valor efetivo:
   `localTransparency(c)`, `transparencyOf(c)` (global ou local conforme o modo)
   e `opacityOf(c)` (`1 - transparencyOf(c)`). Para o desfoque guarda
+  `blurUseGlobal` (padrão `false`), `globalBlur` (padrão 16.0) e
   `componentBlur` (mapa de pixels por componente) e expõe `localBlur(c)` e
-  `blurOf(c)` (padrão do componente quando ausente).
+  `blurOf(c)` (global ou local conforme o modo, usando o padrão do componente
+  quando ausente).
 
 `SettingsController` estende `ChangeNotifier`:
 
@@ -43,8 +45,10 @@ features.
 - `setTransparencyUseGlobal`, `setGlobalTransparency` e
   `setComponentTransparency` alteram a transparência; os dois últimos recusam
   valores fora de 0.0–0.9 e arredondam para o passo de 5%.
-- `setComponentBlur` altera o desfoque local de um componente, recusa valores
-  fora de 0–32 px e arredonda para o passo de 1 px.
+- `setBlurUseGlobal` e `setGlobalBlur` alternam o modo global e ajustam o
+  desfoque global (0–32 px, passo de 1 px).
+- `setComponentBlur` altera o desfoque local de um componente e aplica a mesma
+  faixa, passo e arredondamento.
 - `reset()` aplica `const AppSettings()` e persiste.
 - `flush()`/`close()` aguardam as gravações; `dispose()` fecha o repositório.
 
@@ -70,6 +74,8 @@ features.
       "floatingToolbar": 0.45,
       "annotationsPanel": 0.1
     },
+    "blurUseGlobal": false,
+    "globalBlur": 16.0,
     "componentBlur": {
       "floatingToolbar": 16.0,
       "annotationsPanel": 4.0
@@ -99,8 +105,8 @@ São duas telas independentes:
   padrão 0.4), `ChoiceChip`s de cor do marca-texto, a seção **Transparência
   dos componentes** (switch `transparency-use-global` e sliders
   `transparency-global` ou `transparency-<componente>`), a seção **Desfoque
-  dos componentes** (um slider `blur-<componente>` por componente, 0–32 px,
-  passo de 1 px) e a seção de recursos futuros.
+  dos componentes** (switch `blur-use-global` e sliders `blur-global` ou
+  `blur-<componente>`, 0–32 px, passo de 1 px) e a seção de recursos futuros.
 
 Cada tela envolve o conteúdo em um `ListenableBuilder` para refletir as
 mudanças do controlador. A Home expõe o botão `open-settings` na AppBar, e o
@@ -186,16 +192,21 @@ menu de seleção e 1.0/0 px no painel de anotações.
 
 ## Desfoque dos componentes
 
-O desfoque é local por componente, sem modo global, e persiste em
-`componentBlur`:
+O desfoque pode ser global ou local por componente e persiste em
+`blurUseGlobal`, `globalBlur` e `componentBlur`:
 
 ```text
-desfoque do componente = componentBlur[c] ?? c.defaultBlur
+blurUseGlobal == true   →  desfoque = globalBlur
+blurUseGlobal == false  →  desfoque = componentBlur[c] ?? c.defaultBlur
 ```
 
-Valores fora de 0–32 px são ignorados na leitura do JSON e recusados pelo
-controller. Como na transparência, igualdade e hash de `AppSettings` comparam o
-valor local *efetivo*, então um mapa vazio e um mapa com os padrões são iguais.
+O modo global começa desligado (`blurUseGlobal = false`) para preservar o
+padrão por componente; ao ligá-lo, o valor inicial é 16 px. Os valores locais
+persistem mesmo com o modo global ligado e voltam a valer ao desligá-lo. Valores
+fora de 0–32 px (global ou local) são ignorados na leitura do JSON e recusados
+pelo controller. Como na transparência, igualdade e hash de `AppSettings`
+comparam o valor local *efetivo*, então um mapa vazio e um mapa com os padrões
+são iguais.
 
 O widget compartilhado `OverlayBlur` só cria `BackdropFilter` quando o desfoque
 é maior que zero; com 0 px o componente mantém apenas a opacidade configurada.
@@ -206,10 +217,10 @@ painel de anotações reaproveitam o recorte/retângulo do próprio `Material`.
 
 | Arquivo | Cobertura |
 |---|---|
-| `test/app_settings_test.dart` | Padrões, `copyWith`, JSON completo, tolerância a campos inválidos e rótulos |
-| `test/settings_controller_test.dart` | Carga, alterações com notificação/persistência, no-op sem mudança e restauração dos padrões |
+| `test/app_settings_test.dart` | Padrões, `copyWith`, JSON completo, tolerância a campos inválidos, desfoque global/local, JSON de desfoque e rótulos |
+| `test/settings_controller_test.dart` | Carga, alterações com notificação/persistência, no-op sem mudança, desfoque global/local e restauração dos padrões |
 | `test/json_settings_repository_test.dart` | Caminho do arquivo, formato, persistência entre instâncias, arquivo vazio/corrompido e formato plano |
-| `test/settings_page_test.dart` | Tela geral (tema, cor, restaurar, depuração), abertura da tela do visualizador, ajustes no leitor (inclusive posição do menu de contexto, slider de rolagem do mouse e desfoque dos componentes), botão `viewer-settings` da AppBar e aplicação do tema no `MaterialApp` |
+| `test/settings_page_test.dart` | Tela geral (tema, cor, restaurar, depuração), abertura da tela do visualizador, ajustes no leitor (inclusive posição do menu de contexto, slider de rolagem do mouse e desfoque global/local), botão `viewer-settings` da AppBar e aplicação do tema no `MaterialApp` |
 | `test/pdf_selection_controller_test.dart` | Seleção rápida, menu de contexto (posição fixa, seguindo o PDF e desfoque), temas e atalhos |
 | `test/overlay_appearance_test.dart` | `OverlayBlur` condicional e aplicação do desfoque na barra, no painel de desempenho e no painel de anotações |
 | `test/pdf_viewer_params_test.dart` | `scrollByMouseWheel` e delegate de física suave no `PdfViewerParams` |
