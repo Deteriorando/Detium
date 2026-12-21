@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:detium/features/viewer/presentation/components/annotations_overlay.dart';
 import 'package:flutter/foundation.dart' show ValueListenable;
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
@@ -8,56 +9,61 @@ import 'package:path/path.dart' as p;
 import '../../../core/widgets/blocking_wait_overlay.dart';
 import '../../../core/widgets/floating_message.dart';
 import '../../../core/widgets/waiting_messages.dart';
+import '../../markings/domain/marking_overlay.dart';
 import '../data/pdf_file_picker.dart';
-import '../domain/marking_overlay.dart';
+import '../domain/overlay_opacity.dart';
 import '../domain/pdf_engine.dart';
 import '../domain/pdf_selection.dart';
 import '../domain/pdf_tool.dart';
 import '../domain/performance/performance_metric.dart';
 import '../domain/selection/selection_markup.dart';
+import 'components/viewer_performance_overlay.dart';
 import 'keyboard_zoom.dart';
 import 'pdf_engine_provider.dart';
 import 'pdf_render_view.dart';
 import 'performance/performance_monitor.dart';
-import 'performance/performance_panel.dart';
 import 'selection/pdf_selection_controller.dart';
 import 'widgets/toolbar_overlay.dart';
 import 'widgets/viewer_app_bar.dart';
 
-typedef DocumentOpenedCallback =
-    void Function(String path, String name, int pageCount, int pageNumber);
+typedef DocumentOpenedCallback = void Function(
+  String path,
+  String name,
+  int pageCount,
+  int pageNumber,
+);
 
-typedef ReadingProgressCallback =
-    void Function(String path, int pageNumber, int pageCount);
+typedef ReadingProgressCallback = void Function(
+  String path,
+  int pageNumber,
+  int pageCount,
+);
 
 /// Monta o painel lateral direito de anotações com o documento atual.
 ///
 /// A composição fica em `app/`: o leitor só conhece este contrato genérico e
 /// não importa a feature de anotações.
-typedef AnnotationsPanelBuilder =
-    Widget Function(
-      BuildContext context,
-      String? documentPath,
-      ValueChanged<int> onGoToPage,
-    );
+typedef AnnotationsPanelBuilder = Widget Function(
+  BuildContext context,
+  String? documentPath,
+  ValueChanged<int> onGoToPage,
+);
 
 /// Pede ao app para nomear e salvar o texto selecionado como anotação.
-typedef AnnotateSelectionCallback =
-    Future<void> Function(
-      BuildContext context,
-      String documentPath,
-      String documentName,
-      SelectionMarkup selection,
-    );
+typedef AnnotateSelectionCallback = Future<void> Function(
+  BuildContext context,
+  String documentPath,
+  String documentName,
+  SelectionMarkup selection,
+);
 
 /// Pede ao app para salvar uma marcação livre da seleção atual.
-typedef FreeMarkingCallback =
-    Future<void> Function(
-      BuildContext context,
-      String documentPath,
-      String documentName,
-      SelectionMarkup selection,
-    );
+typedef FreeMarkingCallback = Future<void> Function(
+  BuildContext context,
+  String documentPath,
+  String documentName,
+  SelectionMarkup selection,
+);
 
 class PdfViewerPage extends StatefulWidget {
   const PdfViewerPage({
@@ -78,6 +84,7 @@ class PdfViewerPage extends StatefulWidget {
     this.performanceConfig,
     this.mouseScrollAmount,
     this.contextMenuFollowsPdf,
+    this.overlayOpacity,
   });
 
   /// PDF já selecionado e validado que será aberto ao entrar no leitor.
@@ -128,17 +135,25 @@ class PdfViewerPage extends StatefulWidget {
   /// rolar/arrastar; quando falso, permanece fixo na tela.
   final ValueListenable<bool>? contextMenuFollowsPdf;
 
+  /// Opacidade viva do fundo das camadas flutuantes (barra, painel de
+  /// desempenho e menu de seleção). Quando nula, usa a aparência padrão.
+  final ValueListenable<ViewerOverlayOpacity>? overlayOpacity;
+
   @override
   State<PdfViewerPage> createState() => _PdfViewerPageState();
 }
 
 class _PdfViewerPageState extends State<PdfViewerPage> {
+  ValueListenable<ViewerOverlayOpacity> get _overlayOpacity =>
+      widget.overlayOpacity ??
+      const AlwaysStoppedAnimation(ViewerOverlayOpacity());
+
   static const Duration _progressDebounce = Duration(milliseconds: 400);
   static const double _annotationsPanelWidth = 360;
 
   final PdfEngine _pdfEngine = PdfEngine();
   final ValueNotifier<bool> _isAnnotationsOpen = ValueNotifier<bool>(false);
-  PdfSelectionController? _selectionController;
+  late final PdfSelectionController _selectionController;
   PerformanceMonitor? _performanceMonitor;
   PerformanceMetricsConfig? _activePerformanceConfig;
   int _handledRevision = -1;
@@ -154,6 +169,11 @@ class _PdfViewerPageState extends State<PdfViewerPage> {
   @override
   void initState() {
     super.initState();
+    _selectionController = PdfSelectionController(
+      engine: _pdfEngine,
+      onMessage: _showMessage,
+    );
+
     if (widget.startWithSelection) {
       _pdfEngine.setTool(PdfTool.selection);
     }
@@ -298,7 +318,6 @@ class _PdfViewerPageState extends State<PdfViewerPage> {
   /// Aciona o botão de marcação da barra flutuante sobre a seleção atual.
   Future<void> _markSelectionFromToolbar() async {
     final selection = _selectionController;
-    if (selection == null) return;
     final markup = await selection.selectedMarkup();
     if (!mounted) return;
     if (markup == null) {
@@ -324,6 +343,7 @@ class _PdfViewerPageState extends State<PdfViewerPage> {
     _performanceMonitor?.dispose();
     _isAnnotationsOpen.dispose();
     _pdfEngine.removeListener(_onEngineChanged);
+    _selectionController.dispose();
     _pdfEngine.dispose();
     super.dispose();
   }
@@ -367,6 +387,7 @@ class _PdfViewerPageState extends State<PdfViewerPage> {
                               onSelectPdf: () {
                                 unawaited(_pickAnotherDocument());
                               },
+                              selectionController: _selectionController,
                               onAnnotateSelection:
                                   widget.onAnnotateSelection == null
                                   ? null
@@ -377,66 +398,42 @@ class _PdfViewerPageState extends State<PdfViewerPage> {
                               markingsListenable: widget.markingsListenable,
                               markingsOverlayBuilder:
                                   widget.markingsOverlayBuilder,
-                              onSelectionControllerCreated: (controller) {
-                                _selectionController = controller;
-                              },
                               mouseScrollAmount: widget.mouseScrollAmount,
                               contextMenuFollowsPdf:
                                   widget.contextMenuFollowsPdf,
+                              overlayOpacity: widget.overlayOpacity,
                             ),
                           ),
                         ),
                         Positioned.fill(
-                          child: ToolbarOverlay(
-                            engine: _pdfEngine,
-                            onMarkSelection: widget.onFreeMarking == null
-                                ? null
-                                : () => unawaited(_markSelectionFromToolbar()),
+                          child: ValueListenableBuilder<ViewerOverlayOpacity>(
+                            valueListenable: _overlayOpacity,
+                            builder: (context, opacity, _) => ToolbarOverlay(
+                              engine: _pdfEngine,
+                              opacity: opacity.toolbar,
+                              onMarkSelection: widget.onFreeMarking == null
+                                  ? null
+                                  : () =>
+                                        unawaited(_markSelectionFromToolbar()),
+                            ),
                           ),
                         ),
                         if (_performanceMonitor != null)
-                          Positioned.fill(
-                            child: ValueListenableBuilder<bool>(
-                              valueListenable: _isAnnotationsOpen,
-                              builder: (context, annotationsOpen, _) {
-                                final panelVisible =
-                                    annotationsOpen &&
-                                    widget.annotationsPanelBuilder != null;
-                                return PerformancePanel(
-                                  metrics: _performanceMonitor!,
-                                  rightInset: panelVisible
-                                      ? _annotationsPanelWidth
-                                      : 0,
-                                );
-                              },
-                            ),
+                          ViewerPerformanceOverlay(
+                            metrics: _performanceMonitor!,
+                            isAnnotationsOpen: _isAnnotationsOpen,
+                            hasAnnotationsPanel:
+                                widget.annotationsPanelBuilder != null,
+                            overlayOpacity: _overlayOpacity,
+                            annotationsPanelWidth: _annotationsPanelWidth,
                           ),
-                        Positioned(
-                          top: 0,
-                          right: 0,
-                          bottom: 0,
-                          child: ListenableBuilder(
-                            listenable: _isAnnotationsOpen,
-                            builder: (context, _) {
-                              final builder = widget.annotationsPanelBuilder;
-                              if (!_isAnnotationsOpen.value || builder == null) {
-                                return const SizedBox.shrink();
-                              }
-                              return SizedBox(
-                                width: _annotationsPanelWidth,
-                                child: ListenableBuilder(
-                                  listenable: _pdfEngine,
-                                  builder: (context, _) {
-                                    return builder(
-                                      context,
-                                      _currentDocumentId(),
-                                      _goToAnnotationPage,
-                                    );
-                                  },
-                                ),
-                              );
-                            },
-                          ),
+                        AnnotationsOverlay(
+                          engine: _pdfEngine,
+                          isOpen: _isAnnotationsOpen,
+                          panelBuilder: widget.annotationsPanelBuilder,
+                          documentPath: _currentDocumentId,
+                          onGoToPage: _goToAnnotationPage,
+                          width: _annotationsPanelWidth,
                         ),
                       ],
                     ),

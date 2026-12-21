@@ -252,8 +252,7 @@ bool _breaksParagraph(
       ? ((n.top + n.bottom) - (p.top + p.bottom)).abs() / 2
       : ((n.left + n.right) - (p.left + p.right)).abs() / 2;
   final typical = metrics.typicalAdvance;
-  if (typical != null &&
-      advance > typical * 1.5 + lineHeight * 0.2) {
+  if (typical != null && advance > typical * 1.5 + lineHeight * 0.2) {
     return true;
   }
   if (metrics.horizontal) {

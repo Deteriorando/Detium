@@ -12,11 +12,7 @@ class PdfViewerLoadingState extends StatelessWidget {
 
 /// Estado vazio/erro exibido quando não há documento para renderizar.
 class PdfViewerEmptyState extends StatelessWidget {
-  const PdfViewerEmptyState({
-    super.key,
-    required this.onSelectPdf,
-    this.error,
-  });
+  const PdfViewerEmptyState({super.key, required this.onSelectPdf, this.error});
 
   final VoidCallback onSelectPdf;
   final String? error;

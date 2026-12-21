@@ -51,18 +51,55 @@ funcionais são:
   leitor aberto e fica persistida.
 - **Cor do marca-texto:** amarelo, verde, azul ou rosa. A cor escolhida é usada
   nas novas marcações livres e nas marcações criadas junto com anotações.
+- **Transparência dos componentes:** controla o quanto o fundo das camadas
+  flutuantes deixa o PDF aparecer por trás. Veja a seção
+  [Transparência dos componentes](#transparência-dos-componentes) abaixo.
 
 A seção **Personalização avançada** lista os recursos planejados para esta tela
 — modo escuro verdadeiro no PDF, layout/navegação, lupa/réguas e atalhos
 personalizados — e indica que ainda não estão disponíveis.
+
+## Transparência dos componentes
+
+A seção **Transparência dos componentes** da tela do visualizador tem dois
+modos, escolhidos pelo switch **Usar transparência global**:
+
+- **Global (padrão, ligado):** um único slider, **Todos os componentes**, define
+  a transparência de todas as camadas flutuantes ao mesmo tempo. O padrão é 20%.
+- **Local (switch desligado):** o slider global some e aparece um slider para
+  cada componente, cada um com a própria transparência.
+
+| Componente | Padrão no modo local | Observação |
+|---|---|---|
+| Barra de ferramentas | 45% | Já tem desfoque de fundo (vidro fosco), então continua legível com valores altos |
+| Painel de desempenho | 5% | Card arrastável do modo de depuração |
+| Menu de seleção | 0% (opaco) | O valor é lido ao abrir o menu; mudanças valem no próximo menu |
+| Painel de anotações | 0% (opaco) | Painel lateral direito |
+
+Regras que valem nos dois modos:
+
+- Os sliders vão de **0% a 90%**, em passos de 5%. O teto de 90% evita
+  componentes totalmente invisíveis e impossíveis de usar.
+- A transparência afeta **somente o fundo** do componente; textos, ícones e
+  bordas continuam opacos.
+- Os valores locais ficam guardados mesmo com o modo global ligado: ao voltar
+  para o modo local, cada componente retoma o último valor escolhido. Enquanto o
+  modo global está ligado, os valores locais não têm efeito.
+- A alteração vale na hora para o leitor aberto e fica persistida.
+- **Restaurar padrões** volta ao modo global em 20% e apaga os ajustes locais.
+
+> **Atenção:** os componentes sem desfoque de fundo (painel de desempenho, menu
+> de seleção e painel de anotações) podem ficar difíceis de ler sobre texto do
+> PDF com transparência alta.
 
 ## Persistência e integração
 
 - **Arquivo:** `<suporte do app>/settings/settings.json`, com `version` e o
   objeto `settings`. No Linux, fica em `~/.local/share/<app>/settings/`.
 - **Tolerância:** campos ausentes ou inválidos caem nos padrões (`light`,
-  `blue`, marca-texto `yellow`, menu de contexto `fixedOnScreen`, switches
-  desligados).
+  `blue`, marca-texto `yellow`, menu de contexto `fixedOnScreen`, transparência
+  global ligada em 20%, switches desligados). Valores de transparência fora de
+  0%–90% e componentes desconhecidos em `componentTransparency` são ignorados.
 - **Tema:** `DetiumApp` escuta o `SettingsController` e reconstrói o
   `MaterialApp` com `theme`, `darkTheme` e `themeMode` derivados das
   preferências.
@@ -70,7 +107,10 @@ personalizados — e indica que ainda não estão disponíveis.
   botão `viewer-settings` da AppBar do leitor abre a tela separada, a cor do
   marca-texto é convertida para `MarkingColor` no `app/`, e o posicionamento do
   menu de contexto é espelhado em um `ValueNotifier<bool>` injetado no leitor
-  (atualizado na hora sem recarregar o PDF).
+  (atualizado na hora sem recarregar o PDF). A transparência efetiva da barra,
+  do painel de desempenho e do menu de seleção é calculada no `app/` e
+  espelhada em um `ValueNotifier<ViewerOverlayOpacity>`; a do painel de
+  anotações é aplicada direto no builder que o app injeta no leitor.
 - **Injeção em testes:** `DetiumApp(settings: ...)` aceita um
   `SettingsController` alternativo.
 
@@ -97,13 +137,14 @@ O painel usa os valores persistidos em `settings.json` (`debugEnabled`,
 
 | Componente | Arquivo | Responsabilidade |
 |---|---|---|
-| Modelo de preferências | [`lib/features/settings/domain/app_settings.dart`](../../lib/features/settings/domain/app_settings.dart) | `AppSettings`, enums de tema, cor de destaque, cor do marca-texto e posição do menu de contexto, com JSON tolerante |
+| Modelo de preferências | [`lib/features/settings/domain/app_settings.dart`](../../lib/features/settings/domain/app_settings.dart) | `AppSettings`, enums de tema, cor de destaque, cor do marca-texto, posição do menu de contexto e `TransparentComponent`, com JSON tolerante e a regra global/local de transparência |
 | Controlador | [`lib/features/settings/domain/settings_controller.dart`](../../lib/features/settings/domain/settings_controller.dart) | Estado observável, alterações imediatas e gravações encadeadas |
 | Repositório | [`lib/features/settings/data/json_settings_repository.dart`](../../lib/features/settings/data/json_settings_repository.dart) | Leitura/gravação de `settings.json` |
 | Tela geral | [`lib/features/settings/presentation/settings_page.dart`](../../lib/features/settings/presentation/settings_page.dart) | AppBar **Configurações** e conteúdo geral do app |
 | Tela do visualizador | [`lib/features/settings/presentation/viewer_settings_page.dart`](../../lib/features/settings/presentation/viewer_settings_page.dart) | AppBar **Configurações do visualizador** e conteúdo do leitor |
 | Conteúdo do app | [`lib/features/settings/presentation/widgets/app_settings_view.dart`](../../lib/features/settings/presentation/widgets/app_settings_view.dart) | Tema, cor de destaque, atalho para o visualizador e restauração dos padrões |
-| Conteúdo do visualizador | [`lib/features/settings/presentation/widgets/viewer_settings_view.dart`](../../lib/features/settings/presentation/widgets/viewer_settings_view.dart) | Opções de abertura, posição do menu de contexto, slider de rolagem do mouse, cor do marca-texto e lista de recursos futuros |
+| Conteúdo do visualizador | [`lib/features/settings/presentation/widgets/viewer_settings_view.dart`](../../lib/features/settings/presentation/widgets/viewer_settings_view.dart) | Opções de abertura, posição do menu de contexto, slider de rolagem do mouse, cor do marca-texto, sliders de transparência (global e por componente) e lista de recursos futuros |
+| Opacidade das camadas | [`lib/features/viewer/domain/overlay_opacity.dart`](../../lib/features/viewer/domain/overlay_opacity.dart) | `ViewerOverlayOpacity`: opacidade de barra, painel de desempenho e menu de seleção entregue ao leitor sem acoplá-lo às configurações |
 
 ## Sobre e doações (planejado)
 

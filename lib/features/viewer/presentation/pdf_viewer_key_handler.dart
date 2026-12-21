@@ -8,10 +8,7 @@ import 'selection/pdf_selection_controller.dart';
 
 /// Traduz atalhos do leitor em ações de zoom e seleção de texto.
 class PdfViewerKeyHandler {
-  const PdfViewerKeyHandler({
-    required this.engine,
-    required this.selection,
-  });
+  const PdfViewerKeyHandler({required this.engine, required this.selection});
 
   final PdfEngine engine;
   final PdfSelectionController selection;
@@ -24,8 +21,7 @@ class PdfViewerKeyHandler {
       return null;
     }
     final keyboard = HardwareKeyboard.instance;
-    final commandPressed =
-        keyboard.isControlPressed || keyboard.isMetaPressed;
+    final commandPressed = keyboard.isControlPressed || keyboard.isMetaPressed;
     if (!commandPressed) return null;
     if (key == LogicalKeyboardKey.keyC) {
       if (isRealKeyPress) unawaited(selection.copySelection());

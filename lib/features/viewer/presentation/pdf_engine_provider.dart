@@ -12,8 +12,8 @@ class PdfEngineProvider extends InheritedNotifier<PdfEngine> {
 
   /// Lê a engine e registra dependência: o widget reconstrói a cada notificação.
   static PdfEngine of(BuildContext context) {
-    final provider =
-        context.dependOnInheritedWidgetOfExactType<PdfEngineProvider>();
+    final provider = context
+        .dependOnInheritedWidgetOfExactType<PdfEngineProvider>();
     assert(provider != null, 'Nenhum PdfEngineProvider encontrado no contexto');
     return provider!.notifier!;
   }
@@ -21,8 +21,7 @@ class PdfEngineProvider extends InheritedNotifier<PdfEngine> {
   /// Lê a engine sem registrar dependência (para widgets que já controlam seu
   /// próprio listener, evitando rebuilds desnecessários).
   static PdfEngine read(BuildContext context) {
-    final provider =
-        context.getInheritedWidgetOfExactType<PdfEngineProvider>();
+    final provider = context.getInheritedWidgetOfExactType<PdfEngineProvider>();
     assert(provider != null, 'Nenhum PdfEngineProvider encontrado no contexto');
     return provider!.notifier!;
   }

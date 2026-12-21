@@ -2,7 +2,7 @@ import 'dart:ui' show Color, Paint;
 
 import 'package:pdfrx/pdfrx.dart';
 
-import '../domain/marking_overlay.dart';
+import '../../markings/domain/marking_overlay.dart';
 import '../domain/pdf_engine.dart';
 import 'pdf_viewer_key_handler.dart';
 import 'selection/pdf_selection_controller.dart';
@@ -10,10 +10,10 @@ import 'selection/pdf_selection_controller.dart';
 /// Quantidade padrão de rolagem por evento da roda do mouse (40% do slider).
 const double defaultMouseScrollAmount = 0.4;
 
-/// Escala aplicada ao valor escolhido nas configurações. Com 3x, o padrão de
+/// Escala aplicada ao valor escolhido nas configurações. Com 5x, o padrão de
 /// 40% já fica 6 vezes mais rápido que o padrão do pdfrx e os valores a partir
 /// daí aceleram proporcionalmente.
-const double mouseScrollSpeedScale = 3.0;
+const double mouseScrollSpeedScale = 5.0;
 
 /// Monta o callback que pinta as marcações persistidas sobre cada página.
 ///
@@ -55,8 +55,7 @@ PdfViewerParams buildPdfViewerParams({
   return PdfViewerParams(
     maxImageBytesCachedOnMemory: PdfEngine.imageCacheBudgetBytes,
     scrollByMouseWheel:
-        (mouseScrollAmount ?? defaultMouseScrollAmount) *
-        mouseScrollSpeedScale,
+        (mouseScrollAmount ?? defaultMouseScrollAmount) * mouseScrollSpeedScale,
     // Anima a rolagem/zoom do mouse e trackpad com decaimento exponencial em
     // vez de saltar a posição a cada evento da roda.
     interactionDelegateProvider:

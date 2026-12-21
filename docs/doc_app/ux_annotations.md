@@ -40,6 +40,9 @@ em `data/` e todas as interfaces em `presentation/widgets/`.
   (`isSelected`).
 - Enquanto o painel está fechado o widget nem é montado; a largura da camada é de
   360 px e ela cobre o viewer/barra flutuante sem deslocar a página.
+- O fundo do painel segue a transparência configurada em **Configurações do
+  visualizador** (padrão: global em 20%); com valores altos o PDF aparece por
+  trás da lista. Veja [Transparência dos componentes](ux_settings.md#transparência-dos-componentes).
 - Lista apenas as anotações do documento aberto, das mais recentes para as mais
   antigas.
 - Cada card exibe:
@@ -107,7 +110,7 @@ em `data/` e todas as interfaces em `presentation/widgets/`.
 | JSON (desktop/mobile) | [`lib/features/annotations/data/json_annotations_repository.dart`](../../lib/features/annotations/data/json_annotations_repository.dart) | Lê/grava o arquivo JSON tolerante a falhas |
 | Memória (testes) | [`lib/features/annotations/data/in_memory_annotations_repository.dart`](../../lib/features/annotations/data/in_memory_annotations_repository.dart) | Mesma semântica sem disco |
 | Fábrica | [`lib/features/annotations/data/annotations_repository_factory.dart`](../../lib/features/annotations/data/annotations_repository_factory.dart) | Cria o repositório JSON local |
-| Painel | [`lib/features/annotations/presentation/widgets/annotations_panel.dart`](../../lib/features/annotations/presentation/widgets/annotations_panel.dart) | Camada lateral direita (`AnnotationsPanel`) com loading, vazio e lista |
+| Painel | [`lib/features/annotations/presentation/widgets/annotations_panel.dart`](../../lib/features/annotations/presentation/widgets/annotations_panel.dart) | Camada lateral direita (`AnnotationsPanel`) com loading, vazio, lista e opacidade do fundo (`opacity`) |
 | Card | [`lib/features/annotations/presentation/widgets/annotation_card.dart`](../../lib/features/annotations/presentation/widgets/annotation_card.dart) | Nome, página, horário estático, prévia, toque para abrir e botão de remover |
 | Diálogo | [`lib/features/annotations/presentation/widgets/annotation_name_dialog.dart`](../../lib/features/annotations/presentation/widgets/annotation_name_dialog.dart) | Nome da anotação e prévia do trecho selecionado |
 | Ligação com o app | [`lib/app/app.dart`](../../lib/app/app.dart) | Cria os controllers, abre o diálogo, salva a anotação + marcação vinculada e injeta o painel/callbacks no leitor |

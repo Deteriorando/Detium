@@ -14,10 +14,8 @@ import '../../domain/performance/performance_metric.dart';
 /// pelos tempos de frame, tempo de carregamento de página pela transição do
 /// `visibleRenderState`, memória residente do processo e tamanho do PDF aberto.
 class PerformanceMonitor extends ValueNotifier<List<PerformanceMetric>> {
-  PerformanceMonitor({
-    required this.engine,
-    required this.config,
-  }) : super(const []) {
+  PerformanceMonitor({required this.engine, required this.config})
+    : super(const []) {
     _lastPageNumber = engine.pageNumber;
     _lastDocumentRevision = engine.documentRevision;
     engine.addListener(_onEngineChanged);
@@ -131,10 +129,7 @@ class PerformanceMonitor extends ValueNotifier<List<PerformanceMetric>> {
           enabled: config.showPageLoad,
           milliseconds: _lastPageLoadMs,
         ),
-        MemoryMetric(
-          enabled: config.showMemory,
-          bytes: ProcessInfo.currentRss,
-        ),
+        MemoryMetric(enabled: config.showMemory, bytes: ProcessInfo.currentRss),
         StorageMetric(enabled: config.showStorage, bytes: storageBytes),
       ];
     } finally {

@@ -182,7 +182,8 @@ class PdfSelectionController {
       final pending = _pendingTapSuppression;
       if (pending != null) {
         _pendingTapSuppression = null;
-        if (_now().difference(pending.at) <= const Duration(milliseconds: 400) &&
+        if (_now().difference(pending.at) <=
+                const Duration(milliseconds: 400) &&
             (details.documentPosition - pending.position).distance <= 24) {
           return true;
         }

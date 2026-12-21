@@ -1,22 +1,25 @@
 import 'dart:async';
 
+import 'package:detium/features/markings/domain/marking_overlay.dart';
 import 'package:flutter/foundation.dart' show ValueListenable;
 import 'package:material_ui/material_ui.dart';
 import 'package:pdfrx/pdfrx.dart';
 
 import '../../../core/widgets/floating_message.dart';
-import '../domain/marking_overlay.dart';
+import '../domain/overlay_opacity.dart';
 import '../domain/pdf_engine.dart';
 import '../domain/selection/selection_markup.dart';
 import 'selection/pdf_selection_controller.dart';
 import 'selection/pdf_selection_menu.dart';
 import 'pdf_viewer_key_handler.dart';
+import 'pdf_render_view_listeners.dart';
 import 'pdf_viewer_params.dart';
 import 'widgets/pdf_viewer_states.dart';
 
 /// Cria uma marcação livre a partir da seleção atual.
-typedef CreateMarkingCallback =
-    Future<void> Function(SelectionMarkup selection);
+typedef CreateMarkingCallback = Future<void> Function(
+  SelectionMarkup selection,
+);
 
 /// Renderiza o documento aberto na [PdfEngine] usando pdfrx/PDFium.
 ///
@@ -42,10 +45,6 @@ class PdfRenderView extends StatefulWidget {
   /// Devolve as marcações do documento para o callback de pintura.
   final MarkingOverlayBuilder? markingsOverlayBuilder;
 
-  /// Entrega o controller de seleção para a barra flutuante acionar o botão de
-  /// marcação livre sobre a seleção atual.
-  final ValueChanged<PdfSelectionController>? onSelectionControllerCreated;
-
   /// Quantidade de rolagem por evento da roda do mouse.
   final ValueListenable<double>? mouseScrollAmount;
 
@@ -53,17 +52,23 @@ class PdfRenderView extends StatefulWidget {
   /// rolar/arrastar; quando falso, permanece fixo na tela.
   final ValueListenable<bool>? contextMenuFollowsPdf;
 
+  /// Opacidade do fundo das camadas flutuantes (usada pelo menu de seleção).
+  final ValueListenable<ViewerOverlayOpacity>? overlayOpacity;
+
+  final PdfSelectionController selectionController;
+
   const PdfRenderView({
     super.key,
     required this.engine,
     required this.onSelectPdf,
+    required this.selectionController,
     this.onAnnotateSelection,
     this.onFreeMarking,
     this.markingsListenable,
     this.markingsOverlayBuilder,
-    this.onSelectionControllerCreated,
     this.mouseScrollAmount,
     this.contextMenuFollowsPdf,
+    this.overlayOpacity,
   });
 
   @override
@@ -72,8 +77,9 @@ class PdfRenderView extends StatefulWidget {
 
 class _PdfRenderViewState extends State<PdfRenderView> {
   late String _signature;
-  late PdfSelectionController _selection;
+  PdfSelectionController get _selection => widget.selectionController;
   late PdfViewerKeyHandler _keyHandler;
+  late PdfRenderViewListeners _listeners;
 
   PdfEngine get _engine => widget.engine;
 
@@ -88,65 +94,57 @@ class _PdfRenderViewState extends State<PdfRenderView> {
   }
 
   void _initInteraction() {
-    _selection = PdfSelectionController(
-      engine: _engine,
-      onMessage: _showMessage,
-    );
-    _keyHandler = PdfViewerKeyHandler(
-      engine: _engine,
-      selection: _selection,
-    );
-    widget.onSelectionControllerCreated?.call(_selection);
+    _keyHandler = PdfViewerKeyHandler(engine: _engine, selection: _selection);
   }
 
   @override
   void initState() {
     super.initState();
+
     _signature = _computeSignature();
     _initInteraction();
-    _engine.addListener(_onEngineChanged);
-    widget.markingsListenable?.addListener(_onMarkingsChanged);
-    widget.mouseScrollAmount?.addListener(_onScrollSettingsChanged);
-    widget.contextMenuFollowsPdf?.addListener(_onContextMenuSettingsChanged);
+
+    _listeners = PdfRenderViewListeners(
+      engine: _engine,
+      onEngineChanged: _onEngineChanged,
+      onMarkingsChanged: _onMarkingsChanged,
+      onScrollSettingsChanged: _onScrollSettingsChanged,
+      onContextMenuSettingsChanged: _onContextMenuSettingsChanged,
+      markingsListenable: widget.markingsListenable,
+      mouseScrollAmount: widget.mouseScrollAmount,
+      contextMenuFollowsPdf: widget.contextMenuFollowsPdf,
+    );
+
+    _listeners.attach();
   }
 
   @override
   void didUpdateWidget(covariant PdfRenderView oldWidget) {
     super.didUpdateWidget(oldWidget);
-    if (oldWidget.markingsListenable != widget.markingsListenable) {
-      oldWidget.markingsListenable?.removeListener(_onMarkingsChanged);
-      widget.markingsListenable?.addListener(_onMarkingsChanged);
-    }
-    if (oldWidget.mouseScrollAmount != widget.mouseScrollAmount) {
-      oldWidget.mouseScrollAmount?.removeListener(_onScrollSettingsChanged);
-      widget.mouseScrollAmount?.addListener(_onScrollSettingsChanged);
-    }
-    if (oldWidget.contextMenuFollowsPdf != widget.contextMenuFollowsPdf) {
-      oldWidget.contextMenuFollowsPdf?.removeListener(
-        _onContextMenuSettingsChanged,
-      );
-      widget.contextMenuFollowsPdf?.addListener(
-        _onContextMenuSettingsChanged,
-      );
-    }
-    if (oldWidget.engine != widget.engine) {
-      oldWidget.engine.removeListener(_onEngineChanged);
-      _selection.dispose();
-      widget.engine.addListener(_onEngineChanged);
+
+    _listeners.update(
+      engine: widget.engine,
+      markingsListenable: widget.markingsListenable,
+      mouseScrollAmount: widget.mouseScrollAmount,
+      contextMenuFollowsPdf: widget.contextMenuFollowsPdf,
+    );
+
+    final engineChanged = oldWidget.engine != widget.engine;
+    final selectionChanged =
+        oldWidget.selectionController != widget.selectionController;
+
+    if (engineChanged) {
       _signature = _computeSignature();
+    }
+
+    if (engineChanged || selectionChanged) {
       _initInteraction();
     }
   }
 
   @override
   void dispose() {
-    _selection.dispose();
-    widget.markingsListenable?.removeListener(_onMarkingsChanged);
-    widget.mouseScrollAmount?.removeListener(_onScrollSettingsChanged);
-    widget.contextMenuFollowsPdf?.removeListener(
-      _onContextMenuSettingsChanged,
-    );
-    _engine.removeListener(_onEngineChanged);
+    _listeners.dispose();
     super.dispose();
   }
 
@@ -195,22 +193,32 @@ class _PdfRenderViewState extends State<PdfRenderView> {
       onPointerDown: _selection.notePointerOnContextMenu,
       sessionId: _selection.contextMenuSessionId,
       followPdf: widget.contextMenuFollowsPdf?.value ?? false,
+      opacity:
+          widget.overlayOpacity?.value.selectionMenu ??
+          ViewerOverlayOpacity.defaultSelectionMenu,
     );
+  }
+
+  Future<SelectionMarkup?> _getSelectionMarkup() async {
+    final markup = await _selection.selectedMarkup();
+
+    if (!mounted) return null;
+
+    return markup;
   }
 
   Future<void> _annotateSelection() async {
     final callback = widget.onAnnotateSelection;
     if (callback == null) return;
-    final markup = await _selection.selectedMarkup();
-    if (!mounted || markup == null) return;
+    final markup = await _getSelectionMarkup();
+    if (markup == null) return;
     await callback(markup);
   }
 
   Future<void> _markSelection() async {
     final callback = widget.onFreeMarking;
     if (callback == null) return;
-    final markup = await _selection.selectedMarkup();
-    if (!mounted) return;
+    final markup = await _getSelectionMarkup();
     if (markup == null) {
       _showMessage('Selecione um texto para marcar.');
       return;

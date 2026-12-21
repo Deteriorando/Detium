@@ -95,6 +95,30 @@ enum ViewerContextMenuPosition {
   }
 }
 
+/// Componentes flutuantes cuja transparência de fundo é ajustável.
+enum TransparentComponent {
+  floatingToolbar('Barra de ferramentas', 0.45),
+  performancePanel('Painel de desempenho', 0.05),
+  selectionMenu('Menu de seleção', 0.0),
+  annotationsPanel('Painel de anotações', 0.0);
+
+  const TransparentComponent(this.label, this.defaultTransparency);
+
+  /// Nome exibido na tela de configurações.
+  final String label;
+
+  /// Transparência local padrão (aparência original do componente).
+  final double defaultTransparency;
+
+  /// Reconstrói o componente a partir do nome salvo; desconhecidos viram nulo.
+  static TransparentComponent? fromName(Object? value) {
+    for (final component in values) {
+      if (component.name == value) return component;
+    }
+    return null;
+  }
+}
+
 /// Preferências persistidas do Detium.
 class AppSettings {
   const AppSettings({
@@ -105,6 +129,9 @@ class AppSettings {
     this.viewerHighlightColor = ViewerHighlightColor.yellow,
     this.viewerMouseScrollAmount = defaultViewerMouseScrollAmount,
     this.viewerContextMenuPosition = ViewerContextMenuPosition.fixedOnScreen,
+    this.transparencyUseGlobal = true,
+    this.globalTransparency = defaultGlobalTransparency,
+    this.componentTransparency = const {},
     this.debugEnabled = false,
     this.debugRefreshIntervalMs = defaultDebugRefreshIntervalMs,
     this.debugShowFps = true,
@@ -120,6 +147,14 @@ class AppSettings {
   /// Limites aceitos para a quantidade de rolagem do mouse.
   static const double minViewerMouseScrollAmount = 0.1;
   static const double maxViewerMouseScrollAmount = 1.0;
+
+  /// Transparência global padrão (20%).
+  static const double defaultGlobalTransparency = 0.2;
+
+  /// Limites e passo aceitos para a transparência (0% a 90%, passo de 5%).
+  static const double minTransparency = 0.0;
+  static const double maxTransparency = 0.9;
+  static const double transparencyStep = 0.05;
 
   /// Intervalo padrão de atualização do painel de desempenho.
   static const int defaultDebugRefreshIntervalMs = 1000;
@@ -148,6 +183,34 @@ class AppSettings {
   /// Se o menu de contexto segue o documento ou fica fixo na tela.
   final ViewerContextMenuPosition viewerContextMenuPosition;
 
+  /// Quando verdadeiro, [globalTransparency] vale para todos os componentes;
+  /// quando falso, cada componente usa a sua transparência local.
+  final bool transparencyUseGlobal;
+
+  /// Transparência única aplicada a todos os componentes (0.0 a 0.9).
+  final double globalTransparency;
+
+  /// Transparência local escolhida por componente. Os ausentes usam
+  /// [TransparentComponent.defaultTransparency].
+  final Map<TransparentComponent, double> componentTransparency;
+
+  /// Transparência local do componente, ignorando o modo global.
+  double localTransparency(TransparentComponent component) {
+    return componentTransparency[component] ?? component.defaultTransparency;
+  }
+
+  /// Transparência efetiva do componente (global ou local, conforme o modo).
+  double transparencyOf(TransparentComponent component) {
+    return transparencyUseGlobal
+        ? globalTransparency
+        : localTransparency(component);
+  }
+
+  /// Opacidade efetiva do fundo do componente (1 - transparência).
+  double opacityOf(TransparentComponent component) {
+    return 1.0 - transparencyOf(component);
+  }
+
   /// Ativa o painel de desempenho no visualizador.
   final bool debugEnabled;
 
@@ -168,6 +231,9 @@ class AppSettings {
     ViewerHighlightColor? viewerHighlightColor,
     double? viewerMouseScrollAmount,
     ViewerContextMenuPosition? viewerContextMenuPosition,
+    bool? transparencyUseGlobal,
+    double? globalTransparency,
+    Map<TransparentComponent, double>? componentTransparency,
     bool? debugEnabled,
     int? debugRefreshIntervalMs,
     bool? debugShowFps,
@@ -187,6 +253,11 @@ class AppSettings {
           viewerMouseScrollAmount ?? this.viewerMouseScrollAmount,
       viewerContextMenuPosition:
           viewerContextMenuPosition ?? this.viewerContextMenuPosition,
+      transparencyUseGlobal:
+          transparencyUseGlobal ?? this.transparencyUseGlobal,
+      globalTransparency: globalTransparency ?? this.globalTransparency,
+      componentTransparency:
+          componentTransparency ?? this.componentTransparency,
       debugEnabled: debugEnabled ?? this.debugEnabled,
       debugRefreshIntervalMs:
           debugRefreshIntervalMs ?? this.debugRefreshIntervalMs,
@@ -206,6 +277,12 @@ class AppSettings {
       'viewerHighlightColor': viewerHighlightColor.name,
       'viewerMouseScrollAmount': viewerMouseScrollAmount,
       'viewerContextMenuPosition': viewerContextMenuPosition.name,
+      'transparencyUseGlobal': transparencyUseGlobal,
+      'globalTransparency': globalTransparency,
+      'componentTransparency': {
+        for (final entry in componentTransparency.entries)
+          entry.key.name: entry.value,
+      },
       'debugEnabled': debugEnabled,
       'debugRefreshIntervalMs': debugRefreshIntervalMs,
       'debugShowFps': debugShowFps,
@@ -219,6 +296,7 @@ class AppSettings {
   factory AppSettings.fromJson(Map<String, dynamic> json) {
     final startWithSelection = json['viewerStartWithSelection'];
     final openAnnotations = json['viewerOpenAnnotationsOnStart'];
+    final useGlobal = json['transparencyUseGlobal'];
     final debugEnabled = json['debugEnabled'];
     final debugInterval = json['debugRefreshIntervalMs'];
     final debugShowFps = json['debugShowFps'];
@@ -243,6 +321,13 @@ class AppSettings {
       viewerContextMenuPosition: ViewerContextMenuPosition.fromJson(
         json['viewerContextMenuPosition'],
       ),
+      transparencyUseGlobal: useGlobal is bool ? useGlobal : true,
+      globalTransparency:
+          _parseTransparency(json['globalTransparency']) ??
+          defaultGlobalTransparency,
+      componentTransparency: _parseComponentTransparency(
+        json['componentTransparency'],
+      ),
       debugEnabled: debugEnabled is bool ? debugEnabled : false,
       debugRefreshIntervalMs:
           debugInterval is int &&
@@ -254,6 +339,30 @@ class AppSettings {
       debugShowMemory: debugShowMemory is bool ? debugShowMemory : true,
       debugShowStorage: debugShowStorage is bool ? debugShowStorage : true,
     );
+  }
+
+  static double? _parseTransparency(Object? value) {
+    if (value is! num) return null;
+    final amount = value.toDouble();
+    if (!amount.isFinite ||
+        amount < minTransparency ||
+        amount > maxTransparency) {
+      return null;
+    }
+    return amount;
+  }
+
+  static Map<TransparentComponent, double> _parseComponentTransparency(
+    Object? value,
+  ) {
+    if (value is! Map) return const {};
+    final result = <TransparentComponent, double>{};
+    for (final entry in value.entries) {
+      final component = TransparentComponent.fromName(entry.key);
+      final amount = _parseTransparency(entry.value);
+      if (component != null && amount != null) result[component] = amount;
+    }
+    return result;
   }
 
   static double _parseMouseScrollAmount(Object? value) {
@@ -278,6 +387,11 @@ class AppSettings {
             other.viewerHighlightColor == viewerHighlightColor &&
             other.viewerMouseScrollAmount == viewerMouseScrollAmount &&
             other.viewerContextMenuPosition == viewerContextMenuPosition &&
+            other.transparencyUseGlobal == transparencyUseGlobal &&
+            other.globalTransparency == globalTransparency &&
+            TransparentComponent.values.every(
+              (c) => other.localTransparency(c) == localTransparency(c),
+            ) &&
             other.debugEnabled == debugEnabled &&
             other.debugRefreshIntervalMs == debugRefreshIntervalMs &&
             other.debugShowFps == debugShowFps &&
@@ -295,6 +409,11 @@ class AppSettings {
     viewerHighlightColor,
     viewerMouseScrollAmount,
     viewerContextMenuPosition,
+    transparencyUseGlobal,
+    globalTransparency,
+    Object.hashAll([
+      for (final c in TransparentComponent.values) localTransparency(c),
+    ]),
     debugEnabled,
     debugRefreshIntervalMs,
     debugShowFps,

@@ -4,6 +4,8 @@ import 'package:flutter/foundation.dart';
 
 import 'marking.dart';
 import 'markings_repository.dart';
+import 'marking_comparison.dart';
+import 'marking_geometry.dart';
 
 /// Estado observável das marcações do usuário.
 ///

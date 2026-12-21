@@ -34,6 +34,7 @@ Widget? buildPdfSelectionContextMenu(
   ValueChanged<int>? onPointerDown,
   int sessionId = 0,
   bool followPdf = false,
+  double opacity = 1.0,
 }) {
   final delegate = params.textSelectionDelegate;
   final annotationItems = <_ContextMenuAction>[
@@ -130,6 +131,7 @@ Widget? buildPdfSelectionContextMenu(
       onDismiss: params.dismissContextMenu,
       onPointerDown: onPointerDown,
       followPdf: followPdf,
+      opacity: opacity,
       children: children,
     ),
   );
@@ -142,6 +144,7 @@ class _SelectionContextMenuPanel extends StatefulWidget {
     required this.onDismiss,
     required this.children,
     required this.followPdf,
+    this.opacity = 1.0,
     this.onPointerDown,
   });
 
@@ -150,6 +153,9 @@ class _SelectionContextMenuPanel extends StatefulWidget {
   final VoidCallback onDismiss;
   final ValueChanged<int>? onPointerDown;
   final bool followPdf;
+
+  /// Opacidade do fundo do menu (0.0 a 1.0).
+  final double opacity;
   final List<Widget> children;
 
   @override
@@ -269,7 +275,9 @@ class _SelectionContextMenuPanelState
               width: 272,
               child: Material(
                 key: const ValueKey('selection-context-menu'),
-                color: colors.surfaceContainerHigh,
+                color: colors.surfaceContainerHigh.withValues(
+                  alpha: widget.opacity,
+                ),
                 elevation: 8,
                 shadowColor: colors.shadow.withValues(alpha: 0.45),
                 borderRadius: BorderRadius.circular(14),

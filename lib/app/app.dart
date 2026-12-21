@@ -1,7 +1,6 @@
 import 'dart:async';
 
 import 'package:material_ui/material_ui.dart';
-import 'package:pdfrx/pdfrx.dart';
 
 import '../core/widgets/floating_message.dart';
 import '../features/annotations/data/annotations_repository_factory.dart';
@@ -22,11 +21,12 @@ import '../features/settings/domain/settings_controller.dart';
 import '../features/settings/presentation/settings_page.dart';
 import '../features/settings/presentation/viewer_settings_page.dart';
 import '../features/viewer/data/pdf_file_picker.dart';
-import '../features/viewer/domain/marking_overlay.dart';
+import '../features/viewer/domain/overlay_opacity.dart';
 import '../features/viewer/domain/pdf_selection.dart';
 import '../features/viewer/domain/performance/performance_metric.dart';
 import '../features/viewer/domain/selection/selection_markup.dart';
 import '../features/viewer/presentation/viewer_page.dart';
+import '../features/markings/domain/marking_coordinator.dart';
 
 class DetiumApp extends StatefulWidget {
   const DetiumApp({
@@ -67,12 +67,14 @@ class _DetiumAppState extends State<DetiumApp> {
   late final AnnotationsController _annotations;
   late final bool _ownsAnnotations;
   late final MarkingsController _markings;
+  late final MarkingCoordinator _markingCoordinator;
   late final bool _ownsMarkings;
   late final SettingsController _settingsController;
   late final bool _ownsSettings;
   late final ValueNotifier<PerformanceMetricsConfig> _performanceConfig;
   late final ValueNotifier<double> _mouseScrollAmount;
   late final ValueNotifier<bool> _contextMenuFollowsPdf;
+  late final ValueNotifier<ViewerOverlayOpacity> _overlayOpacity;
 
   PdfPicker get _pickPdf => widget.pickPdf ?? pickValidatedPdf;
 
@@ -92,6 +94,7 @@ class _DetiumAppState extends State<DetiumApp> {
     unawaited(_annotations.load());
 
     _ownsMarkings = widget.markings == null;
+
     _markings =
         widget.markings ??
         MarkingsController(repository: createMarkingsRepository());
@@ -101,12 +104,24 @@ class _DetiumAppState extends State<DetiumApp> {
     _settingsController =
         widget.settings ??
         SettingsController(repository: createSettingsRepository());
+
+    _markingCoordinator = MarkingCoordinator(
+      controller: _markings,
+      highlightColor: () => MarkingColor.values.firstWhere(
+        (color) =>
+            color.name ==
+            _settingsController.settings.viewerHighlightColor.name,
+      ),
+    );
+
     _performanceConfig = ValueNotifier(_readPerformanceConfig());
     _mouseScrollAmount = ValueNotifier(_readMouseScrollAmount());
     _contextMenuFollowsPdf = ValueNotifier(_readContextMenuFollowsPdf());
+    _overlayOpacity = ValueNotifier(_readOverlayOpacity());
     _settingsController.addListener(_syncPerformanceConfig);
     _settingsController.addListener(_syncMouseScrollAmount);
     _settingsController.addListener(_syncContextMenuFollowsPdf);
+    _settingsController.addListener(_syncOverlayOpacity);
     unawaited(_settingsController.load());
   }
 
@@ -114,9 +129,7 @@ class _DetiumAppState extends State<DetiumApp> {
     final settings = _settingsController.settings;
     return PerformanceMetricsConfig(
       enabled: settings.debugEnabled,
-      refreshInterval: Duration(
-        milliseconds: settings.debugRefreshIntervalMs,
-      ),
+      refreshInterval: Duration(milliseconds: settings.debugRefreshIntervalMs),
       showFps: settings.debugShowFps,
       showPageLoad: settings.debugShowPageLoad,
       showMemory: settings.debugShowMemory,
@@ -151,6 +164,23 @@ class _DetiumAppState extends State<DetiumApp> {
     _contextMenuFollowsPdf.value = next;
   }
 
+  ViewerOverlayOpacity _readOverlayOpacity() {
+    final settings = _settingsController.settings;
+    return ViewerOverlayOpacity(
+      toolbar: settings.opacityOf(TransparentComponent.floatingToolbar),
+      performancePanel: settings.opacityOf(
+        TransparentComponent.performancePanel,
+      ),
+      selectionMenu: settings.opacityOf(TransparentComponent.selectionMenu),
+    );
+  }
+
+  void _syncOverlayOpacity() {
+    final next = _readOverlayOpacity();
+    if (next == _overlayOpacity.value) return;
+    _overlayOpacity.value = next;
+  }
+
   @override
   void dispose() {
     if (_ownsHistory) _history.dispose();
@@ -159,9 +189,11 @@ class _DetiumAppState extends State<DetiumApp> {
     _settingsController.removeListener(_syncPerformanceConfig);
     _settingsController.removeListener(_syncMouseScrollAmount);
     _settingsController.removeListener(_syncContextMenuFollowsPdf);
+    _settingsController.removeListener(_syncOverlayOpacity);
     _performanceConfig.dispose();
     _mouseScrollAmount.dispose();
     _contextMenuFollowsPdf.dispose();
+    _overlayOpacity.dispose();
     if (_ownsSettings) _settingsController.dispose();
     super.dispose();
   }
@@ -197,62 +229,18 @@ class _DetiumAppState extends State<DetiumApp> {
     String? documentPath,
     ValueChanged<int> onGoToPage,
   ) {
-    return AnnotationsPanel(
-      controller: _annotations,
-      documentPath: documentPath,
-      onOpenAnnotation: (annotation) => onGoToPage(annotation.page),
-      onRemove: _removeAnnotation,
+    return ListenableBuilder(
+      listenable: _settingsController,
+      builder: (context, _) => AnnotationsPanel(
+        controller: _annotations,
+        documentPath: documentPath,
+        onOpenAnnotation: (annotation) => onGoToPage(annotation.page),
+        onRemove: _removeAnnotation,
+        opacity: _settingsController.settings.opacityOf(
+          TransparentComponent.annotationsPanel,
+        ),
+      ),
     );
-  }
-
-  /// Converte a geometria da seleção para o modelo persistido de marcação.
-  List<MarkingSpan> _toMarkingSpans(SelectionMarkup selection) {
-    return [
-      for (final span in selection.spans)
-        if (span.rects.isNotEmpty)
-          MarkingSpan(
-            page: span.page,
-            rects: [
-              for (final rect in span.rects)
-                MarkingRect(
-                  left: rect.left,
-                  top: rect.top,
-                  right: rect.right,
-                  bottom: rect.bottom,
-                ),
-            ],
-          ),
-    ];
-  }
-
-  /// Entrega ao viewer as marcações do documento em coordenadas de pintura.
-  List<MarkingOverlaySpan> _buildMarkingsOverlay(String documentPath) {
-    final result = <MarkingOverlaySpan>[];
-    for (final marking in _markings.forDocument(documentPath)) {
-      for (final span in marking.spans) {
-        if (span.rects.isEmpty) continue;
-        result.add(
-          MarkingOverlaySpan(
-            page: span.page,
-            colorArgb: marking.color.argb,
-            rects: [
-              for (final rect in span.rects)
-                PdfRect(rect.left, rect.top, rect.right, rect.bottom),
-            ],
-          ),
-        );
-      }
-    }
-    return result;
-  }
-
-  /// Cor padrão escolhida nas configurações para novas marcações.
-  MarkingColor get _highlightColor {
-    final name = _settingsController.settings.viewerHighlightColor.name;
-    for (final color in MarkingColor.values) {
-      if (color.name == name) return color;
-    }
-    return MarkingColor.yellow;
   }
 
   Future<void> _annotateSelection(
@@ -279,7 +267,7 @@ class _DetiumAppState extends State<DetiumApp> {
     // Toda anotação nasce com uma marcação vinculada, usando o mesmo trecho.
     // Quadrados já marcados são ignorados: só as áreas novas são salvas; se
     // nada sobrar, a marcação existente é mantida sem duplicar.
-    final spans = _toMarkingSpans(selection);
+    final spans = _markingCoordinator.toMarkingSpans(selection);
     final unmarked = _markings.unmarkedSpans(
       documentPath: documentPath,
       spans: spans,
@@ -292,7 +280,7 @@ class _DetiumAppState extends State<DetiumApp> {
         annotationId: annotation.id,
         text: selection.text,
         page: selection.page,
-        color: _highlightColor,
+        color: _markingCoordinator.highlightColor,
         spans: unmarked,
       );
     }
@@ -306,7 +294,7 @@ class _DetiumAppState extends State<DetiumApp> {
     String documentName,
     SelectionMarkup selection,
   ) async {
-    final spans = _toMarkingSpans(selection);
+    final spans = _markingCoordinator.toMarkingSpans(selection);
     if (!context.mounted) return;
     if (spans.isEmpty) {
       // Sem geometria a marcação não teria onde ser pintada nem removida.
@@ -348,7 +336,7 @@ class _DetiumAppState extends State<DetiumApp> {
       mode: MarkingMode.free,
       text: selection.text,
       page: selection.page,
-      color: _highlightColor,
+      color: _markingCoordinator.highlightColor,
       spans: unmarked,
     );
   }
@@ -376,8 +364,7 @@ class _DetiumAppState extends State<DetiumApp> {
     unawaited(
       navigator.push(
         MaterialPageRoute<void>(
-          builder: (_) =>
-              ViewerSettingsPage(controller: _settingsController),
+          builder: (_) => ViewerSettingsPage(controller: _settingsController),
         ),
       ),
     );
@@ -409,7 +396,7 @@ class _DetiumAppState extends State<DetiumApp> {
                 annotationsPanelBuilder: _buildAnnotationsPanel,
                 onAnnotateSelection: _annotateSelection,
                 markingsListenable: _markings,
-                markingsOverlayBuilder: _buildMarkingsOverlay,
+                markingsOverlayBuilder: _markingCoordinator.buildOverlay,
                 onFreeMarking: _freeMarking,
                 startWithSelection:
                     _settingsController.settings.viewerStartWithSelection,
@@ -419,6 +406,7 @@ class _DetiumAppState extends State<DetiumApp> {
                 performanceConfig: _performanceConfig,
                 mouseScrollAmount: _mouseScrollAmount,
                 contextMenuFollowsPdf: _contextMenuFollowsPdf,
+                overlayOpacity: _overlayOpacity,
               ),
             ),
           ),
@@ -449,7 +437,7 @@ class _DetiumAppState extends State<DetiumApp> {
             annotationsPanelBuilder: _buildAnnotationsPanel,
             onAnnotateSelection: _annotateSelection,
             markingsListenable: _markings,
-            markingsOverlayBuilder: _buildMarkingsOverlay,
+            markingsOverlayBuilder: _markingCoordinator.buildOverlay,
             onFreeMarking: _freeMarking,
             startWithSelection:
                 _settingsController.settings.viewerStartWithSelection,
@@ -459,6 +447,7 @@ class _DetiumAppState extends State<DetiumApp> {
             performanceConfig: _performanceConfig,
             mouseScrollAmount: _mouseScrollAmount,
             contextMenuFollowsPdf: _contextMenuFollowsPdf,
+            overlayOpacity: _overlayOpacity,
           ),
         ),
       ),
@@ -475,9 +464,7 @@ class _DetiumAppState extends State<DetiumApp> {
     );
   }
 
-  ThemeMode get _themeMode => switch (
-    _settingsController.settings.themeMode
-  ) {
+  ThemeMode get _themeMode => switch (_settingsController.settings.themeMode) {
     AppThemeMode.system => ThemeMode.system,
     AppThemeMode.light => ThemeMode.light,
     AppThemeMode.dark => ThemeMode.dark,

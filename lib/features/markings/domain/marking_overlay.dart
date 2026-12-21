@@ -23,5 +23,6 @@ class MarkingOverlaySpan {
 }
 
 /// Devolve as marcações de um documento para o renderizador.
-typedef MarkingOverlayBuilder =
-    List<MarkingOverlaySpan> Function(String documentPath);
+typedef MarkingOverlayBuilder = List<MarkingOverlaySpan> Function(
+  String documentPath,
+);

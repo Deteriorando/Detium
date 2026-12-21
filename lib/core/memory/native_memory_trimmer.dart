@@ -31,9 +31,7 @@ class NativeMemoryTrimmer {
       _lookedUp = true;
       try {
         _mallocTrim = DynamicLibrary.process()
-            .lookupFunction<_MallocTrimNative, _MallocTrimDart>(
-              'malloc_trim',
-            );
+            .lookupFunction<_MallocTrimNative, _MallocTrimDart>('malloc_trim');
       } catch (_) {
         _mallocTrim = null;
       }

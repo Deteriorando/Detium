@@ -10,8 +10,9 @@ import '../../history/domain/reading_history_entry.dart';
 import 'widgets/recent_book_tile.dart';
 
 typedef OpenPdfCallback = Future<String?> Function();
-typedef OpenRecentCallback =
-    Future<String?> Function(ReadingHistoryEntry entry);
+typedef OpenRecentCallback = Future<String?> Function(
+  ReadingHistoryEntry entry,
+);
 
 /// Tela inicial do Detium: abrir um PDF ou retomar um livro recente.
 class HomePage extends StatefulWidget {

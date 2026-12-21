@@ -95,7 +95,7 @@ class ReadingHistory extends ChangeNotifier {
     final current = _entries[index];
     final safePageCount = pageCount > 0 ? pageCount : current.pageCount;
     final safePage = _clampPage(pageNumber, safePageCount);
-    
+
     if (current.lastPage == safePage && current.pageCount == safePageCount) {
       return Future<void>.value();
     }

@@ -46,7 +46,7 @@ class ReadingHistoryEntry {
   }
 
   @override
-  bool operator == (Object other) {
+  bool operator ==(Object other) {
     return identical(this, other) ||
         other is ReadingHistoryEntry &&
             other.path == path &&
@@ -57,7 +57,8 @@ class ReadingHistoryEntry {
   }
 
   @override
-  int get hashCode => Object.hash(path, name, pageCount, lastPage, lastOpenedAt);
+  int get hashCode =>
+      Object.hash(path, name, pageCount, lastPage, lastOpenedAt);
 
   @override
   String toString() =>

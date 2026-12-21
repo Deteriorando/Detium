@@ -3,6 +3,7 @@ import 'dart:math' as math;
 import 'package:flutter/foundation.dart' show ValueListenable;
 import 'package:material_ui/material_ui.dart';
 
+import '../../domain/overlay_opacity.dart';
 import '../../domain/performance/performance_metric.dart';
 
 /// Painel flutuante com as métricas de desempenho do visualizador.
@@ -15,12 +16,16 @@ class PerformancePanel extends StatefulWidget {
     super.key,
     required this.metrics,
     this.rightInset = 0,
+    this.opacity = ViewerOverlayOpacity.defaultPerformancePanel,
   });
 
   final ValueListenable<List<PerformanceMetric>> metrics;
 
   /// Largura ocupada por painéis sobrepostos à direita (ex.: anotações).
   final double rightInset;
+
+  /// Opacidade do fundo do card (0.0 a 1.0).
+  final double opacity;
 
   @override
   State<PerformancePanel> createState() => _PerformancePanelState();
@@ -60,11 +65,7 @@ class _PerformancePanelState extends State<PerformancePanel> {
   void _onPanUpdate(DragUpdateDetails details) {
     final card = _measureCard();
     if (card == null) return;
-    final next = _clampOffset(
-      _offset + details.delta,
-      _availableSize,
-      card,
-    );
+    final next = _clampOffset(_offset + details.delta, _availableSize, card);
     if (next == _offset) return;
     setState(() => _offset = next);
   }
@@ -88,7 +89,9 @@ class _PerformancePanelState extends State<PerformancePanel> {
         _offset = effective;
         // Se o card mudar de altura (métricas ativadas) ou a área disponível
         // mudar (painel de anotações), reajusta a posição após o layout.
-        WidgetsBinding.instance.addPostFrameCallback((_) => _clampAfterLayout());
+        WidgetsBinding.instance.addPostFrameCallback(
+          (_) => _clampAfterLayout(),
+        );
         return Stack(
           children: [
             Positioned(
@@ -115,7 +118,9 @@ class _PerformancePanelState extends State<PerformancePanel> {
                           constraints: const BoxConstraints(maxWidth: 260),
                           padding: const EdgeInsets.fromLTRB(12, 10, 12, 10),
                           decoration: BoxDecoration(
-                            color: colorScheme.surface.withValues(alpha: 0.94),
+                            color: colorScheme.surface.withValues(
+                              alpha: widget.opacity,
+                            ),
                             borderRadius: BorderRadius.circular(12),
                             border: Border.all(
                               color: colorScheme.outlineVariant,

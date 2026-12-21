@@ -7,6 +7,8 @@ import 'package:detium/features/markings/data/json_markings_repository.dart';
 import 'package:detium/features/markings/domain/marking.dart';
 import 'package:detium/features/markings/domain/markings_controller.dart';
 import 'package:detium/features/markings/domain/markings_repository.dart';
+import 'package:detium/features/markings/domain/marking_comparison.dart';
+import 'package:detium/features/markings/domain/marking_geometry.dart';
 
 Marking _marking({
   String id = 'm1',

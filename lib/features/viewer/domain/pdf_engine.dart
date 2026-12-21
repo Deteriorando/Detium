@@ -70,7 +70,8 @@ class PdfEngine with ChangeNotifier {
   int get pageCount => _pageCount;
   double get zoomLevel => _zoomLevel;
 
-  String get pageLabel => _pageCount == 0 ? '– / –' : '$_pageNumber / $_pageCount';
+  String get pageLabel =>
+      _pageCount == 0 ? '– / –' : '$_pageNumber / $_pageCount';
   String get zoomLabel => '${(_zoomLevel * 100).round()}%';
 
   bool get canGoPreviousPage => hasDocument && _pageNumber > 1;
@@ -118,11 +119,7 @@ class PdfEngine with ChangeNotifier {
   /// Abre um PDF já conhecido pelo caminho (ex.: item do histórico).
   ///
   /// Retorna `false` quando o arquivo não existe ou não pôde ser aberto.
-  Future<bool> loadFilePath(
-    String path, {
-    String? name,
-    int initialPage = 1,
-  }) {
+  Future<bool> loadFilePath(String path, {String? name, int initialPage = 1}) {
     final fileName = name ?? path.split(Platform.pathSeparator).last;
     return loadSelection(
       PdfSelectionSuccess(name: fileName, path: path),
@@ -238,8 +235,9 @@ class PdfEngine with ChangeNotifier {
   /// que depende do tamanho da página e do viewport.
   void _captureBaseZoom() {
     final zoom = _pdfViewerController.isReady
-        ? _pdfViewerController.currentZoom : 1.0;
-        
+        ? _pdfViewerController.currentZoom
+        : 1.0;
+
     _baseZoom = zoom.isFinite && zoom > 0 ? zoom : 1.0;
     _zoomLevel = minZoom;
   }

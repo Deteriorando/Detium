@@ -71,8 +71,50 @@ class SettingsController extends ChangeNotifier {
     return _apply(_settings.copyWith(viewerMouseScrollAmount: rounded));
   }
 
-  Future<void> setViewerContextMenuPosition(ViewerContextMenuPosition position) {
+  Future<void> setViewerContextMenuPosition(
+    ViewerContextMenuPosition position,
+  ) {
     return _apply(_settings.copyWith(viewerContextMenuPosition: position));
+  }
+
+  Future<void> setTransparencyUseGlobal(bool value) {
+    return _apply(_settings.copyWith(transparencyUseGlobal: value));
+  }
+
+  /// Ajusta a transparência global (0% a 90%, passo de 5%).
+  Future<void> setGlobalTransparency(double value) {
+    final rounded = _normalizeTransparency(value);
+    if (rounded == null) return Future.value();
+    return _apply(_settings.copyWith(globalTransparency: rounded));
+  }
+
+  /// Ajusta a transparência local de um componente (0% a 90%, passo de 5%).
+  Future<void> setComponentTransparency(
+    TransparentComponent component,
+    double value,
+  ) {
+    final rounded = _normalizeTransparency(value);
+    if (rounded == null) return Future.value();
+    return _apply(
+      _settings.copyWith(
+        componentTransparency: {
+          ..._settings.componentTransparency,
+          component: rounded,
+        },
+      ),
+    );
+  }
+
+  /// Valida o intervalo e arredonda para o passo de 5%; nulo se inválido.
+  double? _normalizeTransparency(double value) {
+    if (!value.isFinite ||
+        value < AppSettings.minTransparency ||
+        value > AppSettings.maxTransparency) {
+      return null;
+    }
+    // Divide em vez de multiplicar pelo passo para evitar ruído de ponto
+    // flutuante (ex.: 3 * 0.05 != 0.15).
+    return (value * 20).round() / 20;
   }
 
   Future<void> setDebugEnabled(bool value) {
@@ -80,7 +122,8 @@ class SettingsController extends ChangeNotifier {
   }
 
   Future<void> setDebugRefreshIntervalMs(int value) {
-    if (!AppSettings.debugRefreshIntervalOptions.contains(value)) return Future.value();
+    if (!AppSettings.debugRefreshIntervalOptions.contains(value))
+      return Future.value();
     return _apply(_settings.copyWith(debugRefreshIntervalMs: value));
   }
 

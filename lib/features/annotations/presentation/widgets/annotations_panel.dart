@@ -19,6 +19,7 @@ class AnnotationsPanel extends StatelessWidget {
     required this.documentPath,
     required this.onOpenAnnotation,
     this.onRemove,
+    this.opacity = 1.0,
   });
 
   final AnnotationsController controller;
@@ -29,13 +30,16 @@ class AnnotationsPanel extends StatelessWidget {
   /// painel remove apenas a anotação pelo controller.
   final Future<void> Function(Annotation annotation)? onRemove;
 
+  /// Opacidade do fundo do painel (0.0 a 1.0).
+  final double opacity;
+
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
 
     return Material(
       key: const ValueKey('annotations-panel'),
-      color: theme.colorScheme.surface,
+      color: theme.colorScheme.surface.withValues(alpha: opacity),
       elevation: 8,
       shadowColor: Colors.black.withValues(alpha: 0.3),
       child: DecoratedBox(

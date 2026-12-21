@@ -20,14 +20,26 @@ features.
   dependência entre as features.
 - `ViewerContextMenuPosition { followsPdf, fixedOnScreen }` — posição do menu
   de contexto da seleção: acompanha o PDF ou fica fixa na tela (padrão).
+- `TransparentComponent { floatingToolbar, performancePanel, selectionMenu,
+  annotationsPanel }` — componentes flutuantes com transparência ajustável;
+  cada um guarda o rótulo e a transparência local padrão
+  (`defaultTransparency`: 0.45, 0.05, 0.0 e 0.0).
 - `AppSettings` — objeto imutável com `copyWith`, `toJson`, `fromJson`,
   igualdade e hash. Campos desconhecidos ou inválidos caem nos padrões.
+  Para a transparência guarda `transparencyUseGlobal` (padrão `true`),
+  `globalTransparency` (padrão 0.2) e `componentTransparency` (mapa com os
+  valores locais já escolhidos). Três métodos resolvem o valor efetivo:
+  `localTransparency(c)`, `transparencyOf(c)` (global ou local conforme o modo)
+  e `opacityOf(c)` (`1 - transparencyOf(c)`).
 
 `SettingsController` estende `ChangeNotifier`:
 
 - `load()` carrega uma única vez e preserva o estado padrão em caso de erro.
 - Cada `set...` atualiza o estado, notifica a interface e enfileira a gravação
   (`_writes`) para evitar escritas simultâneas.
+- `setTransparencyUseGlobal`, `setGlobalTransparency` e
+  `setComponentTransparency` alteram a transparência; os dois últimos recusam
+  valores fora de 0.0–0.9 e arredondam para o passo de 5%.
 - `reset()` aplica `const AppSettings()` e persiste.
 - `flush()`/`close()` aguardam as gravações; `dispose()` fecha o repositório.
 
@@ -46,7 +58,13 @@ features.
     "viewerOpenAnnotationsOnStart": false,
     "viewerHighlightColor": "yellow",
     "viewerMouseScrollAmount": 0.4,
-    "viewerContextMenuPosition": "fixedOnScreen"
+    "viewerContextMenuPosition": "fixedOnScreen",
+    "transparencyUseGlobal": false,
+    "globalTransparency": 0.2,
+    "componentTransparency": {
+      "floatingToolbar": 0.45,
+      "annotationsPanel": 0.1
+    }
   }
 }
 ```
@@ -69,7 +87,9 @@ São duas telas independentes:
   `ViewerSettingsView`: `SwitchListTile`s de abertura,
   `SegmentedButton` de `viewerContextMenuPosition` (**Segue o PDF** / **Fixo
   na tela**), `Slider` de `viewerMouseScrollAmount` (0.1 a 1.0, passo 0.1,
-  padrão 0.4), `ChoiceChip`s de cor do marca-texto e a seção de recursos
+  padrão 0.4), `ChoiceChip`s de cor do marca-texto, a seção **Transparência
+  dos componentes** (switch `transparency-use-global` e sliders
+  `transparency-global` ou `transparency-<componente>`) e a seção de recursos
   futuros.
 
 Cada tela envolve o conteúdo em um `ListenableBuilder` para refletir as
@@ -92,6 +112,10 @@ mudanças do controlador. A Home expõe o botão `open-settings` na AppBar, e o
 - espelha `viewerContextMenuPosition` em um `ValueNotifier<bool>` injetado no
   `PdfViewerPage`/`PdfRenderView`; o menu de contexto acompanha o PDF quando
   ativo ou congela a âncora na tela por sessão, sem recarregar o documento;
+- espelha a transparência efetiva em um `ValueNotifier<ViewerOverlayOpacity>`
+  injetado no `PdfViewerPage` (barra, painel de desempenho e menu de seleção) e
+  repassa `opacityOf(annotationsPanel)` ao `AnnotationsPanel` dentro de um
+  `ListenableBuilder` no builder do painel;
 - converte `ViewerHighlightColor` para `MarkingColor` ao criar marcações livres
   e vinculadas.
 
@@ -104,6 +128,48 @@ mudanças do controlador. A Home expõe o botão `open-settings` na AppBar, e o
 `colorScheme.primary/onPrimary`, então a cor de destaque escolhida aparece em
 toda a interface.
 
+## Transparência dos componentes
+
+### Regra de resolução
+
+```text
+transparencyUseGlobal == true   →  transparência = globalTransparency
+transparencyUseGlobal == false  →  transparência = componentTransparency[c]
+                                                   ?? c.defaultTransparency
+opacidade do fundo = 1 - transparência
+```
+
+Os valores locais persistem mesmo com o modo global ligado; só deixam de ser
+usados. A igualdade e o hash de `AppSettings` comparam o valor local *efetivo*
+(com o padrão aplicado), então um mapa vazio e um mapa com os valores padrão são
+considerados iguais e não geram gravação desnecessária.
+
+### Fluxo até a interface
+
+O leitor (`features/viewer`) não depende do domínio de configurações. Por isso o
+`app/` converte as preferências em `ViewerOverlayOpacity` (três `double`s de
+opacidade) e as entrega por `ValueListenable`, no mesmo padrão de
+`mouseScrollAmount` e `contextMenuFollowsPdf`:
+
+| Componente | Como recebe a opacidade | Aplicação |
+|---|---|---|
+| `FloatingToolbar` | `ToolbarOverlay(opacity:)` dentro de um `ValueListenableBuilder` na `PdfViewerPage` | `Colors.black.withValues(alpha: opacity)` no fundo da pílula |
+| `PerformancePanel` | `opacity:` dentro de um `ValueListenableBuilder` na `PdfViewerPage` | `colorScheme.surface.withValues(alpha: opacity)` no card |
+| Menu de seleção | `PdfRenderView.overlayOpacity` lido em `_buildContextMenu` → `buildPdfSelectionContextMenu(opacity:)` | `surfaceContainerHigh.withValues(alpha: opacity)` no `Material` |
+| `AnnotationsPanel` | `opacity:` passado pelo `_buildAnnotationsPanel` do `app/` | `colorScheme.surface.withValues(alpha: opacity)` no `Material` |
+
+O menu de seleção lê o valor no momento em que é construído, então a mudança só
+aparece no próximo menu aberto. Sem `overlayOpacity` injetado (por exemplo em
+testes de widget), o leitor usa `ViewerOverlayOpacity()` com a aparência
+original: 0.55 na barra, 0.95 no painel de desempenho e 1.0 no menu.
+
+### Limitações
+
+- Só a barra tem desfoque de fundo (`BackdropFilter`); nos demais componentes,
+  transparência alta reduz a legibilidade sobre texto do PDF.
+- O painel de desempenho tinha opacidade fixa de 0.94; o padrão local passou a
+  ser 5% de transparência (0.95), por causa do passo de 5% do slider.
+
 ## Testes
 
 | Arquivo | Cobertura |
@@ -114,6 +180,12 @@ toda a interface.
 | `test/settings_page_test.dart` | Tela geral (tema, cor, restaurar, depuração), abertura da tela do visualizador, ajustes no leitor (inclusive posição do menu de contexto e slider de rolagem do mouse), botão `viewer-settings` da AppBar e aplicação do tema no `MaterialApp` |
 | `test/pdf_selection_controller_test.dart` | Seleção rápida, menu de contexto (posição fixa e seguindo o PDF), temas e atalhos |
 | `test/pdf_viewer_params_test.dart` | `scrollByMouseWheel` e delegate de física suave no `PdfViewerParams` |
+
+> **Pendente:** a transparência dos componentes ainda não tem testes. Cobertura
+> sugerida: padrões e regra global/local em `app_settings_test.dart`
+> (`transparencyOf`, JSON com valores inválidos, igualdade com mapa vazio),
+> setters e arredondamento em `settings_controller_test.dart`, e os sliders (modo
+> global × local) em `settings_page_test.dart`.
 
 ## Painel de desempenho
 

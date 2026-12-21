@@ -27,9 +27,14 @@ class ClickSequenceTracker {
   /// [MultiClickAction.selectParagraph] do 4º em diante e
   /// [MultiClickAction.none] antes disso.
   MultiClickAction registerClick(Duration timeStamp, Offset position) {
-    final samePlace = _lastPosition != null && (position - _lastPosition!).distance <= maxDistance;
-    final inTime = _count > 0 && timeStamp >= _lastTime && timeStamp - _lastTime <= interval;
-    
+    final samePlace =
+        _lastPosition != null &&
+        (position - _lastPosition!).distance <= maxDistance;
+    final inTime =
+        _count > 0 &&
+        timeStamp >= _lastTime &&
+        timeStamp - _lastTime <= interval;
+
     _count = (samePlace && inTime) ? _count + 1 : 1;
     _lastTime = timeStamp;
     _lastPosition = position;

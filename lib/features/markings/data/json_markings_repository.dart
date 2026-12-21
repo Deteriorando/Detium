@@ -27,7 +27,8 @@ class JsonMarkingsRepository implements MarkingsRepository {
   final String? _baseDirectory;
 
   Future<File> _file() async {
-    final root = _baseDirectory ?? (await getApplicationSupportDirectory()).path;
+    final root =
+        _baseDirectory ?? (await getApplicationSupportDirectory()).path;
     return File(p.join(root, markingsFolder, markingsFileName));
   }
 
