@@ -87,7 +87,8 @@
    informa o zoom; tudo sincroniza a engine (contagem de páginas, página atual, zoom).
 6. A `PdfViewerPage` avisa o app quando o documento local fica pronto
    (`onDocumentOpened`) e quando a página muda (`onProgressChanged`, com debounce de
-   400 ms e flush ao fechar/sair); o app grava no `ReadingHistory`.
+   400 ms e flush ao fechar/sair); o `ReadingHistoryRecorder` grava no
+   `ReadingHistory`.
 7. Se o arquivo sumir entre a validação e o carregamento, a engine expõe `loadError`
    e o viewer mostra "Arquivo não encontrado" com botão para abrir outro PDF.
 8. A barra flutuante reage ao estado da engine.

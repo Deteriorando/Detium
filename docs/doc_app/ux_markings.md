@@ -121,7 +121,7 @@ Exemplo de conteúdo:
 | Menu | [`lib/features/viewer/presentation/selection/pdf_selection_menu.dart`](../../lib/features/viewer/presentation/selection/pdf_selection_menu.dart) | Itens **Marcar**, **Anotar**, **Copiar** e **Selecionar tudo** |
 | Botão | [`lib/features/viewer/presentation/widgets/floating_toolbar.dart`](../../lib/features/viewer/presentation/widgets/floating_toolbar.dart) | Botão **Marcar seleção** (chave `create-free-marking`) |
 | Pintura | [`lib/features/viewer/domain/marking_overlay.dart`](../../lib/features/viewer/domain/marking_overlay.dart) e [`pdf_render_view.dart`](../../lib/features/viewer/presentation/pdf_render_view.dart) | `MarkingOverlaySpan`, `MarkingOverlayBuilder` e `pagePaintCallbacks` |
-| Composição | [`lib/app/app.dart`](../../lib/app/app.dart) | Cria o controller, converte a seleção, salva marcação livre/vinculada e injeta a pintura no leitor |
+| Composição | [`lib/app/controllers/annotations_markings_orchestrator.dart`](../../lib/app/controllers/annotations_markings_orchestrator.dart) | Converte a seleção, salva marcação livre/vinculada, remove em cascata e injeta a pintura no leitor |
 
 ## Limitações atuais
 

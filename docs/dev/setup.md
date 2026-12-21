@@ -77,7 +77,8 @@ Use `--dest DIR` para escolher outro destino.
 lib/
 ├── main.dart                         # runApp(const DetiumApp())
 ├── app/
-│   └── app.dart                      # DetiumApp: histórico e navegação Home ↔ Viewer
+│   ├── app.dart                      # DetiumApp: composição, tema e ciclo de vida
+│   └── controllers/                  # páginas, anotações/marcações e histórico
 ├── core/
 │   ├── database/app_database.dart    # SQLite em <suporte>/database/detium.db
 │   ├── storage/atomic_file.dart      # Escrita atômica (tmp + rename) dos JSONs

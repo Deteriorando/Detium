@@ -17,7 +17,11 @@ ou testar uma feature isoladamente.
 lib/
 ├── main.dart                         # runApp(const DetiumApp())
 ├── app/
-│   └── app.dart                      # DetiumApp: histórico, navegação Home ↔ Viewer
+│   ├── app.dart                      # DetiumApp: composição, tema e ciclo de vida
+│   └── controllers/
+│       ├── app_pages_controller.dart # navegação Home ↔ Configurações ↔ Viewer
+│       ├── annotations_markings_orchestrator.dart # fluxo anotações ↔ marcações
+│       └── reading_history_recorder.dart # registro de abertura/progresso no histórico
 ├── core/
 │   ├── database/
 │   │   └── app_database.dart         # SQLite em <suporte do app>/database/detium.db
@@ -97,10 +101,18 @@ devolve o `SqliteReadingHistoryRepository` no desktop/mobile.
 
 ### Fluxo entre features
 
-- `app/app.dart` é a camada de composição: cria o `ReadingHistory` e o
-  `AnnotationsController`, monta a `HomePage` e só abre a `PdfViewerPage` depois que
-  o seletor devolve um `PdfSelectionSuccess` ou que um caminho recente passa em
-  `validatePdfPath`.
+- `app/app.dart` é a camada de composição: cria `ReadingHistory`,
+  `AnnotationsController`, `MarkingsController` e `SettingsController`, monta os
+  `ValueNotifier`s de preferências e delega o trabalho aos controladores de
+  `app/controllers/`:
+  - `AppPagesController` mantém o `Navigator`, abre configurações e só empurra a
+    `PdfViewerPage` depois que o seletor devolve um `PdfSelectionSuccess` ou que um
+    caminho recente passa em `validatePdfPath`;
+  - `AnnotationsMarkingsOrchestrator` cuida do diálogo de anotação, da criação da
+    marcação vinculada, da alternância da marcação livre, da remoção em cascata e
+    da pintura das marcações;
+  - `ReadingHistoryRecorder` encaminha abertura e progresso do leitor para o
+    `ReadingHistory`.
 - O `viewer` não conhece o histórico nem a feature de anotações: expõe callbacks
   (`onDocumentOpened`, `onProgressChanged`) conectados ao `ReadingHistory`, e recebe
   do app um `AnnotationsPanelBuilder` e um `AnnotateSelectionCallback` genéricos.
@@ -109,8 +121,9 @@ devolve o `SqliteReadingHistoryRepository` no desktop/mobile.
   seleção só aparece quando o app injeta o callback de criação.
 - A feature `annotations` mantém todos os seus widgets em
   `presentation/widgets/`; o controller e o repositório JSON são independentes do
-  leitor. O app abre o `AnnotationNameDialog`, chama `AnnotationsController.add` e
-  persiste via `JsonAnnotationsRepository` no diretório de suporte do app.
+  leitor. O `AnnotationsMarkingsOrchestrator` abre o `AnnotationNameDialog`, chama
+  `AnnotationsController.add` e persiste via `JsonAnnotationsRepository` no
+  diretório de suporte do app.
 - A `home` conhece o domínio de `history` (`ReadingHistory`/`ReadingHistoryEntry`),
   mas não abre o `viewer` diretamente: recebe callbacks assíncronos
   `onOpenPdf`/`onOpenRecent` (`Future<String?>`, erro ou `null`) e mostra a espera
@@ -185,3 +198,6 @@ features/
   e do visualizador, botão de configuração no leitor e aplicação do tema pelo
   `MaterialApp`.
 - Regras de negócio novas devem entrar como testes unitários de domínio, sem UI.
+- `test/app_pages_controller_test.dart`, `test/annotations_markings_orchestrator_test.dart`
+  e `test/reading_history_recorder_test.dart`: navegação entre páginas, validação
+  de PDFs recentes e fluxo de anotações/marcações/histórico isolados do `app.dart`.

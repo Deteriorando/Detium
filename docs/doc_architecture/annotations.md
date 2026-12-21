@@ -25,7 +25,9 @@ lib/features/annotations/
 ```
 
 A feature não importa o leitor. A composição fica em `lib/app/app.dart`, que cria o
-`AnnotationsController` e entrega ao `PdfViewerPage` um construtor de painel
+`AnnotationsController` e o `AnnotationsMarkingsOrchestrator`
+(`lib/app/controllers/annotations_markings_orchestrator.dart`), e o
+`AppPagesController` entrega ao `PdfViewerPage` um construtor de painel
 (`AnnotationsPanelBuilder`) e um callback de criação (`AnnotateSelectionCallback`).
 Assim o leitor só conhece contratos genéricos e a feature-first continua valendo:
 `viewer` não importa a `presentation` de `annotations`.
@@ -108,14 +110,16 @@ recursivamente na primeira gravação e o conteúdo é:
 `AnnotationsController(repository: createAnnotationsRepository())`, chama `load()`
 sem bloquear a UI e libera no `dispose` quando é dono do controller.
 
-Ao empurrar `PdfViewerPage` (tanto em `_openPdf` quanto em `_openRecent`), o app
-passa:
+O `AppPagesController` empurra `PdfViewerPage` (tanto em `openPdf` quanto em
+`openRecent`) passando callbacks do `AnnotationsMarkingsOrchestrator`:
 
-- `annotationsPanelBuilder: _buildAnnotationsPanel` → monta `AnnotationsPanel`
-  com o controller, o `documentPath` atual e um callback que devolve a página da
-  anotação;
-- `onAnnotateSelection: _annotateSelection` → abre `AnnotationNameDialog`, chama
-  `_annotations.add(...)` e mostra o card flutuante "Anotação salva.".
+- `annotationsPanelBuilder: buildAnnotationsPanel` → monta `AnnotationsPanel`
+  com o controller, o `documentPath` atual, a opacidade/desfoque configurados e um
+  callback que devolve a página da anotação;
+- `onAnnotateSelection: annotateSelection` → abre `AnnotationNameDialog`, chama
+  `annotations.add(...)` e mostra o card flutuante "Anotação salva.";
+- `onRemove` do painel → `removeAnnotation`, que remove a anotação e as marcações
+  vinculadas.
 
 ### 2. Botão de lápis e painel lateral direito
 
@@ -166,7 +170,8 @@ some com o card na hora) e enfileira a regravação do JSON.
 - `PdfViewerPage._handleAnnotateSelection` descobre caminho/nome atuais e chama o
   callback do app. O app abre o `AnnotationNameDialog`, que valida nome não vazio
   (máximo 80 caracteres), mostra prévia do trecho e página, e devolve o nome aparado.
-- Depois de salvar a anotação, `DetiumApp._annotateSelection` chama
+- Depois de salvar a anotação,
+  `AnnotationsMarkingsOrchestrator.annotateSelection` chama
   `MarkingsController.unmarkedSpans` para descontar as áreas já marcadas. Se restar
   algum retângulo novo, chama `MarkingsController.add` com `MarkingMode.annotation` e
   o id da anotação; se tudo já estiver marcado, mantém a marcação existente sem
@@ -179,6 +184,7 @@ some com o card na hora) e enfileira a regravação do JSON.
 | `test/annotations_controller_test.dart` | Modelo/JSON inválido, carga, normalização, ordenação, filtro por documento, remoção, persistência e criação durante carga |
 | `test/json_annotations_repository_test.dart` | Caminho `annotations/annotations.json`, conteúdo versionado, persistência entre instâncias, tolerância a itens/arquivo inválidos |
 | `test/annotations_widget_test.dart` | Card (toque e lixeira sem abrir), painel (filtro, remoção persistida, vazio, toque), diálogo (validação e retorno), lápis ativando/desativando a camada abaixo da AppBar e injeção via `DetiumApp` |
+| `test/annotations_markings_orchestrator_test.dart` | Criação de anotação com marcação vinculada, remoção em cascata e alternância de marcação livre |
 | `test/pdf_engine_test.dart` | `goToPage` com documento, limites e segurança sem documento |
 | `test/pdf_selection_controller_test.dart` | `selectedText()` sem documento retorna `null` |
 

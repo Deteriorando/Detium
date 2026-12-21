@@ -34,7 +34,8 @@ lib/features/markings/
 
 A feature não tem tela própria: o botão e o item de menu vivem no `viewer`, que
 trabalha apenas com a seleção de texto. A composição com o armazenamento fica em
-`lib/app/app.dart`, seguindo o mesmo padrão das anotações.
+`lib/app/controllers/annotations_markings_orchestrator.dart` (criado pelo
+`lib/app/app.dart`), seguindo o mesmo padrão das anotações.
 
 Não existe repositório de marcações em memória no código de produção. O app usa
 somente `JsonMarkingsRepository`; os testes de controller usam um repositório falso
@@ -64,7 +65,8 @@ enum MarkingColor {
 
 `JsonMarkingsRepository` grava o `color.name`; valores desconhecidos caem no
 amarelo. A cor das novas marcações vem da preferência `viewerHighlightColor` das
-configurações do app (convertida para `MarkingColor` em `lib/app/app.dart`), que
+configurações do app (convertida para `MarkingColor` no callback `highlightColor`
+entregue pelo `lib/app/app.dart`), que
 já suporta amarelo, verde, azul e rosa sem migração de dados.
 
 ### `MarkingRect` e `MarkingSpan`
@@ -185,7 +187,7 @@ Dois caminhos acionam o mesmo callback:
   `PdfViewerPage` por `onSelectionControllerCreated`, e o botão usa a seleção atual.
 
 O `PdfViewerPage` descobre caminho/nome do documento e repassa o `SelectionMarkup` ao
-app. `DetiumApp._freeMarking` converte os spans para `MarkingSpan`, consulta
+app. `AnnotationsMarkingsOrchestrator.freeMarking` converte os spans para `MarkingSpan`, consulta
 `MarkingsController.isAlreadyMarked` e:
 
 - se a seleção já estiver marcada, não grava nada e mostra
@@ -217,7 +219,7 @@ documento informado; quando ela detecta um trecho já coberto, o app mostra
 #### Alternância da marcação livre (remover ao marcar de novo)
 
 Quando a seleção tem **exatamente os mesmos caracteres** e a mesma geometria de
-uma marcação livre existente, `DetiumApp._freeMarking` chama
+uma marcação livre existente, `AnnotationsMarkingsOrchestrator.freeMarking` chama
 `MarkingsController.removeMatchingFreeMarking`. A marcação é removida do estado e
 do JSON, funcionando como alternância (clicar em **Marcar** sobre o mesmo trecho
 liga/desliga o destaque).
@@ -227,7 +229,7 @@ caracteres e confere a cobertura geométrica. `removeMatchingFreeMarking` só ag
 quando `marking.mode == MarkingMode.free`; uma marcação vinculada à anotação
 (`MarkingMode.annotation`) retorna `false`, o app mostra o aviso de trecho já
 marcado e a marcação permanece. Marcações vinculadas só são removidas por
-`DetiumApp._removeAnnotation` (botão de lixeira do painel) via
+`AnnotationsMarkingsOrchestrator.removeAnnotation` (botão de lixeira do painel) via
 `removeByAnnotationId`.
 
 #### Remoção das áreas já marcadas
@@ -245,13 +247,14 @@ dos retângulos da seleção, página a página:
 - se nada sobrar, o app trata como trecho já marcado e mostra o popup sem gravar.
 
 `MarkingsController.unmarkedSpans` aplica a subtração somente com as marcações do
-documento atual. `DetiumApp._freeMarking` e `DetiumApp._annotateSelection` passam a
-salvar em `MarkingSpan` apenas essas áreas restantes, de modo que a mesma região
-nunca é pintada duas vezes e o destaque não fica mais escuro a cada marcação.
+documento atual. `AnnotationsMarkingsOrchestrator.freeMarking` e
+`AnnotationsMarkingsOrchestrator.annotateSelection` passam a salvar em `MarkingSpan`
+apenas essas áreas restantes, de modo que a mesma região nunca é pintada duas vezes
+e o destaque não fica mais escuro a cada marcação.
 
 ### 3. Marcação vinculada à anotação
 
-Ao salvar uma anotação, `DetiumApp._annotateSelection`:
+Ao salvar uma anotação, `AnnotationsMarkingsOrchestrator.annotateSelection`:
 
 1. abre o `AnnotationNameDialog` com o texto e a página do `SelectionMarkup`;
 2. chama `AnnotationsController.add` e recebe a anotação criada;
@@ -260,8 +263,9 @@ Ao salvar uma anotação, `DetiumApp._annotateSelection`:
    annotation.id` e a geometria restante. Se tudo já estiver marcado, mantém a
    marcação existente sem duplicar.
 
-Quando a anotação é removida pelo painel, `DetiumApp._removeAnnotation` remove a
-anotação e chama `removeByAnnotationId`, evitando marcações órfãs.
+Quando a anotação é removida pelo painel,
+`AnnotationsMarkingsOrchestrator.removeAnnotation` remove a anotação e chama
+`removeByAnnotationId`, evitando marcações órfãs.
 
 ### 4. Pintura sobre o PDF
 
@@ -278,7 +282,8 @@ typedef MarkingOverlayBuilder =
     List<MarkingOverlaySpan> Function(String documentPath);
 ```
 
-O app converte as marcações persistidas com `_buildMarkingsOverlay`. O
+O app converte as marcações persistidas com
+`AnnotationsMarkingsOrchestrator.buildMarkingOverlay`. O
 `PdfRenderView` registra um `pagePaintCallbacks` que, para cada página visível:
 
 1. pergunta ao builder as marcações do documento;
@@ -298,12 +303,13 @@ parâmetros de pintura.
 ## Composição no app
 
 `DetiumApp` cria (ou recebe em testes) um `MarkingsController`, chama `load()` sem
-bloquear a UI e libera no `dispose` quando é dono do controller. Ao abrir o
-`PdfViewerPage`, injeta:
+bloquear a UI e libera no `dispose` quando é dono do controller. O
+`AnnotationsMarkingsOrchestrator` coordena o controller e o
+`AppPagesController` injeta no `PdfViewerPage`:
 
-- `markingsListenable: _markings`;
-- `markingsOverlayBuilder: _buildMarkingsOverlay`;
-- `onFreeMarking: _freeMarking`.
+- `markingsListenable: orchestrator.markings`;
+- `markingsOverlayBuilder: orchestrator.buildMarkingOverlay`;
+- `onFreeMarking: orchestrator.freeMarking`.
 
 O leitor continua conhecendo apenas `Listenable`, `MarkingOverlayBuilder`,
 `SelectionMarkup` e callbacks — sem importar `Marking`, repositório ou controller.
@@ -316,14 +322,15 @@ O leitor continua conhecendo apenas `Listenable`, `MarkingOverlayBuilder`,
 | `test/json_markings_repository_test.dart` | Caminho `markings/markings.json`, conteúdo versionado, persistência entre instâncias, tolerância a itens/arquivo inválidos |
 | `test/widget_test.dart` | Botão **Marcar seleção** da barra flutuante |
 | `test/annotations_widget_test.dart` | Painel delegando a remoção ao callback do app (usado para remover marcações vinculadas) |
+| `test/annotations_markings_orchestrator_test.dart` | Criação de anotação com marcação vinculada, remoção em cascata e alternância de marcação livre |
 | `test/pdf_selection_controller_test.dart` | `selectedMarkup()` seguro sem documento |
 
 ## Como estender
 
 - **Escolher cores:** o seletor já existe na tela **Configurações do
-  visualizador** e é aplicado em `DetiumApp._highlightColor` ao chamar
-  `MarkingsController.add`. Novas cores podem ser adicionadas aos dois enums
-  mantendo os mesmos nomes.
+  visualizador** e é aplicado no callback `highlightColor` do
+  `AnnotationsMarkingsOrchestrator` ao chamar `MarkingsController.add`. Novas cores
+  podem ser adicionadas aos dois enums mantendo os mesmos nomes.
 - **Remover/editar marcação:** crie uma lista de marcações ou um menu sobre o
   retângulo e use `MarkingsController.remove(id)`. O `Listenable` já repinta o PDF.
 - **Desenho livre/borracha:** o contrato `MarkingOverlaySpan` pode ser estendido com

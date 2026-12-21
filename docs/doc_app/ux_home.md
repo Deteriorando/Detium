@@ -73,7 +73,8 @@ seleção/validação também aparecem no card flutuante na Home.
 | Memória (testes) | [`lib/features/history/data/in_memory_history_repository.dart`](../../lib/features/history/data/in_memory_history_repository.dart) | Mesma semântica sem disco |
 | Abertura do banco | [`lib/core/database/app_database.dart`](../../lib/core/database/app_database.dart) | Abre `<suporte>/database/detium.db` e cria a pasta |
 | Fábrica | [`lib/features/history/data/history_repository_factory.dart`](../../lib/features/history/data/history_repository_factory.dart) | Cria o repositório SQLite local |
-| Ligação com o app | [`lib/app/app.dart`](../../lib/app/app.dart) | Cria o histórico, valida seleção/recentes antes de navegar e registra abertura/progresso |
+| Ligação com o app | [`lib/app/controllers/app_pages_controller.dart`](../../lib/app/controllers/app_pages_controller.dart) | Mantém o navegador, valida seleção/recentes antes de entrar no leitor e abre as telas de configurações |
+| Registro no histórico | [`lib/app/controllers/reading_history_recorder.dart`](../../lib/app/controllers/reading_history_recorder.dart) | Encaminha abertura e progresso do leitor para o `ReadingHistory` |
 
 ## Ainda planejado
 
