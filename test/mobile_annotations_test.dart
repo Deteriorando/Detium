@@ -10,6 +10,7 @@ import 'package:detium/features/annotations/presentation/widgets/annotations_pan
 import 'package:detium/features/history/data/in_memory_history_repository.dart';
 import 'package:detium/features/history/domain/reading_history.dart';
 import 'package:detium/features/viewer/domain/pdf_selection.dart';
+import 'package:detium/features/viewer/presentation/pdf_render_view.dart';
 import 'package:detium/features/viewer/presentation/viewer_page.dart';
 import 'package:detium/mobile/annotations/mobile_annotations_overlay.dart';
 import 'package:detium/mobile/annotations/mobile_annotations_panel.dart';
@@ -90,6 +91,12 @@ void main() {
       );
       await tester.pump();
 
+      final renderSize = tester.getSize(
+        find.byType(PdfRenderView, skipOffstage: false),
+      );
+      expect(renderSize.width, greaterThan(0));
+      expect(renderSize.height, greaterThan(0));
+
       await tester.tap(find.byKey(const ValueKey('toggle-annotations')));
       await tester.pumpAndSettle();
 
@@ -108,7 +115,7 @@ void main() {
           tester.view.physicalSize.height / tester.view.devicePixelRatio;
       expect(sheet.bottom, closeTo(screenHeight, 0.5));
 
-      await tester.tap(find.byKey(const ValueKey('close-annotations')));
+      await tester.tapAt(const Offset(20, 100));
       await tester.pumpAndSettle();
       expect(find.byType(MobileAnnotationsOverlay), findsOneWidget);
       expect(find.byKey(const ValueKey('painel-de-teste')), findsNothing);
@@ -164,8 +171,9 @@ void main() {
     expect(find.byType(AnnotationsPanel), findsNothing);
     expect(find.text('Anotações'), findsOneWidget);
     expect(find.text('Nenhum documento aberto.'), findsOneWidget);
+    expect(find.byKey(const ValueKey('close-annotations')), findsNothing);
 
-    await tester.tap(find.byKey(const ValueKey('close-annotations')));
+    await tester.tap(find.byKey(const ValueKey('toggle-annotations')));
     await tester.pumpAndSettle();
     expect(find.byType(MobileAnnotationsPanel), findsNothing);
 

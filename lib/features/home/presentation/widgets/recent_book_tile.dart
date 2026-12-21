@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../../../../core/platform/app_platform.dart';
 import '../../../history/domain/reading_history_entry.dart';
 
 /// Item da lista de livros recentes na Home.
@@ -18,6 +19,7 @@ class RecentBookTile extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final isMobile = isMobilePlatform;
     final progress = entry.pageCount > 0
         ? 'Página ${entry.resumePage} de ${entry.pageCount}'
         : 'Página ${entry.resumePage}';
@@ -32,7 +34,7 @@ class RecentBookTile extends StatelessWidget {
         side: BorderSide(color: theme.colorScheme.outlineVariant),
       ),
       child: ListTile(
-        isThreeLine: true,
+        isThreeLine: !isMobile,
         contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
         leading: const CircleAvatar(child: Icon(Icons.picture_as_pdf_outlined)),
         title: Text(entry.name, maxLines: 1, overflow: TextOverflow.ellipsis),
@@ -40,12 +42,15 @@ class RecentBookTile extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.start,
           mainAxisSize: MainAxisSize.min,
           children: [
-            Text(
-              entry.path,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: theme.textTheme.bodySmall,
-            ),
+            // No celular, o caminho costuma ser o cache interno do app e não
+            // ajuda a identificar o documento.
+            if (!isMobile)
+              Text(
+                entry.path,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: theme.textTheme.bodySmall,
+              ),
             Text(
               '$progress · $when',
               maxLines: 1,

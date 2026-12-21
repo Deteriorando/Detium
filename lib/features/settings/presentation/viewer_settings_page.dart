@@ -16,9 +16,12 @@ class ViewerSettingsPage extends StatelessWidget {
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(title: const Text('Configurações do visualizador')),
-      body: ListenableBuilder(
-        listenable: controller,
-        builder: (context, _) => ViewerSettingsView(controller: controller),
+      body: SafeArea(
+        top: false,
+        child: ListenableBuilder(
+          listenable: controller,
+          builder: (context, _) => ViewerSettingsView(controller: controller),
+        ),
       ),
     );
   }

@@ -6,9 +6,9 @@ import '../../features/viewer/presentation/components/annotations_overlay.dart';
 
 /// Camada de anotações específica para celular.
 ///
-/// Ocupa a parte inferior do leitor como uma folha, com puxador visual e botão
-/// de fechar, em vez de empurrar o PDF para o lado como o painel lateral do
-/// desktop.
+/// Ocupa a parte inferior do leitor como uma folha, com puxador visual em vez
+/// de empurrar o PDF para o lado como o painel lateral do desktop. Tocar fora
+/// da folha fecha o painel.
 class MobileAnnotationsOverlay extends StatelessWidget {
   const MobileAnnotationsOverlay({
     super.key,
@@ -36,61 +36,77 @@ class MobileAnnotationsOverlay extends StatelessWidget {
       builder: (context, _) {
         final builder = panelBuilder;
         if (!isOpen.value || builder == null) {
-          return const SizedBox.shrink();
+          return const Positioned.fill(child: SizedBox.shrink());
         }
 
         final theme = Theme.of(context);
-        return Positioned(
-          left: 0,
-          right: 0,
-          bottom: 0,
-          height: MediaQuery.sizeOf(context).height * heightFactor,
-          child: Material(
-            key: const ValueKey('mobile-annotations-sheet'),
-            elevation: 16,
-            color: theme.colorScheme.surface,
-            borderRadius: const BorderRadius.vertical(top: Radius.circular(20)),
-            clipBehavior: Clip.antiAlias,
-            child: SafeArea(
-              top: false,
-              child: Column(
+        return Positioned.fill(
+          child: LayoutBuilder(
+            builder: (context, constraints) {
+              final sheetHeight = constraints.maxHeight * heightFactor;
+              return Stack(
                 children: [
-                  SizedBox(
-                    height: 36,
-                    child: Stack(
-                      alignment: Alignment.center,
-                      children: [
-                        Container(
-                          width: 40,
-                          height: 4,
-                          decoration: BoxDecoration(
-                            color: theme.colorScheme.outlineVariant,
-                            borderRadius: BorderRadius.circular(2),
-                          ),
-                        ),
-                        Positioned(
-                          right: 4,
-                          child: IconButton(
-                            key: const ValueKey('close-annotations'),
-                            tooltip: 'Fechar anotações',
-                            icon: const Icon(Icons.close),
-                            onPressed: onClose,
-                          ),
-                        ),
-                      ],
+                  Positioned.fill(
+                    child: GestureDetector(
+                      key: const ValueKey('mobile-annotations-barrier'),
+                      behavior: HitTestBehavior.opaque,
+                      onTap: onClose,
+                      child: ColoredBox(
+                        color: Colors.black.withValues(alpha: 0.25),
+                      ),
                     ),
                   ),
-                  Expanded(
-                    child: ListenableBuilder(
-                      listenable: engine,
-                      builder: (context, _) {
-                        return builder(context, documentPath(), onGoToPage);
-                      },
+                  Positioned(
+                    left: 0,
+                    right: 0,
+                    bottom: 0,
+                    height: sheetHeight,
+                    child: Material(
+                      key: const ValueKey('mobile-annotations-sheet'),
+                      elevation: 16,
+                      color: theme.colorScheme.surface,
+                      borderRadius: const BorderRadius.vertical(
+                        top: Radius.circular(20),
+                      ),
+                      clipBehavior: Clip.antiAlias,
+                      child: SafeArea(
+                        top: false,
+                        child: Column(
+                          children: [
+                            SizedBox(
+                              width: double.infinity,
+                              height: 28,
+                              child: Center(
+                                child: Container(
+                                  width: 40,
+                                  height: 4,
+                                  decoration: BoxDecoration(
+                                    color: theme.colorScheme.outlineVariant,
+                                    borderRadius: BorderRadius.circular(2),
+                                  ),
+                                ),
+                              ),
+                            ),
+                            Expanded(
+                              child: ListenableBuilder(
+                                listenable: engine,
+                                builder: (context, _) {
+                                  return builder(
+                                    context,
+                                    documentPath(),
+                                    onGoToPage,
+                                  );
+                                },
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
                     ),
                   ),
                 ],
-              ),
-            ),
+              );
+            },
           ),
         );
       },

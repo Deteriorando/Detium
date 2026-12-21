@@ -93,83 +93,89 @@ class _HomePageState extends State<HomePage> {
                       ),
                   ],
                 ),
-                body: Center(
-                  child: ConstrainedBox(
-                    constraints: const BoxConstraints(maxWidth: 720),
-                    child: Padding(
-                      padding: const EdgeInsets.fromLTRB(24, 24, 24, 16),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.stretch,
-                        children: [
-                          Icon(
-                            Icons.menu_book_outlined,
-                            size: 56,
-                            color: theme.colorScheme.primary,
-                          ),
-                          const SizedBox(height: 8),
-                          Text(
-                            'Leia melhor. Anote. Volte.',
-                            textAlign: TextAlign.center,
-                            style: theme.textTheme.titleMedium,
-                          ),
-                          const SizedBox(height: 20),
-                          Center(
-                            child: FilledButton.icon(
-                              onPressed: _isWaiting
-                                  ? null
-                                  : () {
-                                      unawaited(
-                                        _runBlocked(
-                                          widget.onOpenPdf,
-                                          message: waitingPdfSelectionMessage,
-                                        ),
-                                      );
-                                    },
-                              icon: const Icon(Icons.folder_open),
-                              label: const Text('Abrir PDF'),
+                body: SafeArea(
+                  top: false,
+                  child: Center(
+                    child: ConstrainedBox(
+                      constraints: const BoxConstraints(maxWidth: 720),
+                      child: Padding(
+                        padding: const EdgeInsets.fromLTRB(24, 24, 24, 16),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          children: [
+                            Icon(
+                              Icons.menu_book_outlined,
+                              size: 56,
+                              color: theme.colorScheme.primary,
                             ),
-                          ),
-                          const SizedBox(height: 28),
-                          Text('Recentes', style: theme.textTheme.titleMedium),
-                          const SizedBox(height: 8),
-                          Expanded(
-                            child: ListenableBuilder(
-                              listenable: widget.history,
-                              builder: (context, _) {
-                                if (widget.history.isLoading) {
-                                  return const Center(
-                                    child: CircularProgressIndicator(),
-                                  );
-                                }
-                                final entries = widget.history.entries;
-                                if (entries.isEmpty) {
-                                  return _EmptyHistory(theme: theme);
-                                }
-                                return ListView.builder(
-                                  padding: const EdgeInsets.only(bottom: 8),
-                                  itemCount: entries.length,
-                                  itemBuilder: (context, index) {
-                                    final entry = entries[index];
-                                    return RecentBookTile(
-                                      entry: entry,
-                                      onOpen: () {
+                            const SizedBox(height: 8),
+                            Text(
+                              'Leia melhor. Anote. Volte.',
+                              textAlign: TextAlign.center,
+                              style: theme.textTheme.titleMedium,
+                            ),
+                            const SizedBox(height: 20),
+                            Center(
+                              child: FilledButton.icon(
+                                onPressed: _isWaiting
+                                    ? null
+                                    : () {
                                         unawaited(
                                           _runBlocked(
-                                            () => widget.onOpenRecent(entry),
-                                            message: waitingPdfOpenMessage,
+                                            widget.onOpenPdf,
+                                            message: waitingPdfSelectionMessage,
                                           ),
                                         );
                                       },
-                                      onRemove: () {
-                                        widget.history.remove(entry.path);
-                                      },
-                                    );
-                                  },
-                                );
-                              },
+                                icon: const Icon(Icons.folder_open),
+                                label: const Text('Abrir PDF'),
+                              ),
                             ),
-                          ),
-                        ],
+                            const SizedBox(height: 28),
+                            Text(
+                              'Recentes',
+                              style: theme.textTheme.titleMedium,
+                            ),
+                            const SizedBox(height: 8),
+                            Expanded(
+                              child: ListenableBuilder(
+                                listenable: widget.history,
+                                builder: (context, _) {
+                                  if (widget.history.isLoading) {
+                                    return const Center(
+                                      child: CircularProgressIndicator(),
+                                    );
+                                  }
+                                  final entries = widget.history.entries;
+                                  if (entries.isEmpty) {
+                                    return _EmptyHistory(theme: theme);
+                                  }
+                                  return ListView.builder(
+                                    padding: const EdgeInsets.only(bottom: 8),
+                                    itemCount: entries.length,
+                                    itemBuilder: (context, index) {
+                                      final entry = entries[index];
+                                      return RecentBookTile(
+                                        entry: entry,
+                                        onOpen: () {
+                                          unawaited(
+                                            _runBlocked(
+                                              () => widget.onOpenRecent(entry),
+                                              message: waitingPdfOpenMessage,
+                                            ),
+                                          );
+                                        },
+                                        onRemove: () {
+                                          widget.history.remove(entry.path);
+                                        },
+                                      );
+                                    },
+                                  );
+                                },
+                              ),
+                            ),
+                          ],
+                        ),
                       ),
                     ),
                   ),

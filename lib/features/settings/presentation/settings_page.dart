@@ -18,20 +18,23 @@ class SettingsPage extends StatelessWidget {
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(title: const Text('Configurações')),
-      body: ListenableBuilder(
-        listenable: controller,
-        builder: (context, _) {
-          return AppSettingsView(
-            controller: controller,
-            onOpenViewerSettings: () {
-              Navigator.of(context).push(
-                MaterialPageRoute<void>(
-                  builder: (_) => ViewerSettingsPage(controller: controller),
-                ),
-              );
-            },
-          );
-        },
+      body: SafeArea(
+        top: false,
+        child: ListenableBuilder(
+          listenable: controller,
+          builder: (context, _) {
+            return AppSettingsView(
+              controller: controller,
+              onOpenViewerSettings: () {
+                Navigator.of(context).push(
+                  MaterialPageRoute<void>(
+                    builder: (_) => ViewerSettingsPage(controller: controller),
+                  ),
+                );
+              },
+            );
+          },
+        ),
       ),
     );
   }

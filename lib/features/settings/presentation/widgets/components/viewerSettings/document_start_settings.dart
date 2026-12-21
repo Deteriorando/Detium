@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 
 import 'dart:async';
 
+import 'package:detium/core/platform/app_platform.dart';
 import 'package:detium/features/settings/domain/settings_controller.dart';
 import 'package:detium/features/settings/presentation/widgets/settings_section.dart';
 
@@ -34,8 +35,10 @@ class DocumentStartSettings extends StatelessWidget {
         SwitchListTile(
           key: const ValueKey('viewer-open-annotations'),
           title: const Text('Abrir painel de anotações'),
-          subtitle: const Text(
-            'Mostra o painel lateral assim que o PDF carregar.',
+          subtitle: Text(
+            isMobilePlatform
+                ? 'Abre a folha de anotações assim que o PDF carregar.'
+                : 'Mostra o painel lateral assim que o PDF carregar.',
           ),
           value: settings.viewerOpenAnnotationsOnStart,
           onChanged: (value) {

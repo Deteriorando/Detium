@@ -35,8 +35,8 @@ funcionais são:
 
 - **Iniciar com seleção de texto:** abre cada documento com a ferramenta de
   seleção ativa, em vez de mover a página.
-- **Abrir painel de anotações:** mostra o painel lateral de anotações assim que
-  o PDF carrega.
+- **Abrir painel de anotações:** mostra o painel lateral (ou a folha inferior, no
+  celular) de anotações assim que o PDF carrega.
 - **Menu de contexto:** escolha entre **Segue o PDF** (o menu acompanha o
   trecho selecionado ao rolar ou mover o documento e pode sair da área visível
   junto com ele, sem ficar preso nas bordas ou na toolbar) e **Fixo na tela**

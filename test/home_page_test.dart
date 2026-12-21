@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
+import 'package:detium/core/platform/app_platform.dart';
 import 'package:detium/features/history/data/in_memory_history_repository.dart';
 import 'package:detium/features/history/domain/reading_history.dart';
 import 'package:detium/features/history/domain/reading_history_entry.dart';
@@ -105,6 +106,42 @@ void main() {
 
     expect(find.text('Alfa.pdf'), findsNothing);
     expect(find.text('Beta.pdf'), findsOneWidget);
+  });
+
+  testWidgets('Home no celular oculta o caminho interno dos recentes', (
+    WidgetTester tester,
+  ) async {
+    setDebugAppPlatformFamily(AppPlatformFamily.mobile);
+    addTearDown(() => setDebugAppPlatformFamily(null));
+
+    final history = ReadingHistory(
+      repository: InMemoryReadingHistoryRepository(),
+    );
+    addTearDown(history.dispose);
+    await history.load();
+    await history.recordOpened(
+      path: '/data/data/com.deteriorando.detium/cache/file.pdf',
+      name: 'Livro.pdf',
+      pageCount: 10,
+      pageNumber: 3,
+    );
+
+    await tester.pumpWidget(
+      MaterialApp(
+        home: HomePage(
+          history: history,
+          onOpenPdf: () async => null,
+          onOpenRecent: (_) async => null,
+        ),
+      ),
+    );
+
+    expect(find.text('Livro.pdf'), findsOneWidget);
+    expect(
+      find.text('/data/data/com.deteriorando.detium/cache/file.pdf'),
+      findsNothing,
+    );
+    expect(find.textContaining('Página 3 de 10'), findsOneWidget);
   });
 
   testWidgets('Home bloqueia enquanto aguarda seleção e mostra o erro', (

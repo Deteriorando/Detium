@@ -386,81 +386,84 @@ class _PdfViewerPageState extends State<PdfViewerPage> {
                       onToggleAnnotations: _toggleAnnotations,
                       onOpenSettings: widget.onOpenViewerSettings,
                     ),
-                    body: Stack(
-                      children: [
-                        Positioned.fill(
-                          child: RepaintBoundary(
-                            child: PdfRenderView(
-                              engine: _pdfEngine,
-                              onSelectPdf: () {
-                                unawaited(_pickAnotherDocument());
-                              },
-                              selectionController: _selectionController,
-                              onAnnotateSelection:
-                                  widget.onAnnotateSelection == null
-                                  ? null
-                                  : _handleAnnotateSelection,
-                              onFreeMarking: widget.onFreeMarking == null
-                                  ? null
-                                  : _handleFreeMarking,
-                              markingsListenable: widget.markingsListenable,
-                              markingsOverlayBuilder:
-                                  widget.markingsOverlayBuilder,
-                              mouseScrollAmount: widget.mouseScrollAmount,
-                              contextMenuFollowsPdf:
-                                  widget.contextMenuFollowsPdf,
-                              overlayAppearance: widget.overlayAppearance,
+                    body: SafeArea(
+                      top: false,
+                      child: Stack(
+                        children: [
+                          Positioned.fill(
+                            child: RepaintBoundary(
+                              child: PdfRenderView(
+                                engine: _pdfEngine,
+                                onSelectPdf: () {
+                                  unawaited(_pickAnotherDocument());
+                                },
+                                selectionController: _selectionController,
+                                onAnnotateSelection:
+                                    widget.onAnnotateSelection == null
+                                    ? null
+                                    : _handleAnnotateSelection,
+                                onFreeMarking: widget.onFreeMarking == null
+                                    ? null
+                                    : _handleFreeMarking,
+                                markingsListenable: widget.markingsListenable,
+                                markingsOverlayBuilder:
+                                    widget.markingsOverlayBuilder,
+                                mouseScrollAmount: widget.mouseScrollAmount,
+                                contextMenuFollowsPdf:
+                                    widget.contextMenuFollowsPdf,
+                                overlayAppearance: widget.overlayAppearance,
+                              ),
                             ),
                           ),
-                        ),
-                        Positioned.fill(
-                          child:
-                              ValueListenableBuilder<ViewerOverlayAppearance>(
-                                valueListenable: _overlayAppearance,
-                                builder: (context, appearance, _) =>
-                                    ToolbarOverlay(
-                                      engine: _pdfEngine,
-                                      opacity: appearance.toolbarOpacity,
-                                      blur: appearance.toolbarBlur,
-                                      onMarkSelection:
-                                          widget.onFreeMarking == null
-                                          ? null
-                                          : () => unawaited(
-                                              _markSelectionFromToolbar(),
-                                            ),
-                                    ),
-                              ),
-                        ),
-                        if (_performanceMonitor != null)
-                          ViewerPerformanceOverlay(
-                            metrics: _performanceMonitor!,
-                            isAnnotationsOpen: _isAnnotationsOpen,
-                            hasAnnotationsPanel:
-                                widget.annotationsPanelBuilder != null,
-                            overlayAppearance: _overlayAppearance,
-                            annotationsPanelWidth: isMobile
-                                ? 0
-                                : _annotationsPanelWidth,
+                          Positioned.fill(
+                            child:
+                                ValueListenableBuilder<ViewerOverlayAppearance>(
+                                  valueListenable: _overlayAppearance,
+                                  builder: (context, appearance, _) =>
+                                      ToolbarOverlay(
+                                        engine: _pdfEngine,
+                                        opacity: appearance.toolbarOpacity,
+                                        blur: appearance.toolbarBlur,
+                                        onMarkSelection:
+                                            widget.onFreeMarking == null
+                                            ? null
+                                            : () => unawaited(
+                                                _markSelectionFromToolbar(),
+                                              ),
+                                      ),
+                                ),
                           ),
-                        if (isMobile)
-                          MobileAnnotationsOverlay(
-                            engine: _pdfEngine,
-                            isOpen: _isAnnotationsOpen,
-                            panelBuilder: widget.annotationsPanelBuilder,
-                            documentPath: _currentDocumentId,
-                            onGoToPage: _goToAnnotationPage,
-                            onClose: _closeAnnotations,
-                          )
-                        else
-                          AnnotationsOverlay(
-                            engine: _pdfEngine,
-                            isOpen: _isAnnotationsOpen,
-                            panelBuilder: widget.annotationsPanelBuilder,
-                            documentPath: _currentDocumentId,
-                            onGoToPage: _goToAnnotationPage,
-                            width: _annotationsPanelWidth,
-                          ),
-                      ],
+                          if (_performanceMonitor != null)
+                            ViewerPerformanceOverlay(
+                              metrics: _performanceMonitor!,
+                              isAnnotationsOpen: _isAnnotationsOpen,
+                              hasAnnotationsPanel:
+                                  widget.annotationsPanelBuilder != null,
+                              overlayAppearance: _overlayAppearance,
+                              annotationsPanelWidth: isMobile
+                                  ? 0
+                                  : _annotationsPanelWidth,
+                            ),
+                          if (isMobile)
+                            MobileAnnotationsOverlay(
+                              engine: _pdfEngine,
+                              isOpen: _isAnnotationsOpen,
+                              panelBuilder: widget.annotationsPanelBuilder,
+                              documentPath: _currentDocumentId,
+                              onGoToPage: _goToAnnotationPage,
+                              onClose: _closeAnnotations,
+                            )
+                          else
+                            AnnotationsOverlay(
+                              engine: _pdfEngine,
+                              isOpen: _isAnnotationsOpen,
+                              panelBuilder: widget.annotationsPanelBuilder,
+                              documentPath: _currentDocumentId,
+                              onGoToPage: _goToAnnotationPage,
+                              width: _annotationsPanelWidth,
+                            ),
+                        ],
+                      ),
                     ),
                   ),
                 ),
