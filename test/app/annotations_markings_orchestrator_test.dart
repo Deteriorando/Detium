@@ -13,7 +13,7 @@ import 'package:detium/features/settings/domain/settings_repository.dart';
 import 'package:detium/features/settings/domain/app_settings.dart';
 import 'package:detium/features/viewer/domain/selection/selection_markup.dart';
 
-import 'support/memory_markings_repository.dart';
+import '../support/memory_markings_repository.dart';
 
 class _MemorySettingsRepository implements SettingsRepository {
   @override

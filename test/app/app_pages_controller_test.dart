@@ -23,7 +23,7 @@ import 'package:detium/features/viewer/domain/pdf_selection.dart';
 import 'package:detium/features/viewer/domain/performance/performance_metric.dart';
 import 'package:detium/features/viewer/presentation/viewer_page.dart';
 
-import 'support/memory_markings_repository.dart';
+import '../support/memory_markings_repository.dart';
 
 class _MemorySettingsRepository implements SettingsRepository {
   @override
