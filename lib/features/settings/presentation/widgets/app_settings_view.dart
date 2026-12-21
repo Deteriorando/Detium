@@ -3,10 +3,10 @@ import 'dart:async';
 import 'package:material_ui/material_ui.dart';
 
 import '../../domain/settings_controller.dart';
-import 'components/generalSettings/appearance_settings.dart';
-import 'components/generalSettings/debug_metrics_settings.dart';
-import 'components/generalSettings/debug_settings.dart';
-import 'components/generalSettings/viewer_entry_settings.dart';
+import 'components/general_settings/appearance_settings.dart';
+import 'components/general_settings/debug_metrics_settings.dart';
+import 'components/general_settings/debug_settings.dart';
+import 'components/general_settings/viewer_entry_settings.dart';
 
 class AppSettingsView extends StatelessWidget {
   const AppSettingsView({
