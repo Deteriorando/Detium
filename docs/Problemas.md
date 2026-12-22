@@ -221,7 +221,7 @@ crescia por ciclo.
   `PdfViewer` ser desmontado.
 
 **Validação:** sonda release com `PdfEngine`/`PdfRenderView` reais e
-`assets/pdf/pdftest.pdf` (481 páginas), 20 ciclos de abrir → rolar/zoom → fechar:
+`test/fixtures/pdftest.pdf` (481 páginas), 20 ciclos de abrir → rolar/zoom → fechar:
 o pico caiu de ~225–260 MB para ~160–173 MB e o RSS pós-fechamento estabilizou em
 ~160–171 MB (antes ~225–260 MB e subindo). Detalhes em
 [Tratamento de Memória](doc_render/memory_manager.md).

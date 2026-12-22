@@ -115,7 +115,7 @@ baixou o pico de ~257 MB para ~206 MB.
 ### Liberação ao fechar o visualizador (Linux/glibc)
 
 Investigação feita com uma sonda release usando `PdfEngine` e `PdfRenderView` reais
-(abrir `assets/pdf/pdftest.pdf`, 481 páginas; aguardar renderizar; avançar duas
+(abrir `test/fixtures/pdftest.pdf`, 481 páginas; aguardar renderizar; avançar duas
 páginas; zoom 150%; fechar/descartar; repetir 20 ciclos) e `ProcessInfo.currentRss`
 + `/proc/self/smaps_rollup` + `malloc_stats()`.
 

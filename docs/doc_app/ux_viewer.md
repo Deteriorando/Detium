@@ -211,4 +211,4 @@ O usuário poderá alternar entre duas propostas de interação nas configuraç�
 - [ ] Escolha de cores, borracha e desenho livre
 - [ ] Modo Zen
 - [ ] Arrastar e soltar arquivo na janela
-- [ ] Abrir o PDF de exemplo em `assets/pdf/pdftest.pdf`
+- [ ] Abrir o PDF de exemplo em `test/fixtures/pdftest.pdf`

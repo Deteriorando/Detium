@@ -16,7 +16,7 @@ Muitas pessoas vão falar que já existem ferramentas parecidas ou iguais a um l
 ## 📚 Índice
 
 ### 📱 Interface do Flutter
-- [Módulo Home](doc_app/ux_home.md) — ✅ desktop Linux (mobile em validação)
+- [Módulo Home](doc_app/ux_home.md) — ✅ desktop Linux e Android
 - [Visualizador PDF & Ferramentas](doc_app/ux_viewer.md) — ✅ MVP implementado
 - [Anotações de texto](doc_app/ux_annotations.md) — ✅ implementado (JSON local)
 - [Marcações de texto](doc_app/ux_markings.md) — ✅ marcação livre e vinculada (JSON local)

@@ -2,7 +2,7 @@
 
 # Arquitetura Feature-first
 
-> **Status:** ✅ aplicada — features `home`, `history`, `annotations` e `viewer` vivem em `lib/features/`.
+> **Status:** ✅ aplicada — features `home`, `history`, `annotations`, `markings`, `settings` e `viewer` vivem em `lib/features/`.
 
 ## Por que Feature-first
 
@@ -24,77 +24,120 @@ lib/
 │       └── reading_history_recorder.dart # registro de abertura/progresso no histórico
 ├── core/
 │   ├── database/
-│   │   └── app_database.dart         # SQLite em <suporte>/database/detium.db (sqflite no mobile, FFI no desktop)
+│   │   └── app_database.dart         # SQLite em <suporte>/database/detium.db
+│   ├── memory/
+│   │   └── native_memory_trimmer.dart # malloc_trim(0) no Linux
 │   ├── platform/
 │   │   └── app_platform.dart         # detecção central desktop/mobile
 │   ├── storage/
 │   │   └── atomic_file.dart          # escrita atômica (tmp + rename) dos JSONs
 │   └── widgets/
-│       ├── blocking_wait_overlay.dart # bloqueio modal de espera
-│       └── waiting_messages.dart      # mensagens de espera
-├── mobile/                           # código exclusivo de celular (Android/iOS)
+│       ├── blocking_wait_overlay.dart
+│       ├── floating_message.dart
+│       └── waiting_messages.dart
+├── mobile/                           # apresentação/adaptadores exclusivos de celular
 │   ├── annotations/
-│   │   ├── mobile_annotations_overlay.dart # folha inferior com puxador e fechar
+│   │   ├── mobile_annotations_overlay.dart # folha inferior com puxador
 │   │   └── mobile_annotations_panel.dart   # painel compacto de anotações
 │   └── platform/
 │       └── mobile_database_factory.dart    # fábrica nativa do sqflite
 └── features/
     ├── annotations/
     │   ├── data/
-    │   │   ├── annotations_repository_factory.dart # devolve JsonAnnotationsRepository
-    │   │   ├── json_annotations_repository.dart    # <suporte>/annotations/annotations.json
-    │   │   └── in_memory_annotations_repository.dart # testes
+    │   │   ├── annotations_repository_factory.dart
+    │   │   ├── in_memory_annotations_repository.dart
+    │   │   └── json_annotations_repository.dart
     │   ├── domain/
-    │   │   ├── annotation.dart                     # modelo + JSON
-    │   │   ├── annotations_controller.dart         # ChangeNotifier + fila de gravação
-    │   │   └── annotations_repository.dart         # contrato de persistência
-    │   └── presentation/
-    │       └── widgets/
-    │           ├── annotation_card.dart
-    │           ├── annotation_name_dialog.dart
-    │           └── annotations_panel.dart
+    │   │   ├── annotation.dart
+    │   │   ├── annotations_controller.dart
+    │   │   └── annotations_repository.dart
+    │   └── presentation/widgets/
+    │       ├── annotation_card.dart
+    │       ├── annotation_name_dialog.dart
+    │       ├── annotations_list.dart      # compartilhado desktop/mobile
+    │       └── annotations_panel.dart
     ├── home/
     │   └── presentation/
     │       ├── home_page.dart
-    │       └── widgets/
-    │           └── recent_book_tile.dart
+    │       └── widgets/recent_book_tile.dart
     ├── history/
     │   ├── data/
-    │   │   ├── history_repository_factory.dart   # devolve SqliteReadingHistoryRepository
-    │   │   ├── sqlite_history_repository.dart
-    │   │   └── in_memory_history_repository.dart # testes
+    │   │   ├── history_repository_factory.dart
+    │   │   ├── in_memory_history_repository.dart
+    │   │   └── sqlite_history_repository.dart
     │   └── domain/
-    │       ├── reading_history.dart              # ChangeNotifier
+    │       ├── reading_history.dart
     │       ├── reading_history_entry.dart
     │       └── reading_history_repository.dart
+    ├── markings/
+    │   ├── data/
+    │   │   ├── json_markings_repository.dart
+    │   │   └── markings_repository_factory.dart
+    │   └── domain/
+    │       ├── marking.dart
+    │       ├── marking_comparison.dart
+    │       ├── marking_coordinator.dart
+    │       ├── marking_geometry.dart
+    │       ├── marking_overlay.dart
+    │       ├── markings_controller.dart
+    │       └── markings_repository.dart
+    ├── settings/
+    │   ├── data/
+    │   │   ├── json_settings_repository.dart
+    │   │   └── settings_repository_factory.dart
+    │   ├── domain/
+    │   │   ├── app_settings.dart
+    │   │   ├── settings_controller.dart
+    │   │   └── settings_repository.dart
+    │   └── presentation/
+    │       ├── settings_page.dart
+    │       ├── viewer_settings_page.dart
+    │       └── widgets/
+    │           ├── app_settings_view.dart
+    │           ├── settings_section.dart
+    │           ├── viewer_settings_view.dart
+    │           ├── components/general_settings/
+    │           └── components/viewer_settings/
     └── viewer/
-        ├── data/                     # integração com plataforma
+        ├── data/
         │   └── pdf_file_picker.dart  # seletor + validações do PDF
-        ├── domain/                   # regras, sem dependência de widgets
-        │   ├── pdf_engine.dart       # PdfEngine (ChangeNotifier)
-        │   ├── pdf_selection.dart    # resultado da seleção validada
-        │   ├── marking_overlay.dart  # contrato de pintura das marcações
-        │   ├── pdf_tool.dart         # enum PdfTool
+        ├── domain/
+        │   ├── overlay_appearance.dart
+        │   ├── pdf_engine.dart
+        │   ├── pdf_selection.dart
+        │   ├── pdf_tool.dart
+        │   ├── performance/performance_metric.dart
         │   └── selection/
-        │       ├── selection_markup.dart     # texto + geometria da seleção
-        │       ├── click_sequence.dart       # contagem de cliques múltiplos
-        │       └── text_selection_range.dart # linha/parágrafo por geometria
-        └── presentation/             # UI da feature
+        │       ├── click_sequence.dart
+        │       ├── selection_markup.dart
+        │       └── text_selection_range.dart
+        └── presentation/
             ├── viewer_page.dart
-            ├── pdf_render_view.dart  # ciclo de vida, fonte e tema
-            ├── pdf_viewer_params.dart # PdfViewerParams + pintura das marcações
-            ├── pdf_viewer_key_handler.dart # teclado: zoom + seleção
+            ├── pdf_render_view.dart
+            ├── pdf_render_view_listeners.dart
+            ├── pdf_viewer_params.dart
+            ├── pdf_viewer_key_handler.dart
             ├── pdf_engine_provider.dart
-            ├── keyboard_zoom.dart    # atalhos Ctrl/Cmd + / - / 0
+            ├── keyboard_zoom.dart
+            ├── components/
+            │   ├── annotations_overlay.dart
+            │   └── viewer_performance_overlay.dart
+            ├── performance/
+            │   ├── performance_monitor.dart
+            │   └── performance_panel.dart
             ├── selection/
-            │   ├── pdf_selection_controller.dart # seleção/cópia/atalhos de seleção
-            │   └── pdf_selection_menu.dart # menu de contexto pt-BR
+            │   ├── pdf_selection_controller.dart
+            │   └── pdf_selection_menu.dart
             └── widgets/
                 ├── floating_toolbar.dart
+                ├── floating_toolbar_actions.dart
+                ├── overlay_blur.dart
+                ├── page_jump_card.dart
                 ├── pdf_viewer_states.dart
                 ├── toolbar_button.dart
-                ├── toolbar_overlay.dart # barra sobre o PDF
-                └── viewer_app_bar.dart # AppBar do leitor
+                ├── toolbar_overlay.dart
+                ├── viewer_app_bar.dart
+                └── viewer_app_bar_actions.dart
 ```
 
 O `PdfEngine` não importa widgets nem o `file_picker`: depende apenas de
@@ -192,43 +235,42 @@ features/
 
 ## Testes
 
-- `test/widget_test.dart`: Home com histórico vazio, bloqueio/seleção que só entra no
-  leitor após sucesso e barra flutuante reagindo à engine.
-- `test/pdf_engine_test.dart`: estado inicial, troca de ferramenta, throttle de zoom,
-  revisão do documento, abertura por caminho e segurança das ações sem documento.
-- `test/home_page_test.dart`: lista de recentes, retomada, remoção, formatação de
-  datas, bloqueio de espera na Home e no viewer.
-- `test/pdf_file_picker_test.dart`: validações de caminho (existente, ausente,
-  vazio e extensão).
-- `test/reading_history_test.dart`: regras do histórico (ordem, limite, progresso,
-  remoção e persistência).
-- `test/sqlite_history_repository_test.dart`: pasta `database/`, schema, limite,
-  persistência entre instâncias e uso da fábrica padrão em isolate.
-- `test/keyboard_zoom_test.dart`: atalhos de zoom (`Ctrl/Cmd` + `+`/`-`/`0`),
-  passos, limites, modificador e no-op sem documento.
-- `test/text_selection_range_test.dart` e `test/pdf_selection_controller_test.dart`:
-  seleção de linha/parágrafo por geometria, sequência de cliques e segurança das ações
-  do controller sem documento.
-- `test/pdf_viewer_states_test.dart`: estados de carregamento/vazio/erro do viewer.
-- `test/annotations_controller_test.dart`: JSON do modelo, validações, carga/
-  ordenação/filtro, adição/remoção, persistência e merge durante o carregamento.
-- `test/json_annotations_repository_test.dart`: caminho e formato do arquivo JSON,
-  persistência entre instâncias e tolerância a dados inválidos.
-- `test/atomic_file_test.dart`: escrita atômica dos JSONs (criação, substituição e
-  limpeza do temporário em caso de falha).
-- `test/annotations_widget_test.dart`: card, painel (inclusive remoção pelo botão
-  de lixeira), diálogo, botão de lápis ativando/desativando a camada abaixo da
-  AppBar e injeção do painel via `DetiumApp`.
-- `test/app_settings_test.dart`, `test/settings_controller_test.dart`,
-  `test/json_settings_repository_test.dart` e `test/settings_page_test.dart`:
-  preferências (padrões, JSON, persistência, restauração), telas separadas do app
-  e do visualizador, botão de configuração no leitor e aplicação do tema pelo
-  `MaterialApp`.
-- Regras de negócio novas devem entrar como testes unitários de domínio, sem UI.
-- `test/app_pages_controller_test.dart`, `test/annotations_markings_orchestrator_test.dart`
-  e `test/reading_history_recorder_test.dart`: navegação entre páginas, validação
-  de PDFs recentes e fluxo de anotações/marcações/histórico isolados do `app.dart`.
-- `test/app_platform_test.dart`: classificação desktop/mobile e escolha da fábrica
-  SQLite por plataforma.
-- `test/mobile_annotations_test.dart`: painel mobile, folha inferior de anotações
-  no leitor Android e injeção via `DetiumApp`.
+Os testes espelham a estrutura de `lib/`:
+
+```text
+test/
+├── app/                 # composição, navegação e orquestração
+├── core/                # plataforma, storage, memória e widgets genéricos
+├── features/
+│   ├── annotations/
+│   ├── history/
+│   ├── home/
+│   ├── markings/
+│   ├── settings/
+│   └── viewer/
+├── mobile/              # painel/folha de anotações no celular
+├── support/             # dublês compartilhados
+└── fixtures/            # PDFs de teste (fora do bundle de produção)
+```
+
+Cobertura principal:
+
+- `test/app/`: Home, bloqueio de seleção, navegação entre páginas, fluxo
+  anotações/marcações/histórico e barra flutuante reagindo à engine.
+- `test/core/`: detecção desktop/mobile, fábrica SQLite, escrita atômica dos
+  JSONs, `malloc_trim` e mensagens flutuantes.
+- `test/features/annotations/`: modelo/JSON, controller, persistência, card,
+  painel, diálogo e injeção do painel via `DetiumApp`.
+- `test/features/history/`: regras do histórico, schema SQLite, limite,
+  persistência entre instâncias e fábrica em isolate.
+- `test/features/home/`: recentes, retomada, remoção, datas e bloqueio de espera.
+- `test/features/markings/`: modelo, geometria, comparação, controller e
+  persistência JSON.
+- `test/features/settings/`: preferências, persistência, telas separadas e
+  aplicação do tema pelo `MaterialApp`.
+- `test/features/viewer/`: engine, seletor, atalhos, seleção de texto, estados,
+  parâmetros de pintura, performance e aparência dos overlays.
+- `test/mobile/`: painel mobile, folha inferior e injeção no leitor Android.
+
+Regras de negócio novas devem entrar como testes unitários de domínio, sem UI.
+Os fixtures de PDF ficam em `test/fixtures/` e não são empacotados no app.
