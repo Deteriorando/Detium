@@ -269,7 +269,9 @@ bool _breaksParagraph(
       if ((bounds.left - p.left).abs() > lineHeight * 1.5) continue;
       if (bounds.right > columnRight) columnRight = bounds.right;
     }
-    if (columnRight - p.right > lineHeight * 2) return true;
+    final columnWidth = columnRight - p.left;
+    final shortThreshold = math.max(lineHeight * 3, columnWidth * 0.2);
+    if (columnRight - p.right > shortThreshold) return true;
   }
   return false;
 }

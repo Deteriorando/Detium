@@ -169,6 +169,98 @@ void main() {
       expect(second, isNotNull);
       expect(second!.text, 'cc\ndd');
     });
+
+    test('seleciona parágrafo curto de uma única linha', () {
+      final text = _buildPageText([
+        (text: 'Curto.', left: 50, top: 100),
+        (
+          text: 'Um parágrafo bem mais longo que ocupa a coluna inteira.',
+          left: 50,
+          top: 88,
+        ),
+        (text: 'e continua na linha seguinte.', left: 50, top: 76),
+      ]);
+
+      final range = selectParagraphAt(text, 2);
+      expect(range, isNotNull);
+      expect(range!.text, 'Curto.');
+      expect(range.start, 0);
+      expect(range.end, 'Curto.'.length);
+    });
+
+    test('seleciona parágrafo longo distribuído em várias linhas', () {
+      final text = _buildPageText([
+        (text: 'Este parágrafo ocupa', left: 50, top: 100),
+        (text: 'várias linhas visuais', left: 50, top: 88),
+        (text: 'até o final.', left: 50, top: 76),
+        (text: 'Novo parágrafo aqui.', left: 62, top: 64),
+      ]);
+
+      final range = selectParagraphAt(text, 16);
+      expect(range, isNotNull);
+      expect(
+        range!.text,
+        'Este parágrafo ocupa\nvárias linhas visuais\naté o final.',
+      );
+    });
+
+    test('separa parágrafos consecutivos com quebra visual próxima', () {
+      final text = _buildPageText([
+        (text: 'Fim do primeiro parágrafo.', left: 50, top: 100),
+        (text: 'Início do segundo parágrafo, mais longo.', left: 50, top: 88),
+        (text: 'continuação do segundo parágrafo.', left: 50, top: 76),
+      ]);
+
+      final first = selectParagraphAt(text, 4);
+      expect(first, isNotNull);
+      expect(first!.text, 'Fim do primeiro parágrafo.');
+
+      final second = selectParagraphAt(text, text.fullText.indexOf('segundo'));
+      expect(second, isNotNull);
+      expect(
+        second!.text,
+        'Início do segundo parágrafo, mais longo.\n'
+        'continuação do segundo parágrafo.',
+      );
+    });
+
+    test('inicia no meio do parágrafo e expande até seus limites', () {
+      final text = _buildPageText([
+        (text: 'Linha inicial do bloco', left: 50, top: 100),
+        (text: 'linha central com palavras', left: 50, top: 88),
+        (text: 'e fechamento do bloco.', left: 50, top: 76),
+        (text: 'Outro bloco começa depois.', left: 50, top: 52),
+      ]);
+
+      final middle = text.fullText.indexOf('palavras') + 3;
+      final range = selectParagraphAt(text, middle);
+      expect(range, isNotNull);
+      expect(
+        range!.text,
+        'Linha inicial do bloco\n'
+        'linha central com palavras\n'
+        'e fechamento do bloco.',
+      );
+    });
+
+    test('preserva pontuação e espaços internos entre blocos distintos', () {
+      final text = _buildPageText([
+        (text: '  Primeira frase: sim, claro!  ', left: 50, top: 100),
+        (text: '  Continuação (com parênteses). ', left: 50, top: 88),
+        (text: 'Segundo bloco, outro texto.', left: 50, top: 50),
+      ]);
+
+      final first = selectParagraphAt(text, 8);
+      expect(first, isNotNull);
+      expect(
+        first!.text,
+        'Primeira frase: sim, claro!  \n  Continuação (com parênteses).',
+      );
+
+      final second = selectParagraphAt(text, text.fullText.indexOf('bloco'));
+      expect(second, isNotNull);
+      expect(second!.text, 'Segundo bloco, outro texto.');
+    });
   });
 
   group('findClosestTextIndex', () {
@@ -181,11 +273,7 @@ void main() {
       expect(findClosestTextIndex(text, const PdfPoint(52, 82)), 6);
       expect(findClosestTextIndex(text, const PdfPoint(500, 500)), isNull);
       expect(
-        findClosestTextIndex(
-          text,
-          const PdfPoint(500, 500),
-          maxDistance: 1000,
-        ),
+        findClosestTextIndex(text, const PdfPoint(500, 500), maxDistance: 1000),
         isNotNull,
       );
     });
