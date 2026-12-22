@@ -120,7 +120,7 @@ Exemplo de conteúdo:
 | Leitura da seleção | [`lib/features/viewer/presentation/selection/pdf_selection_controller.dart`](../../lib/features/viewer/presentation/selection/pdf_selection_controller.dart) | `selectedMarkup()` e ações de cópia/seleção |
 | Menu | [`lib/features/viewer/presentation/selection/pdf_selection_menu.dart`](../../lib/features/viewer/presentation/selection/pdf_selection_menu.dart) | Itens **Marcar**, **Anotar**, **Copiar** e **Selecionar tudo** |
 | Botão | [`lib/features/viewer/presentation/widgets/floating_toolbar.dart`](../../lib/features/viewer/presentation/widgets/floating_toolbar.dart) | Botão **Marcar seleção** (chave `create-free-marking`) |
-| Pintura | [`lib/features/viewer/domain/marking_overlay.dart`](../../lib/features/viewer/domain/marking_overlay.dart) e [`pdf_render_view.dart`](../../lib/features/viewer/presentation/pdf_render_view.dart) | `MarkingOverlaySpan`, `MarkingOverlayBuilder` e `pagePaintCallbacks` |
+| Pintura | [`lib/features/markings/domain/marking_overlay.dart`](../../lib/features/markings/domain/marking_overlay.dart) e [`render/pdf_render_view.dart`](../../lib/features/viewer/presentation/render/pdf_render_view.dart) | `MarkingOverlaySpan`, `MarkingOverlayBuilder` e `pagePaintCallbacks` |
 | Composição | [`lib/app/controllers/annotations_markings_orchestrator.dart`](../../lib/app/controllers/annotations_markings_orchestrator.dart) | Converte a seleção, salva marcação livre/vinculada, remove em cascata e injeta a pintura no leitor |
 
 ## Limitações atuais

@@ -2,7 +2,7 @@
 
 # Arquitetura Feature-first
 
-> **Status:** ✅ aplicada — features `home`, `history`, `annotations`, `markings`, `settings` e `viewer` vivem em `lib/features/`.
+> **Status:** ✅ aplicada — features `home`, `history`, `library`, `discovery`, `annotations`, `markings`, `settings` e `viewer` vivem em `lib/features/`.
 
 ## Por que Feature-first
 
@@ -24,10 +24,15 @@ lib/
 │       └── reading_history_recorder.dart # registro de abertura/progresso no histórico
 ├── core/
 │   ├── database/
-│   │   └── app_database.dart         # SQLite em <suporte>/database/detium.db
+│   │   ├── app_database.dart         # SQLite em <suporte>/database/detium.db
+│   │   └── app_database_schema.dart  # schema v2 compartilhado e migração incremental
+│   ├── files/
+│   │   ├── content_hash.dart         # SHA-256 incremental sob demanda
+│   │   └── file_path_identity.dart   # normalização POSIX/Windows e nome do arquivo
 │   ├── memory/
 │   │   └── native_memory_trimmer.dart # malloc_trim(0) no Linux
 │   ├── platform/
+│   │   ├── app_capabilities.dart     # supportsPdfDiscovery (desktop Linux/Windows)
 │   │   └── app_platform.dart         # detecção central desktop/mobile
 │   ├── storage/
 │   │   └── atomic_file.dart          # escrita atômica (tmp + rename) dos JSONs
@@ -56,10 +61,24 @@ lib/
     │       ├── annotation_name_dialog.dart
     │       ├── annotations_list.dart      # compartilhado desktop/mobile
     │       └── annotations_panel.dart
+    ├── discovery/
+    │   ├── data/
+    │   │   ├── directory_picker.dart        # escolher diretório (file_picker)
+    │   │   ├── io_pdf_discovery.dart        # varredura dart:io (Linux/Windows)
+    │   │   └── pdf_discovery_factory.dart   # cria serviço somente se suportado
+    │   └── domain/
+    │       ├── discovery_directory.dart
+    │       ├── pdf_discovery.dart
+    │       └── pdf_discovery_controller.dart
     ├── home/
     │   └── presentation/
     │       ├── home_page.dart
-    │       └── widgets/recent_book_tile.dart
+    │       └── widgets/
+    │           ├── card_rail.dart
+    │           ├── discovered_pdf_card.dart
+    │           ├── library_document_card.dart
+    │           ├── pdf_square_card.dart
+    │           └── recent_book_tile.dart
     ├── history/
     │   ├── data/
     │   │   ├── history_repository_factory.dart
@@ -69,6 +88,17 @@ lib/
     │       ├── reading_history.dart
     │       ├── reading_history_entry.dart
     │       └── reading_history_repository.dart
+    ├── library/
+    │   ├── data/
+    │   │   ├── in_memory_library_repository.dart
+    │   │   ├── io_library_file_inspector.dart
+    │   │   ├── library_repository_factory.dart
+    │   │   └── sqlite_library_repository.dart
+    │   └── domain/
+    │       ├── library_controller.dart
+    │       ├── library_document.dart
+    │       ├── library_file_inspector.dart
+    │       └── library_repository.dart
     ├── markings/
     │   ├── data/
     │   │   ├── json_markings_repository.dart
@@ -107,6 +137,7 @@ lib/
         │   ├── pdf_engine.dart
         │   ├── pdf_selection.dart
         │   ├── pdf_tool.dart
+        │   ├── selection_handle_shape.dart
         │   ├── performance/performance_metric.dart
         │   └── selection/
         │       ├── click_sequence.dart
@@ -121,6 +152,7 @@ lib/
             ├── render/
             │   ├── pdf_render_view.dart
             │   ├── pdf_render_view_listeners.dart
+            │   ├── pdf_selection_handles.dart
             │   └── pdf_viewer_params.dart
             ├── performance/
             │   ├── performance_monitor.dart
@@ -154,20 +186,28 @@ O `ReadingHistory` também não importa widgets: depende de `foundation` e do co
 `ReadingHistoryRepository`. A fábrica `history/data/history_repository_factory.dart`
 devolve o `SqliteReadingHistoryRepository` no desktop/mobile.
 
+`LibraryController` depende apenas de `LibraryRepository` e
+`LibraryFileInspector`, e `PdfDiscoveryController` depende do contrato
+`PdfDiscovery` e de `LibraryController` — nenhum deles importa widgets.
+`IoPdfDiscovery` usa `dart:io` somente em `features/discovery/data/` e é criado
+por `createPdfDiscovery()` apenas quando `supportsPdfDiscovery` é verdadeiro.
+
 ### Fluxo entre features
 
 - `app/app.dart` é a camada de composição: cria `ReadingHistory`,
-  `AnnotationsController`, `MarkingsController` e `SettingsController`, monta os
+  `AnnotationsController`, `MarkingsController`, `SettingsController`,
+  `LibraryController` e (quando suportado) `PdfDiscoveryController`, monta os
   `ValueNotifier`s de preferências e delega o trabalho aos controladores de
   `app/controllers/`:
   - `AppPagesController` mantém o `Navigator`, abre configurações e só empurra a
     `PdfViewerPage` depois que o seletor devolve um `PdfSelectionSuccess` ou que um
-    caminho recente passa em `validatePdfPath`;
+    caminho recente, da biblioteca ou encontrado passa em `validatePdfPath`;
   - `AnnotationsMarkingsOrchestrator` cuida do diálogo de anotação, da criação da
     marcação vinculada, da alternância da marcação livre, da remoção em cascata e
     da pintura das marcações;
   - `ReadingHistoryRecorder` encaminha abertura e progresso do leitor para o
-    `ReadingHistory`.
+    `ReadingHistory` e cadastra o PDF aberto na biblioteca via
+    `LibraryController.addFromPath`.
 - O `viewer` não conhece o histórico nem a feature de anotações: expõe callbacks
   (`onDocumentOpened`, `onProgressChanged`) conectados ao `ReadingHistory`, e recebe
   do app um `AnnotationsPanelBuilder` e um `AnnotateSelectionCallback` genéricos.
@@ -179,22 +219,36 @@ devolve o `SqliteReadingHistoryRepository` no desktop/mobile.
   leitor. O `AnnotationsMarkingsOrchestrator` abre o `AnnotationNameDialog`, chama
   `AnnotationsController.add` e persiste via `JsonAnnotationsRepository` no
   diretório de suporte do app.
-- A `home` conhece o domínio de `history` (`ReadingHistory`/`ReadingHistoryEntry`),
-  mas não abre o `viewer` diretamente: recebe callbacks assíncronos
-  `onOpenPdf`/`onOpenRecent` (`Future<String?>`, erro ou `null`) e mostra a espera
-  bloqueante e o erro em card flutuante de aviso.
+- A `home` conhece os domínios de `history` (`ReadingHistory`/`ReadingHistoryEntry`),
+  `library` (`LibraryController`/`LibraryDocument`) e `discovery`
+  (`PdfDiscoveryController`/`DiscoveredPdf`), mas não abre o `viewer` diretamente:
+  recebe callbacks assíncronos `onOpenPdf`/`onOpenRecent`/
+  `onOpenLibraryDocument`/`onOpenDiscoveredPdf` (`Future<String?>`, erro ou
+  `null`) e mostra a espera bloqueante e o erro em card flutuante de aviso.
 - O `viewer` também recebe um `PdfPicker` injetável; ao trocar de PDF, usa o mesmo
-  fluxo bloqueante (seletor → validação → `PdfEngine.loadSelection`).
-- `core/database` só cuida de abrir o SQLite; o schema da tabela fica na feature
-  `history`. `resolveAppDatabaseFactory` escolhe `sqflite` no Android/iOS
+  fluxo bloqueante (seletor → validação → `PdfEngine.loadSelection`). O formato
+  das alças mobile chega ao viewer como `ValueListenable<PdfSelectionHandleShape>`
+  e só é aplicado no `PdfRenderView` quando `isMobilePlatform`.
+- `core/database` cuida de abrir o SQLite e centraliza o schema compartilhado
+  (`app_database_schema.dart`, versão 2, tabelas `reading_history` e `pdfs`) com
+  migrações incrementais via `ALTER TABLE`, sem recriar tabelas ou apagar dados.
+  As features `history` e `library` usam os mesmos helpers e o mesmo
+  `detium.db`. `resolveAppDatabaseFactory` escolhe `sqflite` no Android/iOS
   (`mobile/platform/mobile_database_factory.dart`) e `sqflite_common_ffi` no
   desktop. `core/widgets` guarda widgets genéricos sem conhecer features
-  (`BlockingWaitOverlay`).
+  (`BlockingWaitOverlay`); `core/files` guarda normalização de caminho e hash de
+  conteúdo; `core/platform/app_capabilities.dart` centraliza
+  `supportsPdfDiscovery`.
+- A descoberta fica isolada da UI (`features/discovery/domain`) e da biblioteca;
+  a `HomePage` só conversa com `PdfDiscoveryController` e com os callbacks do
+  `app/`, sem importar `dart:io`. No Android `createPdfDiscovery()` retorna
+  `null` e a Home mostra o estado indisponível sem controles de busca.
 - A UI compartilhada se adapta quando a diferença é pequena (ex.: a barra
-  flutuante rola horizontalmente em telas estreitas e `ViewerSettingsView` oculta
-  as seções de menu de contexto/rolagem com mouse no celular). Quando o layout ou
-  a interação divergem de verdade, o componente específico vai para `lib/mobile/`
-  e é escolhido em um único ponto adaptativo: `PdfViewerPage` usa
+  flutuante rola horizontalmente em telas estreitas,
+  `ViewerSettingsView` oculta as seções de menu de contexto/rolagem com mouse e
+  exibe as alças de seleção só no celular). Quando o layout ou a interação
+  divergem de verdade, o componente específico vai para `lib/mobile/` e é
+  escolhido em um único ponto adaptativo: `PdfViewerPage` usa
   `MobileAnnotationsOverlay` no celular e `AnnotationsOverlay` no desktop;
   `AnnotationsMarkingsOrchestrator` monta `MobileAnnotationsPanel` ou
   `AnnotationsPanel`. Regras de negócio, controllers e repositórios continuam
@@ -211,9 +265,10 @@ devolve o `SqliteReadingHistoryRepository` no desktop/mobile.
 - Todo acesso ao banco deve passar pelo repositório da feature; operações de disco
   não rodam na thread de UI.
 - Detecção de plataforma usa apenas `isMobilePlatform`/`isDesktopPlatform`
-  (`core/platform/app_platform.dart`); testes substituem a família com
-  `setDebugAppPlatformFamily`. Não espalhar `Platform.isAndroid`/`Platform.isLinux`
-  na UI.
+  (`core/platform/app_platform.dart`) e capacidades específicas ficam em
+  `core/platform/app_capabilities.dart` (hoje `supportsPdfDiscovery`); testes
+  substituem a família com `setDebugAppPlatformFamily`. Não espalhar
+  `Platform.isAndroid`/`Platform.isLinux` na UI.
 - `lib/mobile/` só pode conter apresentação/adaptadores específicos de celular;
   domínio, controllers e persistência continuam compartilhados em `features/` e
   `core/`. Se um widget mobile precisar de dados da feature, ele reutiliza o

@@ -24,6 +24,10 @@ Preferências gerais do aplicativo:
 - **Aparência → Cor de destaque:** azul, verde, roxo, laranja ou verde-água. A
   cor é usada como semente do `ColorScheme` do Material e tinge botões, chips,
   AppBars e demais componentes.
+- **Aparência → Arredondamento dos cartões de PDF:** slider de 0 a 24 px (padrão
+  12 px, passo de 1 px) que controla o raio dos cantos dos cartões quadrados da
+  Home (Minha biblioteca, PDFs encontrados e Favoritos). O formato quadrado é
+  mantido em qualquer valor.
 - **Visualizador:** atalho que abre a tela separada de configurações do leitor.
 - **Restaurar padrões:** devolve todas as preferências (inclusive as do
   visualizador) ao padrão de fábrica.
@@ -51,6 +55,12 @@ funcionais são:
   leitor aberto e fica persistida.
 - **Cor do marca-texto:** amarelo, verde, azul ou rosa. A cor escolhida é usada
   nas novas marcações livres e nas marcações criadas junto com anotações.
+- **Alças de seleção de texto (somente mobile):** escolha entre **Circular**
+  (padrão), **Triangular** e **Quadrada** para os indicadores de ajuste da
+  seleção de texto no visualizador. A seção aparece apenas quando
+  `isMobilePlatform` é verdadeiro; nas opções de desktop ela não é exibida e o
+  visualizador mantém o desenho padrão do pdfrx. A alteração vale na hora para o
+  leitor aberto e fica persistida.
 - **Transparência dos componentes:** controla o quanto o fundo das camadas
   flutuantes deixa o PDF aparecer por trás. Veja a seção
   [Transparência dos componentes](#transparência-dos-componentes) abaixo.
@@ -135,19 +145,29 @@ Regras que valem nos dois modos:
 - **Arquivo:** `<suporte do app>/settings/settings.json`, com `version` e o
   objeto `settings`. No Linux, fica em `~/.local/share/<app>/settings/`.
 - **Tolerância:** campos ausentes ou inválidos caem nos padrões (`light`,
-  `blue`, marca-texto `yellow`, menu de contexto `fixedOnScreen`, transparência
-  global ligada em 20%, desfoque global desligado e desfoque padrão por
-  componente, switches desligados). Valores de transparência fora de 0%–90%,
-  valores de desfoque (global ou local) fora de 0–32 px e componentes
-  desconhecidos em `componentTransparency`/`componentBlur` são ignorados.
+  `blue`, arredondamento dos cartões `12` px, lista vazia de diretórios de
+  pesquisa, alça de seleção mobile `circular`, marca-texto `yellow`, menu de
+  contexto `fixedOnScreen`, transparência global ligada em 20%, desfoque global
+  desligado e desfoque padrão por componente, switches desligados). Valores de
+  arredondamento fora de 0–24 px caem no padrão na leitura e são recusados pelo
+  controller; valores de transparência fora de 0%–90%, valores de desfoque
+  (global ou local) fora de 0–32 px e componentes desconhecidos em
+  `componentTransparency`/`componentBlur` são ignorados. Diretórios de pesquisa
+  com caminho vazio/inválido são descartados e duplicados são removidos
+  preservando a ordem.
 - **Tema:** `DetiumApp` escuta o `SettingsController` e reconstrói o
   `MaterialApp` com `theme`, `darkTheme` e `themeMode` derivados das
   preferências.
+- **Home:** `pdfCardCornerRadius` é lido pelos cartões quadrados das seções da
+  Home e `discoveryDirectories` alimenta a área de descoberta no desktop.
 - **Visualizador:** as opções de abertura são passadas ao `PdfViewerPage`, o
   botão `viewer-settings` da AppBar do leitor abre a tela separada, a cor do
-  marca-texto é convertida para `MarkingColor` no `app/`, e o posicionamento do
+  marca-texto é convertida para `MarkingColor` no `app/`, o posicionamento do
   menu de contexto é espelhado em um `ValueNotifier<bool>` injetado no leitor
-  (atualizado na hora sem recarregar o PDF). A aparência efetiva (opacidade e
+  (atualizado na hora sem recarregar o PDF) e o formato mobile das alças de
+  seleção é convertido para `PdfSelectionHandleShape` em um
+  `ValueNotifier` aplicado somente quando `isMobilePlatform` (no desktop
+  `buildSelectionHandle` continua nulo). A aparência efetiva (opacidade e
   desfoque) da barra, do painel de desempenho e do menu de seleção é calculada
   no `app/` e espelhada em um `ValueNotifier<ViewerOverlayAppearance>`; a
   opacidade e o desfoque do painel de anotações são aplicados direto no builder
@@ -183,8 +203,9 @@ O painel usa os valores persistidos em `settings.json` (`debugEnabled`,
 | Repositório | [`lib/features/settings/data/json_settings_repository.dart`](../../lib/features/settings/data/json_settings_repository.dart) | Leitura/gravação de `settings.json` |
 | Tela geral | [`lib/features/settings/presentation/settings_page.dart`](../../lib/features/settings/presentation/settings_page.dart) | AppBar **Configurações** e conteúdo geral do app |
 | Tela do visualizador | [`lib/features/settings/presentation/viewer_settings_page.dart`](../../lib/features/settings/presentation/viewer_settings_page.dart) | AppBar **Configurações do visualizador** e conteúdo do leitor |
-| Conteúdo do app | [`lib/features/settings/presentation/widgets/app_settings_view.dart`](../../lib/features/settings/presentation/widgets/app_settings_view.dart) | Tema, cor de destaque, atalho para o visualizador e restauração dos padrões |
-| Conteúdo do visualizador | [`lib/features/settings/presentation/widgets/viewer_settings_view.dart`](../../lib/features/settings/presentation/widgets/viewer_settings_view.dart) | Opções de abertura, posição do menu de contexto, slider de rolagem do mouse, cor do marca-texto, sliders de transparência (global e por componente), sliders de desfoque (global e por componente) e lista de recursos futuros |
+| Conteúdo do app | [`lib/features/settings/presentation/widgets/app_settings_view.dart`](../../lib/features/settings/presentation/widgets/app_settings_view.dart) | Tema, cor de destaque, atalho para o visualizador, arredondamento dos cartões de PDF e restauração dos padrões |
+| Conteúdo do visualizador | [`lib/features/settings/presentation/widgets/viewer_settings_view.dart`](../../lib/features/settings/presentation/widgets/viewer_settings_view.dart) | Opções de abertura, posição do menu de contexto, slider de rolagem do mouse, cor do marca-texto, alças de seleção mobile, sliders de transparência (global e por componente), sliders de desfoque (global e por componente) e lista de recursos futuros |
+| Alças de seleção mobile | [`lib/features/settings/presentation/widgets/viewer_settings/mobile_selection_handle_settings.dart`](../../lib/features/settings/presentation/widgets/viewer_settings/mobile_selection_handle_settings.dart) | Seletor Circular/Triangular/Quadrada exibido somente no mobile |
 | Aparência das camadas | [`lib/features/viewer/domain/overlay_appearance.dart`](../../lib/features/viewer/domain/overlay_appearance.dart) | `ViewerOverlayAppearance`: opacidade e desfoque de barra, painel de desempenho e menu de seleção entregues ao leitor sem acoplá-lo às configurações |
 | Controlador de páginas | [`lib/app/controllers/app_pages_controller.dart`](../../lib/app/controllers/app_pages_controller.dart) | `AppPagesController`: mantém o `Navigator`, abre configurações e só entra no leitor após PDF validado |
 | Orquestração de anotações/marcações | [`lib/app/controllers/annotations_markings_orchestrator.dart`](../../lib/app/controllers/annotations_markings_orchestrator.dart) | `AnnotationsMarkingsOrchestrator`: diálogo, marcação vinculada, alternância livre, remoção em cascata e painel |

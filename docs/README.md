@@ -16,11 +16,11 @@ Muitas pessoas vão falar que já existem ferramentas parecidas ou iguais a um l
 ## 📚 Índice
 
 ### 📱 Interface do Flutter
-- [Módulo Home](doc_app/ux_home.md) — ✅ desktop Linux e Android
-- [Visualizador PDF & Ferramentas](doc_app/ux_viewer.md) — ✅ MVP implementado
+- [Módulo Home](doc_app/ux_home.md) — ✅ biblioteca, descoberta (desktop), favoritos e recentes; desktop Linux/Windows e Android
+- [Visualizador PDF & Ferramentas](doc_app/ux_viewer.md) — ✅ MVP implementado, com alças de seleção mobile e parágrafos
 - [Anotações de texto](doc_app/ux_annotations.md) — ✅ implementado (JSON local)
 - [Marcações de texto](doc_app/ux_markings.md) — ✅ marcação livre e vinculada (JSON local)
-- [Configurações](doc_app/ux_settings.md) — ✅ telas do app e do visualizador
+- [Configurações](doc_app/ux_settings.md) — ✅ telas do app e do visualizador, incluindo cartões e alças mobile
 - [Concorrência e Isolates](doc_app/concurrency.md)
 
 ### ⚙️ Renderização
@@ -33,6 +33,8 @@ Muitas pessoas vão falar que já existem ferramentas parecidas ou iguais a um l
 - [Adaptação para Mobile](doc_architecture/mobile.md)
 - [Sistema de anotações — implementação](doc_architecture/annotations.md)
 - [Sistema de marcações — implementação](doc_architecture/markings.md)
+- [Biblioteca e favoritos — implementação](doc_architecture/library.md)
+- [Descoberta de PDFs — implementação](doc_architecture/discovery.md)
 - [Configurações — implementação](doc_architecture/settings.md)
 
 ### 🔧 Desenvolvimento

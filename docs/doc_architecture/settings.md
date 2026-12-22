@@ -20,6 +20,10 @@ features.
   dependência entre as features.
 - `ViewerContextMenuPosition { followsPdf, fixedOnScreen }` — posição do menu
   de contexto da seleção: acompanha o PDF ou fica fixa na tela (padrão).
+- `MobileSelectionHandleShape { circular, triangular, square }` — formato das
+  alças/indicadores de seleção de texto aplicados somente no visualizador
+  mobile (`PdfSelectionHandleShape` no viewer). `circular` é o padrão e valores
+  desconhecidos no JSON caem nele.
 - `TransparentComponent { floatingToolbar, performancePanel, selectionMenu,
   annotationsPanel }` — componentes flutuantes com transparência e desfoque
   ajustáveis; cada um guarda o rótulo, a transparência local padrão
@@ -27,6 +31,15 @@ features.
   pixels (`defaultBlur`: 16.0, 0.0, 0.0 e 0.0).
 - `AppSettings` — objeto imutável com `copyWith`, `toJson`, `fromJson`,
   igualdade e hash. Campos desconhecidos ou inválidos caem nos padrões.
+  Também guarda:
+  - `pdfCardCornerRadius` — raio dos cantos dos cartões quadrados da Home,
+    padrão 12.0 no intervalo fechado de 0.0 a 24.0 px (valores inválidos na
+    leitura caem no padrão e o controller recusa valores fora da faixa);
+  - `discoveryDirectories` — `List<DiscoveryDirectory>` em ordem de prioridade,
+    validada/deduplicada por caminho normalizado preservando a ordem (o tipo
+    `DiscoveryDirectory` é exportado por `app_settings.dart`);
+  - `mobileSelectionHandleShape` — `MobileSelectionHandleShape`, padrão
+    `circular`.
   Para a transparência guarda `transparencyUseGlobal` (padrão `true`),
   `globalTransparency` (padrão 0.2) e `componentTransparency` (mapa com os
   valores locais já escolhidos). Três métodos resolvem o valor efetivo:
@@ -49,6 +62,11 @@ features.
   desfoque global (0–32 px, passo de 1 px).
 - `setComponentBlur` altera o desfoque local de um componente e aplica a mesma
   faixa, passo e arredondamento.
+- `setPdfCardCornerRadius` valida o raio no intervalo 0–24 px e persiste.
+- `addDiscoveryDirectory`, `removeDiscoveryDirectory` e
+  `setDiscoveryDirectoryRecursive` mantêm a lista de diretórios
+  validada/deduplicada preservando a ordem e a recursividade individual.
+- `setMobileSelectionHandleShape` altera o formato das alças mobile.
 - `reset()` aplica `const AppSettings()` e persiste.
 - `flush()`/`close()` aguardam as gravações; `dispose()` fecha o repositório.
 
@@ -63,6 +81,11 @@ features.
   "settings": {
     "themeMode": "dark",
     "accentColor": "teal",
+    "pdfCardCornerRadius": 12.0,
+    "discoveryDirectories": [
+      {"path": "/home/usuario/Documentos", "recursive": true}
+    ],
+    "mobileSelectionHandleShape": "circular",
     "viewerStartWithSelection": true,
     "viewerOpenAnnotationsOnStart": false,
     "viewerHighlightColor": "yellow",
@@ -95,20 +118,23 @@ produção.
 São duas telas independentes:
 
 - `SettingsPage` — título **Configurações**, corpo `AppSettingsView`:
-  `SegmentedButton` de tema, `ChoiceChip`s de cor de destaque, atalho
+  `SegmentedButton` de tema, `ChoiceChip`s de cor de destaque, slider
+  **Arredondamento dos cartões de PDF** (0–24 px, padrão 12 px), atalho
   **Configurações do visualizador** e botão **Restaurar padrões**. O atalho
   empurra `ViewerSettingsPage` com o mesmo controlador.
 - `ViewerSettingsPage` — título **Configurações do visualizador**, corpo
   `ViewerSettingsView`: `SwitchListTile`s de abertura,
   `SegmentedButton` de `viewerContextMenuPosition` (**Segue o PDF** / **Fixo
   na tela**), `Slider` de `viewerMouseScrollAmount` (0.1 a 1.0, passo 0.1,
-  padrão 0.4), `ChoiceChip`s de cor do marca-texto, a seção **Transparência
-  dos componentes** (switch `transparency-use-global` e sliders
+  padrão 0.4), `ChoiceChip`s de cor do marca-texto, a seção mobile **Alças de
+  seleção de texto** (`SegmentedButton` Circular/Triangular/Quadrada), a seção
+  **Transparência dos componentes** (switch `transparency-use-global` e sliders
   `transparency-global` ou `transparency-<componente>`), a seção **Desfoque
   dos componentes** (switch `blur-use-global` e sliders `blur-global` ou
   `blur-<componente>`, 0–32 px, passo de 1 px) e a seção de recursos futuros.
   No celular (`isMobilePlatform`), as seções **Menu de contexto** e **Rolagem
-  com o mouse** são ocultas por serem específicas de desktop.
+  com o mouse** são ocultas por serem específicas de desktop; a seção de alças
+  de seleção só é exibida no celular.
 
 Cada tela envolve o conteúdo em um `ListenableBuilder` para refletir as
 mudanças do controlador. A Home expõe o botão `open-settings` na AppBar, e o
@@ -135,6 +161,10 @@ mudanças do controlador. A Home expõe o botão `open-settings` na AppBar, e o
   painel de desempenho e menu de seleção) e repassa `opacityOf`/`blurOf` do
   painel de anotações ao `AnnotationsPanel` dentro de um `ListenableBuilder` no
   builder do painel;
+- converte `MobileSelectionHandleShape` em `PdfSelectionHandleShape` e espelha
+  em um `ValueNotifier` injetado no leitor; no `PdfRenderView`, o
+  `buildSelectionHandle` só é preenchido quando `isMobilePlatform` é verdadeiro,
+  mantendo o desktop com o desenho padrão (`buildSelectionHandle: null`);
 - converte `ViewerHighlightColor` para `MarkingColor` ao criar marcações livres
   e vinculadas.
 
@@ -219,10 +249,10 @@ painel de anotações reaproveitam o recorte/retângulo do próprio `Material`.
 
 | Arquivo | Cobertura |
 |---|---|
-| `test/app_settings_test.dart` | Padrões, `copyWith`, JSON completo, tolerância a campos inválidos, desfoque global/local, JSON de desfoque e rótulos |
-| `test/settings_controller_test.dart` | Carga, alterações com notificação/persistência, no-op sem mudança, desfoque global/local e restauração dos padrões |
+| `test/app_settings_test.dart` | Padrões, `copyWith`, JSON completo, tolerância a campos inválidos, desfoque global/local, arredondamento dos cartões, diretórios de descoberta (ordem/deduplicação), alça mobile e rótulos |
+| `test/settings_controller_test.dart` | Carga, alterações com notificação/persistência, no-op sem mudança, desfoque global/local, raio dos cartões, diretórios (adicionar/remover/recursividade), alça mobile e restauração dos padrões |
 | `test/json_settings_repository_test.dart` | Caminho do arquivo, formato, persistência entre instâncias, arquivo vazio/corrompido e formato plano |
-| `test/settings_page_test.dart` | Tela geral (tema, cor, restaurar, depuração), abertura da tela do visualizador, ajustes no leitor (inclusive posição do menu de contexto, slider de rolagem do mouse e desfoque global/local), botão `viewer-settings` da AppBar e aplicação do tema no `MaterialApp` |
+| `test/settings_page_test.dart` | Tela geral (tema, cor, arredondamento dos cartões, restaurar, depuração), abertura da tela do visualizador, ajustes no leitor (inclusive posição do menu de contexto, slider de rolagem do mouse, desfoque global/local e alças de seleção mobile ocultas no desktop), botão `viewer-settings` da AppBar e aplicação do tema no `MaterialApp` |
 | `test/pdf_selection_controller_test.dart` | Seleção rápida, menu de contexto (posição fixa, seguindo o PDF e desfoque), temas e atalhos |
 | `test/overlay_appearance_test.dart` | `OverlayBlur` condicional e aplicação do desfoque na barra, no painel de desempenho e no painel de anotações |
 | `test/pdf_viewer_params_test.dart` | `scrollByMouseWheel` e delegate de física suave no `PdfViewerParams` |

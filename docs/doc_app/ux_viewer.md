@@ -2,7 +2,7 @@
 
 # Módulo de Visualização do PDF e Ferramentas (Viewer Feature)
 
-> **Status:** ✅ funcional (MVP). A Home lista os livros recentes; o visualizador abre PDFs, retoma a última página pelo histórico, navega páginas, aplica zoom, alterna entre mover e selecionar texto, salva anotações em um painel lateral direito e destaca trechos com marca-texto livre ou vinculado às anotações.
+> **Status:** ✅ funcional (MVP). A Home lista biblioteca, PDFs encontrados (desktop), favoritos e recentes; o visualizador abre PDFs, retoma a última página pelo histórico, navega páginas, aplica zoom, alterna entre mover e selecionar texto, salva anotações em um painel lateral direito e destaca trechos com marca-texto livre ou vinculado às anotações.
 > O restante desta página separa o que **já existe** do que é **visão de produto**.
 
 ## ✅ Estado atual (implementado)
@@ -18,7 +18,8 @@
 | Barra flutuante | Pílula com blur (`BackdropFilter`) configurável e fundo com transparência configurável, aparece somente com documento aberto |
 | Ferramenta mover (pan) | Desativa a seleção de texto; a navegação usa scroll/arrasto do viewer, com roda do mouse animada por física suave e distância configurável |
 | Ferramenta seleção | `textSelectionParams.enabled: true`; arrastar seleciona texto (inclusive entre páginas), duplo clique seleciona a palavra, triplo clique seleciona a linha, quatro cliques selecionam o parágrafo e o clique simples limpa a seleção já no `pointer up` (sem esperar o timeout de duplo clique do `GestureDetector`); cliques no menu de contexto, arrastos, cancelamentos e long press preservam a seleção |
-| Seleção por linha/parágrafo | Triplo/quádruplo clique convertem o ponto clicado para coordenadas da página, carregam o texto estruturado do `pdfrx` (`PdfPageTextCache`) e aplicam `setTextSelectionPointRange`; a linha visual vai até a quebra `\n` e o parágrafo é delimitado por linha vazia, espaçamento vertical maior, mudança de alinhamento/indentação ou linha anterior curta |
+| Seleção por linha/parágrafo | Triplo/quádruplo clique convertem o ponto clicado para coordenadas da página, carregam o texto estruturado do `pdfrx` (`PdfPageTextCache`) e aplicam `setTextSelectionPointRange`; a linha visual vai até a quebra `\n` e o parágrafo é delimitado por linha vazia, espaçamento vertical maior, mudança de alinhamento/indentação ou linha anterior curta. No caso de parágrafos longos em várias linhas, a linha só é considerada curta quando sobra mais que `max(3 × altura da linha, 20% da largura da coluna)`, evitando cortar o parágrafo por pequenas variações de largura; o intervalo sempre abrange o parágrafo inteiro, mesmo iniciado no meio, e respeita pontuação/espaços internos e limites entre blocos |
+| Alças de seleção (mobile) | No celular, o formato das alças de seleção é configurável em **Configurações do visualizador → Alças de seleção de texto** (Circular padrão, Triangular ou Quadrada) via `PdfTextSelectionParams.buildSelectionHandle`. No desktop a configuração não aparece e o `buildSelectionHandle` permanece nulo (desenho padrão do pdfrx) |
 | Copiar texto | Menu de contexto (botão direito) e `Ctrl/Cmd+C` copiam a seleção mantendo-a ativa, com aviso "Texto copiado." em card flutuante com fade; `Ctrl/Cmd+A` seleciona tudo e `Esc` limpa; PDFs sem permissão de cópia mostram "Este PDF não permite copiar texto." |
 | Menu de contexto | Itens próprios em português ("Marcar", "Anotar", "Copiar" e "Selecionar tudo") via `buildContextMenu`; painel amplo com ícones, espaçamento entre botões, divisor entre anotações e ações de cópia/seleção e cores do tema claro/escuro; a posição é configurável em **Configurações do visualizador** para seguir o PDF (acompanhando o trecho ao rolar/arrastar, inclusive saindo da área visível sem grudar na toolbar) ou ficar fixa na tela; em ambos os modos ignora arrastos e o menu só fecha com clique fora, ação escolhida ou `Esc` |
 | Anotações | Seleção de texto → **Anotar** no menu de contexto abre o diálogo de nome e salva em `<suporte>/annotations/annotations.json`; o lápis na AppBar abre o painel lateral direito no desktop ou uma folha inferior no celular (`MobileAnnotationsOverlay`/`MobileAnnotationsPanel`), com cards (nome, página e horário estático) que navegam à página salva. Cada anotação também cria uma marcação vinculada. Detalhes em [Anotações de texto](ux_annotations.md) |
@@ -43,19 +44,22 @@
 | Ferramentas | [`lib/features/viewer/domain/pdf_tool.dart`](../../lib/features/viewer/domain/pdf_tool.dart) | Enum `PdfTool` |
 | Injeção | [`lib/features/viewer/presentation/pdf_engine_provider.dart`](../../lib/features/viewer/presentation/pdf_engine_provider.dart) | `InheritedNotifier` que expõe a engine aos widgets |
 | Seleção (linha/parágrafo) | [`lib/features/viewer/domain/selection/text_selection_range.dart`](../../lib/features/viewer/domain/selection/text_selection_range.dart) | `findClosestTextIndex`, `selectLineAt` e `selectParagraphAt`: localiza o caractere clicado e monta o intervalo de texto por geometria/quebras |
+| Alças de seleção (modelo) | [`lib/features/viewer/domain/selection_handle_shape.dart`](../../lib/features/viewer/domain/selection_handle_shape.dart) | `PdfSelectionHandleShape { circular, triangular, square }` usado apenas no visualizador mobile |
+| Alças de seleção (pintura) | [`lib/features/viewer/presentation/render/pdf_selection_handles.dart`](../../lib/features/viewer/presentation/render/pdf_selection_handles.dart) | `buildPdfSelectionHandle`: desenha as alças circular/triangular/quadrada com cores do tema e estado normal/arrastando/hover; usado via `buildPdfViewerParams` somente quando o app injeta o formato mobile |
+| Opção mobile das alças | [`lib/features/settings/presentation/widgets/viewer_settings/mobile_selection_handle_settings.dart`](../../lib/features/settings/presentation/widgets/viewer_settings/mobile_selection_handle_settings.dart) | Seletor Circular/Triangular/Quadrada exibido apenas no celular |
 | Sequência de cliques | [`lib/features/viewer/domain/selection/click_sequence.dart`](../../lib/features/viewer/domain/selection/click_sequence.dart) | `ClickSequenceTracker`: 3 cliques = linha, 4+ = parágrafo, com limite de tempo/distância |
 | Controller de seleção | [`lib/features/viewer/presentation/selection/pdf_selection_controller.dart`](../../lib/features/viewer/presentation/selection/pdf_selection_controller.dart) | Estado/ações de seleção: cliques múltiplos, limpeza imediata no `pointer up` do clique simples (ignorando arrastos, long press, cancelamentos e cliques no menu de contexto), supressão do tap que limparia a seleção, linha/parágrafo, copiar, selecionar tudo, limpar, `selectedText()` e `selectedMarkup()` (texto + geometria por página); recebe callbacks de mensagem/clipboard para ser testável; identifica cada abertura do menu de contexto por sessão |
-| Atalhos do leitor | [`lib/features/viewer/presentation/pdf_viewer_key_handler.dart`](../../lib/features/viewer/presentation/pdf_viewer_key_handler.dart) | Traduz teclas do `PdfViewer` em zoom (`keyboard_zoom.dart`), `Esc` para limpar seleção e `Ctrl/Cmd+C`/`A` para copiar/selecionar tudo |
+| Atalhos do leitor | [`lib/features/viewer/presentation/input/pdf_viewer_key_handler.dart`](../../lib/features/viewer/presentation/input/pdf_viewer_key_handler.dart) | Traduz teclas do `PdfViewer` em zoom (`input/keyboard_zoom.dart`), `Esc` para limpar seleção e `Ctrl/Cmd+C`/`A` para copiar/selecionar tudo |
 | Geometria da seleção | [`lib/features/viewer/domain/selection/selection_markup.dart`](../../lib/features/viewer/domain/selection/selection_markup.dart) | `SelectionMarkup`/`SelectionSpan`: texto selecionado e retângulos em coordenadas do PDF |
-| Contrato de pintura | [`lib/features/viewer/domain/marking_overlay.dart`](../../lib/features/viewer/domain/marking_overlay.dart) | `MarkingOverlaySpan` e `MarkingOverlayBuilder`: o viewer recebe marcações sem importar a feature `markings` |
+| Contrato de pintura | [`lib/features/markings/domain/marking_overlay.dart`](../../lib/features/markings/domain/marking_overlay.dart) | `MarkingOverlaySpan` e `MarkingOverlayBuilder`: o viewer recebe marcações sem importar a feature `markings` |
 | Menu de contexto | [`lib/features/viewer/presentation/selection/pdf_selection_menu.dart`](../../lib/features/viewer/presentation/selection/pdf_selection_menu.dart) | `buildPdfSelectionContextMenu`: painel compacto com `Align` na raiz, posição configurável (`followPdf`) para acompanhar o documento sem prender o menu nas bordas ou na toolbar, ou ficar congelada na tela por sessão, fechamento por `TapRegion` em clique fora (ignorando arrasto) ou ação, botões com ícone e padding próprio, divisor entre os grupos de anotações ("Marcar"/"Anotar") e cópia/seleção ("Copiar"/"Selecionar tudo"), cores de `ColorScheme` para tema claro/escuro, omissão de cópia sem permissão e inclusão condicional de cada ação |
 | Anotações (modelo/estado) | [`lib/features/annotations/domain/annotation.dart`](../../lib/features/annotations/domain/annotation.dart) e [`annotations_controller.dart`](../../lib/features/annotations/domain/annotations_controller.dart) | `Annotation` (JSON) e `AnnotationsController` (`ChangeNotifier`) com fila de gravação e filtro por documento |
 | Anotações (persistência) | [`lib/features/annotations/data/json_annotations_repository.dart`](../../lib/features/annotations/data/json_annotations_repository.dart) | Grava/lê `<suporte>/annotations/annotations.json`; memória apenas em testes |
 | Anotações (painel) | [`lib/features/annotations/presentation/widgets/`](../../lib/features/annotations/presentation/widgets/) | `AnnotationsPanel` (camada lateral direita abaixo da AppBar), `AnnotationCard` e `AnnotationNameDialog` (todos os componentes da feature) |
 | Marcações (modelo/estado) | [`lib/features/markings/domain/marking.dart`](../../lib/features/markings/domain/marking.dart) e [`markings_controller.dart`](../../lib/features/markings/domain/markings_controller.dart) | `Marking`/`MarkingMode`/`MarkingColor` e `MarkingsController` com fila de gravação, filtro por documento e remoção por anotação |
 | Marcações (persistência) | [`lib/features/markings/data/json_markings_repository.dart`](../../lib/features/markings/data/json_markings_repository.dart) | Grava/lê `<suporte>/markings/markings.json`; não há repositório de produção em memória |
-| Renderização | [`lib/features/viewer/presentation/pdf_render_view.dart`](../../lib/features/viewer/presentation/pdf_render_view.dart) | Ciclo de vida/assinatura estrutural, uso de `PdfViewer.file`, `initialPageNumber`, tema de seleção, listeners de ponteiro (`down`/`move`/`up`/`cancel`) para seleção rápida e marcação de cliques no menu de contexto |
-| Parâmetros do viewer | [`lib/features/viewer/presentation/pdf_viewer_params.dart`](../../lib/features/viewer/presentation/pdf_viewer_params.dart) | `buildPdfViewerParams` (cache, seleção, atalhos, menu e ciclo de vida do documento) e `buildMarkingPaintCallbacks` (`pagePaintCallbacks`) |
+| Renderização | [`lib/features/viewer/presentation/render/pdf_render_view.dart`](../../lib/features/viewer/presentation/render/pdf_render_view.dart) | Ciclo de vida/assinatura estrutural, uso de `PdfViewer.file`, `initialPageNumber`, tema de seleção, listeners de ponteiro (`down`/`move`/`up`/`cancel`) para seleção rápida e marcação de cliques no menu de contexto |
+| Parâmetros do viewer | [`lib/features/viewer/presentation/render/pdf_viewer_params.dart`](../../lib/features/viewer/presentation/render/pdf_viewer_params.dart) | `buildPdfViewerParams` (cache, seleção, atalhos, menu e ciclo de vida do documento) e `buildMarkingPaintCallbacks` (`pagePaintCallbacks`) |
 | AppBar do leitor | [`lib/features/viewer/presentation/widgets/viewer_app_bar.dart`](../../lib/features/viewer/presentation/widgets/viewer_app_bar.dart) | `ViewerAppBar`: nome do arquivo e lápis que ativa/desativa anotações, ouvindo engine e estado do painel |
 | Barra sobre o PDF | [`lib/features/viewer/presentation/widgets/toolbar_overlay.dart`](../../lib/features/viewer/presentation/widgets/toolbar_overlay.dart) | `ToolbarOverlay`: posiciona a `FloatingToolbar` somente quando há documento aberto e repassa a opacidade e o desfoque do fundo |
 | Aparência das camadas | [`lib/features/viewer/domain/overlay_appearance.dart`](../../lib/features/viewer/domain/overlay_appearance.dart) | `ViewerOverlayAppearance`: opacidade e desfoque de barra, painel de desempenho e menu de seleção, injetada pelo `app/` via `ValueListenable` em `PdfViewerPage` |
@@ -66,7 +70,7 @@
 | Barra | [`lib/features/viewer/presentation/widgets/floating_toolbar.dart`](../../lib/features/viewer/presentation/widgets/floating_toolbar.dart) | Barra flutuante, grupos de botões, botão **Marcar seleção** com pulso visual ao clicar e indicador de página clicável |
 | Botões | [`lib/features/viewer/presentation/widgets/toolbar_button.dart`](../../lib/features/viewer/presentation/widgets/toolbar_button.dart) | `ToolbarButton` (com animação opcional de pulso), `ToolbarLabel`, `ToolbarDivider` |
 | Ir para página | [`lib/features/viewer/presentation/widgets/page_jump_card.dart`](../../lib/features/viewer/presentation/widgets/page_jump_card.dart) | `PageJumpCard`: card com campo numérico acima dos botões de página, com validação de página existente antes de chamar `PdfEngine.goToPage` |
-| Atalhos de zoom | [`lib/features/viewer/presentation/keyboard_zoom.dart`](../../lib/features/viewer/presentation/keyboard_zoom.dart) | `handleZoomShortcut`: `Ctrl/Cmd` + `+`/`-`/`0` chamam `zoomIn`/`zoomOut`/`resetZoom` |
+| Atalhos de zoom | [`lib/features/viewer/presentation/input/keyboard_zoom.dart`](../../lib/features/viewer/presentation/input/keyboard_zoom.dart) | `handleZoomShortcut`: `Ctrl/Cmd` + `+`/`-`/`0` chamam `zoomIn`/`zoomOut`/`resetZoom` |
 
 ### Fluxo de abertura
 
@@ -154,8 +158,13 @@ Detalhes em [Marcações de texto](ux_markings.md) e
   mas ainda não há escolha de cores, borracha, edição ou lista de marcações livres.
 - **Seleção por linha/parágrafo é por página e heurística**: triplo/quádruplo clique
   não atravessa páginas; o parágrafo é inferido por quebras de linha e geometria dos
-  caracteres (linha vazia, espaçamento, indentação ou linha curta), sem metadados de
+  caracteres (linha vazia, espaçamento, indentação ou linha curta com limiar
+  `max(3 × altura da linha, 20% da largura da coluna)`), sem metadados de
   parágrafo do PDF. PDFs escaneados sem camada de texto não selecionam.
+  A cobertura de testes inclui parágrafo de uma linha, longo em várias linhas,
+  parágrafos consecutivos, início no meio do parágrafo e texto com pontuação,
+  espaços internos e blocos distintos
+  (`test/features/viewer/text_selection_range_test.dart`).
 - **Sem busca, sumário ou miniaturas.**
 - **Zoom limitado a 300%**: teto para conter o consumo de memória (ver
   [Tratamento de Memória](../doc_render/memory_manager.md)).
@@ -207,6 +216,8 @@ O usuário poderá alternar entre duas propostas de interação nas configuraç�
 - [ ] Abas de múltiplos documentos (uma `PdfEngine` por aba)
 - [x] Painel lateral direito de anotações de texto persistidas em JSON
 - [x] Marca-texto livre e vinculado às anotações, com geometria persistida em JSON
+- [x] Alças de seleção de texto personalizáveis no mobile (JSON)
+- [x] Seleção de parágrafo abrangendo o parágrafo inteiro com testes dedicados
 - [ ] Sumário, miniaturas e edição de anotações (exclusão pelo card já implementada)
 - [ ] Escolha de cores, borracha e desenho livre
 - [ ] Modo Zen

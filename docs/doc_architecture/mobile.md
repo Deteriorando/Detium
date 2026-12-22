@@ -42,10 +42,11 @@ Regras da pasta `mobile/`:
 |---|---|---|
 | Persistência | `sqflite_common_ffi` | `sqflite` via `createMobileDatabaseFactory()` |
 | Anotações | Painel lateral direito de 360 px | Folha inferior (`MobileAnnotationsOverlay`) com puxador centralizado, painel compacto e fechamento ao tocar fora |
-| Configurações do visualizador | Mostra menu de contexto e rolagem com mouse | Oculta as duas seções específicas de desktop |
+| Configurações do visualizador | Mostra menu de contexto e rolagem com mouse; oculta as alças de seleção | Oculta as duas seções específicas de desktop e mostra **Alças de seleção de texto** (Circular/Triangular/Quadrada) |
 | Barra flutuante | Mesma pílula compartilhada, com scroll horizontal em telas estreitas | Compartilhada, respeitando a `SafeArea` inferior |
-| Home e configurações | Conteúdo com barras de sistema tratadas pelo `Scaffold` | Corpo em `SafeArea` para não ficar atrás da barra de navegação; caminho interno do arquivo oculto nos recentes |
-| Seleção/gestos | Cliques múltiplos, botão direito e atalhos | Long press e toque já tratados no `PdfSelectionController`/`pdfrx` |
+| Home e configurações | Conteúdo com barras de sistema tratadas pelo `Scaffold`; seções verticais com fileiras horizontais de cartões | Corpo em `SafeArea`; caminho interno oculto nos cartões/recentes; mesmas seções verticais e fileiras horizontais adaptadas à largura |
+| Descoberta de PDFs | Disponível em Linux/Windows (`supportsPdfDiscovery`) | Indisponível: seção mostra "Descoberta automática indisponível." sem controles de diretório/busca; importação manual por `file_picker` |
+| Seleção/gestos | Cliques múltiplos, botão direito e atalhos; alças no desenho padrão do pdfrx (`buildSelectionHandle: null`) | Long press e toque já tratados no `PdfSelectionController`/pdfrx; alças circulares (padrão), triangulares ou quadradas configuráveis e aplicadas só no mobile |
 
 ## Testes
 
@@ -58,12 +59,18 @@ addTearDown(() => setDebugAppPlatformFamily(null));
 
 Cobertura atual:
 
-- `test/app_platform_test.dart` — detecção de plataforma e fábrica SQLite;
+- `test/core/app_platform_test.dart` — detecção de plataforma e fábrica SQLite;
+- `test/core/app_capabilities_test.dart` — `supportsPdfDiscovery` desligado no
+  mobile (fábrica nula) e disponível apenas em Linux/Windows no desktop;
 - `test/mobile_annotations_test.dart` — painel mobile, folha inferior (inclusive
   o leitor renderizando com a folha fechada), toque fora para fechar e injeção no
   `DetiumApp`;
-- `test/settings_page_test.dart` — seções desktop ocultas no celular;
-- `test/home_page_test.dart` — caminho interno oculto nos recentes do celular.
+- `test/settings_page_test.dart` — seções desktop ocultas no celular e alças de
+  seleção exibidas/salvas no mobile (ocultas no desktop);
+- `test/features/home/home_page_test.dart` — caminho interno oculto nos recentes
+  do celular e controles de descoberta ocultos no mobile;
+- `test/features/viewer/pdf_viewer_params_test.dart` — `buildSelectionHandle`
+  nulo no desktop e preenchido quando o formato mobile é configurado.
 
 ## Correções validadas no aparelho
 
@@ -86,3 +93,6 @@ Cobertura atual:
   app e podem ser removidos pelo sistema; o histórico precisa sobreviver a isso.
 - Avaliar ajustes de altura/teclado na folha de anotações em telas menores e em
   modo paisagem.
+- A descoberta automática permanece desativada no Android nesta versão; uma
+  adaptação futura deverá usar os mecanismos próprios de acesso a documentos da
+  plataforma e continuar centralizada em `supportsPdfDiscovery`.
