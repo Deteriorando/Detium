@@ -40,6 +40,10 @@ Muitas pessoas vão falar que já existem ferramentas parecidas ou iguais a um l
 ### 🔧 Desenvolvimento
 - [Guia de desenvolvimento](dev/setup.md) — ambiente, comandos, convenções
 
+### 📦 Notas de versão
+- [Detium 0.6.0](release-notes/0.6.0.md)
+- [Detium 0.4.0](release-notes/0.4.0.md)
+
 ### 📝 Notas
 - [Problemas encontrados](Problemas.md)
 - [Ideias e estudos futuros](ideias.md)
