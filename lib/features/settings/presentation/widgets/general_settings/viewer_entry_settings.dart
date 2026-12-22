@@ -1,6 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
-import '../../settings_section.dart';
+import '../settings_section.dart';
 
 class ViewerEntrySettings extends StatelessWidget {
   const ViewerEntrySettings({super.key, required this.onOpenViewerSettings});

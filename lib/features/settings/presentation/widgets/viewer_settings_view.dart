@@ -1,10 +1,10 @@
-import 'components/viewer_settings/blur_settings.dart';
-import 'components/viewer_settings/context_menu_settings.dart';
-import 'components/viewer_settings/document_start_settings.dart';
-import 'components/viewer_settings/highlight_settings.dart';
-import 'components/viewer_settings/mouse_scroll_settings.dart';
-import 'components/viewer_settings/planned_options_settings.dart';
-import 'components/viewer_settings/transparency_settings.dart';
+import 'viewer_settings/blur_settings.dart';
+import 'viewer_settings/context_menu_settings.dart';
+import 'viewer_settings/document_start_settings.dart';
+import 'viewer_settings/highlight_settings.dart';
+import 'viewer_settings/mouse_scroll_settings.dart';
+import 'viewer_settings/planned_options_settings.dart';
+import 'viewer_settings/transparency_settings.dart';
 
 import 'package:material_ui/material_ui.dart';
 

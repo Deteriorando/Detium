@@ -96,8 +96,8 @@ lib/
     │           ├── app_settings_view.dart
     │           ├── settings_section.dart
     │           ├── viewer_settings_view.dart
-    │           ├── components/general_settings/
-    │           └── components/viewer_settings/
+    │           ├── general_settings/
+    │           └── viewer_settings/
     └── viewer/
         ├── data/
         │   └── pdf_file_picker.dart  # seletor + validações do PDF

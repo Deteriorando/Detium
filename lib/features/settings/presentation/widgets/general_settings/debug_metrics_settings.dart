@@ -2,8 +2,8 @@ import 'dart:async';
 
 import 'package:material_ui/material_ui.dart';
 
-import '../../../../domain/settings_controller.dart';
-import '../../settings_section.dart';
+import '../../../domain/settings_controller.dart';
+import '../settings_section.dart';
 
 class DebugMetricsSettings extends StatelessWidget {
   const DebugMetricsSettings({super.key, required this.controller});

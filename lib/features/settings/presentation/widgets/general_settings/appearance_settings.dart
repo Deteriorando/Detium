@@ -2,9 +2,9 @@ import 'dart:async';
 
 import 'package:material_ui/material_ui.dart';
 
-import '../../../../domain/app_settings.dart';
-import '../../../../domain/settings_controller.dart';
-import '../../settings_section.dart';
+import '../../../domain/app_settings.dart';
+import '../../../domain/settings_controller.dart';
+import '../settings_section.dart';
 
 class AppearanceSettings extends StatelessWidget {
   const AppearanceSettings({super.key, required this.controller});
