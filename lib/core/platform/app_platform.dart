@@ -29,8 +29,7 @@ AppPlatformFamily get currentAppPlatformFamily {
 }
 
 /// `true` em Android e iOS.
-bool get isMobilePlatform =>
-    currentAppPlatformFamily == AppPlatformFamily.mobile;
+bool get isMobilePlatform => currentAppPlatformFamily == AppPlatformFamily.mobile;
 
 /// `true` em Linux, Windows e macOS.
 bool get isDesktopPlatform => !isMobilePlatform;
