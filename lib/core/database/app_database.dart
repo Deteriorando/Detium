@@ -34,6 +34,8 @@ DatabaseFactory resolveAppDatabaseFactory({DatabaseFactory? databaseFactory}) {
 Future<Database> openAppDatabase({
   required int version,
   required FutureOr<void> Function(Database db, int version) onCreate,
+  FutureOr<void> Function(Database db, int oldVersion, int newVersion)?
+  onUpgrade,
   String? baseDirectory,
   DatabaseFactory? databaseFactory,
 }) async {
@@ -46,6 +48,10 @@ Future<Database> openAppDatabase({
   final databasePath = p.join(folder.path, appDatabaseFileName);
   return factory.openDatabase(
     databasePath,
-    options: OpenDatabaseOptions(version: version, onCreate: onCreate),
+    options: OpenDatabaseOptions(
+      version: version,
+      onCreate: onCreate,
+      onUpgrade: onUpgrade,
+    ),
   );
 }

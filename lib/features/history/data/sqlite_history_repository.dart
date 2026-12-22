@@ -1,6 +1,7 @@
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 
 import '../../../core/database/app_database.dart';
+import '../../../core/database/app_database_schema.dart';
 import '../domain/reading_history_entry.dart';
 import '../domain/reading_history_repository.dart';
 
@@ -8,8 +9,8 @@ import '../domain/reading_history_repository.dart';
 class SqliteReadingHistoryRepository implements ReadingHistoryRepository {
   SqliteReadingHistoryRepository({this._baseDirectory, this._databaseFactory});
 
-  static const String table = 'reading_history';
-  static const int schemaVersion = 1;
+  static const String table = readingHistoryTable;
+  static const int schemaVersion = appDatabaseSchemaVersion;
 
   final String? _baseDirectory;
   final DatabaseFactory? _databaseFactory;
@@ -29,21 +30,8 @@ class SqliteReadingHistoryRepository implements ReadingHistoryRepository {
       baseDirectory: _baseDirectory,
       databaseFactory: _databaseFactory,
       version: schemaVersion,
-      onCreate: (db, version) async {
-        await db.execute('''
-CREATE TABLE $table (
-  path TEXT PRIMARY KEY,
-  name TEXT NOT NULL,
-  page_count INTEGER NOT NULL DEFAULT 0,
-  last_page INTEGER NOT NULL DEFAULT 1,
-  last_opened_at INTEGER NOT NULL
-)
-''');
-        await db.execute(
-          'CREATE INDEX idx_${table}_last_opened_at '
-          'ON $table(last_opened_at DESC)',
-        );
-      },
+      onCreate: (db, version) => createAppDatabaseSchema(db),
+      onUpgrade: upgradeAppDatabaseSchema,
     );
   }
 
