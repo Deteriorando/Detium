@@ -8,6 +8,15 @@ void main() {
 
     expect(settings.themeMode, AppThemeMode.light);
     expect(settings.accentColor, AppAccentColor.blue);
+    expect(
+      settings.pdfCardCornerRadius,
+      AppSettings.defaultPdfCardCornerRadius,
+    );
+    expect(settings.discoveryDirectories, isEmpty);
+    expect(
+      settings.mobileSelectionHandleShape,
+      MobileSelectionHandleShape.circular,
+    );
     expect(settings.viewerStartWithSelection, isFalse);
     expect(settings.viewerOpenAnnotationsOnStart, isFalse);
     expect(settings.viewerHighlightColor, ViewerHighlightColor.yellow);
@@ -70,6 +79,12 @@ void main() {
     const settings = AppSettings(
       themeMode: AppThemeMode.system,
       accentColor: AppAccentColor.purple,
+      pdfCardCornerRadius: 18,
+      discoveryDirectories: [
+        DiscoveryDirectory(path: '/documentos/estudos', recursive: true),
+        DiscoveryDirectory(path: '/downloads', recursive: false),
+      ],
+      mobileSelectionHandleShape: MobileSelectionHandleShape.triangular,
       viewerStartWithSelection: true,
       viewerOpenAnnotationsOnStart: true,
       viewerHighlightColor: ViewerHighlightColor.blue,
@@ -85,6 +100,13 @@ void main() {
 
     expect(AppSettings.fromJson(settings.toJson()), settings);
     expect(settings.toJson()['themeMode'], 'system');
+    expect(settings.toJson()['accentColor'], 'purple');
+    expect(settings.toJson()['pdfCardCornerRadius'], 18);
+    expect(settings.toJson()['discoveryDirectories'], [
+      {'path': '/documentos/estudos', 'recursive': true},
+      {'path': '/downloads', 'recursive': false},
+    ]);
+    expect(settings.toJson()['mobileSelectionHandleShape'], 'triangular');
     expect(settings.toJson()['viewerHighlightColor'], 'blue');
     expect(settings.toJson()['viewerMouseScrollAmount'], 0.8);
     expect(settings.toJson()['viewerContextMenuPosition'], 'followsPdf');
@@ -97,6 +119,9 @@ void main() {
     final settings = AppSettings.fromJson({
       'themeMode': 'inexistente',
       'accentColor': 42,
+      'pdfCardCornerRadius': 99,
+      'discoveryDirectories': 'não é lista',
+      'mobileSelectionHandleShape': 'hexagonal',
       'viewerStartWithSelection': 'sim',
       'viewerOpenAnnotationsOnStart': null,
       'viewerHighlightColor': 'rosa-choque',
@@ -111,6 +136,41 @@ void main() {
     });
 
     expect(settings, const AppSettings());
+  });
+
+  test('valida e deduplica diretórios de descoberta no JSON', () {
+    final parsed = AppSettings.fromJson({
+      'discoveryDirectories': [
+        {'path': ' /documentos/estudos ', 'recursive': true},
+        {'path': '/documentos/../documentos/estudos', 'recursive': false},
+        {'path': '   '},
+        {'path': 42},
+        'inválido',
+        {'path': '/downloads'},
+      ],
+    });
+
+    expect(parsed.discoveryDirectories, const [
+      DiscoveryDirectory(path: '/documentos/estudos', recursive: true),
+      DiscoveryDirectory(path: '/downloads', recursive: false),
+    ]);
+  });
+
+  test('arredondamento dos cartões aceita apenas a faixa válida', () {
+    for (final valid in [0, 12, 24]) {
+      expect(
+        AppSettings.fromJson({'pdfCardCornerRadius': valid})
+            .pdfCardCornerRadius,
+        valid.toDouble(),
+      );
+    }
+    for (final invalid in [-1, 25, double.nan, '12', null]) {
+      expect(
+        AppSettings.fromJson({'pdfCardCornerRadius': invalid})
+            .pdfCardCornerRadius,
+        AppSettings.defaultPdfCardCornerRadius,
+      );
+    }
   });
 
   test('quantidade de rolagem do mouse aceita apenas a faixa válida', () {

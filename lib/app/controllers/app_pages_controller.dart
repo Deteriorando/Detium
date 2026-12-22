@@ -3,7 +3,9 @@ import 'dart:async';
 import 'package:flutter/foundation.dart' show ValueListenable;
 import 'package:material_ui/material_ui.dart';
 
+import '../../features/discovery/domain/pdf_discovery.dart';
 import '../../features/history/domain/reading_history_entry.dart';
+import '../../features/library/domain/library_document.dart';
 import '../../features/settings/domain/settings_controller.dart';
 import '../../features/settings/presentation/settings_page.dart';
 import '../../features/settings/presentation/viewer_settings_page.dart';
@@ -11,6 +13,7 @@ import '../../features/viewer/data/pdf_file_picker.dart';
 import '../../features/viewer/domain/overlay_appearance.dart';
 import '../../features/viewer/domain/pdf_selection.dart';
 import '../../features/viewer/domain/performance/performance_metric.dart';
+import '../../features/viewer/domain/selection_handle_shape.dart';
 import '../../features/viewer/presentation/viewer_page.dart';
 import 'annotations_markings_orchestrator.dart';
 import 'reading_history_recorder.dart';
@@ -29,6 +32,7 @@ class AppPagesController {
     required this.mouseScrollAmount,
     required this.contextMenuFollowsPdf,
     required this.overlayAppearance,
+    this.selectionHandleShape,
   });
 
   final GlobalKey<NavigatorState> navigatorKey = GlobalKey<NavigatorState>();
@@ -40,6 +44,7 @@ class AppPagesController {
   final ValueListenable<double> mouseScrollAmount;
   final ValueListenable<bool> contextMenuFollowsPdf;
   final ValueListenable<ViewerOverlayAppearance> overlayAppearance;
+  final ValueListenable<PdfSelectionHandleShape>? selectionHandleShape;
 
   /// Abre a tela geral de configurações.
   void openSettings() {
@@ -74,6 +79,36 @@ class AppPagesController {
         );
         return null;
     }
+  }
+
+  /// Valida o arquivo e abre o documento da biblioteca no leitor.
+  Future<String?> openLibraryDocument(LibraryDocument document) {
+    return openPath(document.path, name: document.name);
+  }
+
+  /// Valida e abre um PDF escolhido nos resultados de descoberta.
+  Future<String?> openDiscoveredPdf(DiscoveredPdf pdf) {
+    return openPath(pdf.path, name: pdf.name);
+  }
+
+  /// Valida um caminho local e só entra no leitor se for um PDF acessível.
+  Future<String?> openPath(String path, {String? name}) async {
+    final navigator = navigatorKey.currentState;
+    if (navigator == null) return 'Não foi possível abrir o PDF.';
+
+    final result = await validatePdfPath(path, name: name);
+    if (!navigator.mounted) return null;
+    if (result is PdfSelectionFailure) return result.message;
+    if (result is! PdfSelectionSuccess) return null;
+
+    unawaited(
+      navigator.push(
+        MaterialPageRoute<void>(
+          builder: (_) => _buildViewerPage(selection: result),
+        ),
+      ),
+    );
+    return null;
   }
 
   /// Valida o arquivo do histórico antes de entrar no leitor.
@@ -128,6 +163,7 @@ class AppPagesController {
       mouseScrollAmount: mouseScrollAmount,
       contextMenuFollowsPdf: contextMenuFollowsPdf,
       overlayAppearance: overlayAppearance,
+      selectionHandleShape: selectionHandleShape,
     );
   }
 }

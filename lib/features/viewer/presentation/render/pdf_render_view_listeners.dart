@@ -11,10 +11,12 @@ class PdfRenderViewListeners {
   final VoidCallback onMarkingsChanged;
   final VoidCallback onScrollSettingsChanged;
   final VoidCallback onContextMenuSettingsChanged;
+  final VoidCallback onSelectionHandleSettingsChanged;
 
   Listenable? _markingsListenable;
   ValueListenable<double>? _mouseScrollAmount;
   ValueListenable<bool>? _contextMenuFollowsPdf;
+  ValueListenable? _selectionHandleShape;
 
   PdfRenderViewListeners({
     required this._engine,
@@ -22,9 +24,11 @@ class PdfRenderViewListeners {
     required this.onMarkingsChanged,
     required this.onScrollSettingsChanged,
     required this.onContextMenuSettingsChanged,
+    required this.onSelectionHandleSettingsChanged,
     this._markingsListenable,
     this._mouseScrollAmount,
     this._contextMenuFollowsPdf,
+    this._selectionHandleShape,
   });
 
   /// Registra todos os listeners.
@@ -33,6 +37,7 @@ class PdfRenderViewListeners {
     _markingsListenable?.addListener(onMarkingsChanged);
     _mouseScrollAmount?.addListener(onScrollSettingsChanged);
     _contextMenuFollowsPdf?.addListener(onContextMenuSettingsChanged);
+    _selectionHandleShape?.addListener(onSelectionHandleSettingsChanged);
   }
 
   /// Atualiza os listeners quando as dependências mudam.
@@ -41,6 +46,7 @@ class PdfRenderViewListeners {
     required Listenable? markingsListenable,
     required ValueListenable<double>? mouseScrollAmount,
     required ValueListenable<bool>? contextMenuFollowsPdf,
+    ValueListenable? selectionHandleShape,
   }) {
     if (_engine != engine) {
       _engine.removeListener(onEngineChanged);
@@ -65,6 +71,12 @@ class PdfRenderViewListeners {
       contextMenuFollowsPdf?.addListener(onContextMenuSettingsChanged);
       _contextMenuFollowsPdf = contextMenuFollowsPdf;
     }
+
+    if (_selectionHandleShape != selectionHandleShape) {
+      _selectionHandleShape?.removeListener(onSelectionHandleSettingsChanged);
+      selectionHandleShape?.addListener(onSelectionHandleSettingsChanged);
+      _selectionHandleShape = selectionHandleShape;
+    }
   }
 
   /// Remove todos os listeners registrados.
@@ -73,5 +85,6 @@ class PdfRenderViewListeners {
     _markingsListenable?.removeListener(onMarkingsChanged);
     _mouseScrollAmount?.removeListener(onScrollSettingsChanged);
     _contextMenuFollowsPdf?.removeListener(onContextMenuSettingsChanged);
+    _selectionHandleShape?.removeListener(onSelectionHandleSettingsChanged);
   }
 }

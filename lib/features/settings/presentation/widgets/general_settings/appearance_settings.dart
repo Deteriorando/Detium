@@ -82,6 +82,56 @@ class AppearanceSettings extends StatelessWidget {
             ],
           ),
         ),
+        const Divider(height: 1),
+        Padding(
+          padding: const EdgeInsets.all(16),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Text(
+                'Arredondamento dos cartões de PDF',
+                style: theme.textTheme.titleSmall,
+              ),
+              const SizedBox(height: 4),
+              Text(
+                'Controla o raio dos cantos dos cartões quadrados na Home.',
+                style: theme.textTheme.bodySmall?.copyWith(
+                  color: theme.colorScheme.onSurfaceVariant,
+                ),
+              ),
+              const SizedBox(height: 8),
+              Row(
+                children: [
+                  Expanded(
+                    child: Slider(
+                      key: const ValueKey('pdf-card-corner-radius-slider'),
+                      value: settings.pdfCardCornerRadius,
+                      min: AppSettings.minPdfCardCornerRadius,
+                      max: AppSettings.maxPdfCardCornerRadius,
+                      divisions:
+                          (AppSettings.maxPdfCardCornerRadius -
+                                  AppSettings.minPdfCardCornerRadius)
+                              .round(),
+                      label: '${settings.pdfCardCornerRadius.round()} px',
+                      onChanged: (value) {
+                        unawaited(controller.setPdfCardCornerRadius(value));
+                      },
+                    ),
+                  ),
+                  SizedBox(
+                    width: 52,
+                    child: Text(
+                      '${settings.pdfCardCornerRadius.round()} px',
+                      key: const ValueKey('pdf-card-corner-radius-value'),
+                      textAlign: TextAlign.end,
+                      style: theme.textTheme.bodyMedium,
+                    ),
+                  ),
+                ],
+              ),
+            ],
+          ),
+        ),
       ],
     );
   }

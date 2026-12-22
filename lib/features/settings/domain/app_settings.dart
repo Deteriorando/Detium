@@ -1,5 +1,8 @@
+import '../../../core/files/file_path_identity.dart';
+import '../../discovery/domain/discovery_directory.dart';
 import 'settings_options.dart';
 
+export '../../discovery/domain/discovery_directory.dart';
 export 'settings_options.dart';
 
 /// Preferências persistidas do Detium.
@@ -7,6 +10,9 @@ class AppSettings {
   const AppSettings({
     this.themeMode = AppThemeMode.light,
     this.accentColor = AppAccentColor.blue,
+    this.pdfCardCornerRadius = defaultPdfCardCornerRadius,
+    this.discoveryDirectories = const [],
+    this.mobileSelectionHandleShape = MobileSelectionHandleShape.circular,
     this.viewerStartWithSelection = false,
     this.viewerOpenAnnotationsOnStart = false,
     this.viewerHighlightColor = ViewerHighlightColor.yellow,
@@ -56,11 +62,27 @@ class AppSettings {
   /// Intervalos oferecidos na tela de configurações.
   static const List<int> debugRefreshIntervalOptions = [500, 1000, 2000, 5000];
 
+  /// Raio padrão dos cantos dos cartões quadrados de PDF na Home.
+  static const double defaultPdfCardCornerRadius = 12.0;
+
+  /// Limites aceitos para o arredondamento dos cartões de PDF.
+  static const double minPdfCardCornerRadius = 0.0;
+  static const double maxPdfCardCornerRadius = 24.0;
+
   /// Tema claro/escuro/sistema.
   final AppThemeMode themeMode;
 
   /// Cor usada como semente do `ColorScheme` do app.
   final AppAccentColor accentColor;
+
+  /// Arredondamento (em pixels) dos cartões quadrados de PDF na Home.
+  final double pdfCardCornerRadius;
+
+  /// Diretórios usados na descoberta de PDFs, em ordem de prioridade.
+  final List<DiscoveryDirectory> discoveryDirectories;
+
+  /// Formato das alças de seleção de texto exibido no mobile.
+  final MobileSelectionHandleShape mobileSelectionHandleShape;
 
   /// Abre novos documentos com a ferramenta de seleção de texto ativa.
   final bool viewerStartWithSelection;
@@ -141,6 +163,9 @@ class AppSettings {
   AppSettings copyWith({
     AppThemeMode? themeMode,
     AppAccentColor? accentColor,
+    double? pdfCardCornerRadius,
+    List<DiscoveryDirectory>? discoveryDirectories,
+    MobileSelectionHandleShape? mobileSelectionHandleShape,
     bool? viewerStartWithSelection,
     bool? viewerOpenAnnotationsOnStart,
     ViewerHighlightColor? viewerHighlightColor,
@@ -162,6 +187,10 @@ class AppSettings {
     return AppSettings(
       themeMode: themeMode ?? this.themeMode,
       accentColor: accentColor ?? this.accentColor,
+      pdfCardCornerRadius: pdfCardCornerRadius ?? this.pdfCardCornerRadius,
+      discoveryDirectories: discoveryDirectories ?? this.discoveryDirectories,
+      mobileSelectionHandleShape:
+          mobileSelectionHandleShape ?? this.mobileSelectionHandleShape,
       viewerStartWithSelection:
           viewerStartWithSelection ?? this.viewerStartWithSelection,
       viewerOpenAnnotationsOnStart:
@@ -193,6 +222,11 @@ class AppSettings {
     return {
       'themeMode': themeMode.name,
       'accentColor': accentColor.name,
+      'pdfCardCornerRadius': pdfCardCornerRadius,
+      'discoveryDirectories': [
+        for (final directory in discoveryDirectories) directory.toJson(),
+      ],
+      'mobileSelectionHandleShape': mobileSelectionHandleShape.name,
       'viewerStartWithSelection': viewerStartWithSelection,
       'viewerOpenAnnotationsOnStart': viewerOpenAnnotationsOnStart,
       'viewerHighlightColor': viewerHighlightColor.name,
@@ -233,6 +267,13 @@ class AppSettings {
     return AppSettings(
       themeMode: AppThemeMode.fromJson(json['themeMode']),
       accentColor: AppAccentColor.fromJson(json['accentColor']),
+      pdfCardCornerRadius: _parseCardCornerRadius(json['pdfCardCornerRadius']),
+      discoveryDirectories: _parseDiscoveryDirectories(
+        json['discoveryDirectories'],
+      ),
+      mobileSelectionHandleShape: MobileSelectionHandleShape.fromJson(
+        json['mobileSelectionHandleShape'],
+      ),
       viewerStartWithSelection: startWithSelection is bool
           ? startWithSelection
           : false,
@@ -269,6 +310,41 @@ class AppSettings {
       debugShowMemory: debugShowMemory is bool ? debugShowMemory : true,
       debugShowStorage: debugShowStorage is bool ? debugShowStorage : true,
     );
+  }
+
+  static double _parseCardCornerRadius(Object? value) {
+    if (value is! num) return defaultPdfCardCornerRadius;
+    final radius = value.toDouble();
+    if (!radius.isFinite ||
+        radius < minPdfCardCornerRadius ||
+        radius > maxPdfCardCornerRadius) {
+      return defaultPdfCardCornerRadius;
+    }
+    return radius;
+  }
+
+  static List<DiscoveryDirectory> _parseDiscoveryDirectories(Object? value) {
+    if (value is! List) return const [];
+    final result = <DiscoveryDirectory>[];
+    final seen = <String>{};
+    for (final entry in value) {
+      if (entry is! Map) continue;
+      final rawPath = entry['path'];
+      if (rawPath is! String) continue;
+      final path = rawPath.trim();
+      if (path.isEmpty) continue;
+      final key = normalizeFilePath(path);
+      if (!seen.add(key)) continue;
+      result.add(
+        DiscoveryDirectory(
+          path: path,
+          recursive: entry['recursive'] is bool
+              ? entry['recursive']! as bool
+              : false,
+        ),
+      );
+    }
+    return List.unmodifiable(result);
   }
 
   static double? _parseTransparency(Object? value) {
@@ -331,6 +407,12 @@ class AppSettings {
         other is AppSettings &&
             other.themeMode == themeMode &&
             other.accentColor == accentColor &&
+            other.pdfCardCornerRadius == pdfCardCornerRadius &&
+            _sameDirectories(
+              other.discoveryDirectories,
+              discoveryDirectories,
+            ) &&
+            other.mobileSelectionHandleShape == mobileSelectionHandleShape &&
             other.viewerStartWithSelection == viewerStartWithSelection &&
             other.viewerOpenAnnotationsOnStart ==
                 viewerOpenAnnotationsOnStart &&
@@ -356,9 +438,12 @@ class AppSettings {
   }
 
   @override
-  int get hashCode => Object.hash(
+  int get hashCode => Object.hashAll([
     themeMode,
     accentColor,
+    pdfCardCornerRadius,
+    Object.hashAll(discoveryDirectories),
+    mobileSelectionHandleShape,
     viewerStartWithSelection,
     viewerOpenAnnotationsOnStart,
     viewerHighlightColor,
@@ -378,5 +463,16 @@ class AppSettings {
     debugShowPageLoad,
     debugShowMemory,
     debugShowStorage,
-  );
+  ]);
+
+  static bool _sameDirectories(
+    List<DiscoveryDirectory> a,
+    List<DiscoveryDirectory> b,
+  ) {
+    if (a.length != b.length) return false;
+    for (var i = 0; i < a.length; i++) {
+      if (a[i] != b[i]) return false;
+    }
+    return true;
+  }
 }

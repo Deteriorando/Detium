@@ -4,8 +4,10 @@ import 'package:pdfrx/pdfrx.dart';
 
 import '../../../markings/domain/marking_overlay.dart';
 import '../../domain/pdf_engine.dart';
+import '../../domain/selection_handle_shape.dart';
 import '../input/pdf_viewer_key_handler.dart';
 import '../selection/pdf_selection_controller.dart';
+import 'pdf_selection_handles.dart';
 
 /// Quantidade padrão de rolagem por evento da roda do mouse (40% do slider).
 const double defaultMouseScrollAmount = 0.4;
@@ -51,6 +53,7 @@ PdfViewerParams buildPdfViewerParams({
   required PdfViewerContextMenuBuilder buildContextMenu,
   List<PdfViewerPagePaintCallback>? pagePaintCallbacks,
   double? mouseScrollAmount,
+  PdfSelectionHandleShape? selectionHandleShape,
 }) {
   return PdfViewerParams(
     maxImageBytesCachedOnMemory: PdfEngine.imageCacheBudgetBytes,
@@ -60,7 +63,19 @@ PdfViewerParams buildPdfViewerParams({
     // vez de saltar a posição a cada evento da roda.
     interactionDelegateProvider:
         const PdfViewerScrollInteractionDelegateProviderPhysics(),
-    textSelectionParams: PdfTextSelectionParams(enabled: engine.isSelection),
+    textSelectionParams: PdfTextSelectionParams(
+      enabled: engine.isSelection,
+      // Nulo no desktop: mantém o desenho padrão do pdfrx sem alterar o
+      // comportamento visual das versões desktop.
+      buildSelectionHandle: selectionHandleShape == null
+          ? null
+          : (context, anchor, state) => buildPdfSelectionHandle(
+              context,
+              anchor,
+              state,
+              selectionHandleShape,
+            ),
+    ),
     keyHandlerParams: const PdfViewerKeyHandlerParams(autofocus: true),
     onKey: (_, key, isRealKeyPress) =>
         keyHandler.handleKey(key, isRealKeyPress),

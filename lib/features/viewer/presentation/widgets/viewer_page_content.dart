@@ -10,6 +10,7 @@ import '../../../markings/domain/marking_overlay.dart';
 import '../../domain/overlay_appearance.dart';
 import '../../domain/pdf_engine.dart';
 import '../../domain/selection/selection_markup.dart';
+import '../../domain/selection_handle_shape.dart';
 import '../input/keyboard_zoom.dart';
 import '../pdf_engine_provider.dart';
 import '../performance/performance_monitor.dart';
@@ -43,6 +44,7 @@ class ViewerPageContent extends StatelessWidget {
     required this.mouseScrollAmount,
     required this.contextMenuFollowsPdf,
     required this.onOpenSettings,
+    this.selectionHandleShape,
   });
 
   static const double _annotationsPanelWidth = 360;
@@ -65,6 +67,7 @@ class ViewerPageContent extends StatelessWidget {
   final MarkingOverlayBuilder? markingsOverlayBuilder;
   final ValueListenable<double>? mouseScrollAmount;
   final ValueListenable<bool>? contextMenuFollowsPdf;
+  final ValueListenable<PdfSelectionHandleShape>? selectionHandleShape;
   final VoidCallback? onOpenSettings;
 
   String? _currentDocumentId() => engine.pdfFile?.path;
@@ -120,6 +123,7 @@ class ViewerPageContent extends StatelessWidget {
                                 mouseScrollAmount: mouseScrollAmount,
                                 contextMenuFollowsPdf: contextMenuFollowsPdf,
                                 overlayAppearance: overlayAppearance,
+                                selectionHandleShape: selectionHandleShape,
                               ),
                             ),
                           ),

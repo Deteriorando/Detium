@@ -4,13 +4,63 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'package:detium/core/platform/app_platform.dart';
+import 'package:detium/features/discovery/domain/pdf_discovery.dart';
+import 'package:detium/features/discovery/domain/pdf_discovery_controller.dart';
 import 'package:detium/features/history/data/in_memory_history_repository.dart';
 import 'package:detium/features/history/domain/reading_history.dart';
 import 'package:detium/features/history/domain/reading_history_entry.dart';
 import 'package:detium/features/home/presentation/home_page.dart';
+import 'package:detium/features/home/presentation/widgets/card_rail.dart';
+import 'package:detium/features/home/presentation/widgets/library_document_card.dart';
+import 'package:detium/features/home/presentation/widgets/recent_book_tile.dart';
+import 'package:detium/features/library/data/in_memory_library_repository.dart';
+import 'package:detium/features/library/domain/library_controller.dart';
+import 'package:detium/features/library/domain/library_document.dart';
+import 'package:detium/features/library/domain/library_file_inspector.dart';
+import 'package:detium/features/settings/domain/app_settings.dart';
+import 'package:detium/features/settings/domain/settings_controller.dart';
+import 'package:detium/features/settings/domain/settings_repository.dart';
 import 'package:detium/features/viewer/domain/pdf_selection.dart';
 import 'package:detium/features/viewer/presentation/viewer_page.dart';
-import 'package:detium/features/home/presentation/widgets/recent_book_tile.dart';
+
+class _HomeFakeInspector implements LibraryFileInspector {
+  @override
+  Future<LibraryFileMetadata?> inspect(String path) async => null;
+
+  @override
+  Future<String?> hash(String path) async => null;
+}
+
+class _HomeMemorySettingsRepository implements SettingsRepository {
+  AppSettings? stored;
+
+  @override
+  Future<AppSettings?> load() async => stored;
+
+  @override
+  Future<void> save(AppSettings settings) async => stored = settings;
+
+  @override
+  Future<void> close() async {}
+}
+
+class _HomeFakeDiscovery implements PdfDiscovery {
+  _HomeFakeDiscovery(this.events);
+
+  final List<PdfDiscoveryEvent> events;
+
+  @override
+  Stream<PdfDiscoveryEvent> discover(PdfDiscoveryRequest request) =>
+      Stream<PdfDiscoveryEvent>.fromIterable(events);
+}
+
+Future<SettingsController> _homeSettingsController() async {
+  final controller = SettingsController(
+    repository: _HomeMemorySettingsRepository(),
+  );
+  await controller.load();
+  return controller;
+}
 
 void main() {
   group('formatLastOpened', () {
@@ -95,11 +145,15 @@ void main() {
     expect(find.textContaining('Página 5 de 10'), findsOneWidget);
     expect(find.textContaining('Página 7 de 12'), findsOneWidget);
 
+    await tester.ensureVisible(find.text('Alfa.pdf'));
+    await tester.pumpAndSettle();
     await tester.tap(find.text('Alfa.pdf'));
     await tester.pumpAndSettle();
     expect(opened?.path, '/tmp/alfa.pdf');
     expect(opened?.resumePage, 5);
 
+    await tester.ensureVisible(find.byTooltip('Remover do histórico').at(1));
+    await tester.pumpAndSettle();
     expect(find.byTooltip('Remover do histórico'), findsNWidgets(2));
     await tester.tap(find.byTooltip('Remover do histórico').at(1));
     await tester.pump();
@@ -185,6 +239,268 @@ void main() {
 
     expect(find.text('Aguardando seleção de arquivo…'), findsNothing);
     expect(find.text('Arquivo não encontrado.'), findsOneWidget);
+  });
+
+  testWidgets(
+    'Home exibe biblioteca, encontrados e favoritos em seções verticais',
+    (WidgetTester tester) async {
+      tester.view.physicalSize = const Size(1200, 1800);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+
+      final history = ReadingHistory(
+        repository: InMemoryReadingHistoryRepository(),
+      );
+      addTearDown(history.dispose);
+      await history.load();
+
+      final library = LibraryController(
+        repository: InMemoryLibraryRepository(),
+        inspector: _HomeFakeInspector(),
+      );
+      addTearDown(library.dispose);
+      await library.load();
+      final beta = await library.addDocument(
+        path: '/tmp/beta.pdf',
+        name: 'Beta.pdf',
+      );
+      await library.addDocument(path: '/tmp/alfa.pdf', name: 'Alfa.pdf');
+      await library.toggleFavorite(beta.id);
+
+      final settings = await _homeSettingsController();
+      addTearDown(settings.dispose);
+      await settings.setPdfCardCornerRadius(18);
+
+      LibraryDocument? opened;
+      await tester.pumpWidget(
+        MaterialApp(
+          home: HomePage(
+            history: history,
+            library: library,
+            settingsController: settings,
+            onOpenPdf: () async => null,
+            onOpenRecent: (_) async => null,
+            onOpenLibraryDocument: (document) async {
+              opened = document;
+              return null;
+            },
+          ),
+        ),
+      );
+      await tester.pump();
+
+      expect(find.text('Minha biblioteca'), findsOneWidget);
+      expect(find.text('PDFs encontrados'), findsOneWidget);
+      expect(find.text('Favoritos'), findsOneWidget);
+      // Seções empilhadas verticalmente, sem abas.
+      expect(find.byType(TabBar), findsNothing);
+
+      final cards = tester
+          .widgetList<LibraryDocumentCard>(find.byType(LibraryDocumentCard))
+          .toList();
+      expect(cards, hasLength(3));
+      expect(cards.every((card) => card.cornerRadius == 18), isTrue);
+
+      final rails = tester.widgetList<ListView>(
+        find.descendant(
+          of: find.byType(CardRail),
+          matching: find.byType(ListView),
+        ),
+      );
+      expect(rails, isNotEmpty);
+      expect(
+        rails.every((rail) => rail.scrollDirection == Axis.horizontal),
+        isTrue,
+      );
+
+      await tester.tap(find.byTooltip('Adicionar aos favoritos'));
+      await tester.pumpAndSettle();
+      expect(library.favorites.map((document) => document.name), [
+        'Alfa.pdf',
+        'Beta.pdf',
+      ]);
+
+      await tester.ensureVisible(find.text('Alfa.pdf').first);
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Alfa.pdf').first);
+      await tester.pumpAndSettle();
+      expect(opened?.path, '/tmp/alfa.pdf');
+    },
+  );
+
+  testWidgets('Home no Android oculta controles de descoberta automática', (
+    WidgetTester tester,
+  ) async {
+    setDebugAppPlatformFamily(AppPlatformFamily.mobile);
+    addTearDown(() => setDebugAppPlatformFamily(null));
+
+    final history = ReadingHistory(
+      repository: InMemoryReadingHistoryRepository(),
+    );
+    addTearDown(history.dispose);
+    await history.load();
+    final library = LibraryController(
+      repository: InMemoryLibraryRepository(),
+      inspector: _HomeFakeInspector(),
+    );
+    addTearDown(library.dispose);
+    await library.load();
+    final settings = await _homeSettingsController();
+    addTearDown(settings.dispose);
+    final discovery = PdfDiscoveryController(
+      discovery: _HomeFakeDiscovery(const []),
+      library: library,
+    );
+    addTearDown(discovery.dispose);
+
+    await tester.pumpWidget(
+      MaterialApp(
+        home: HomePage(
+          history: history,
+          library: library,
+          settingsController: settings,
+          discoveryController: discovery,
+          onOpenPdf: () async => null,
+          onOpenRecent: (_) async => null,
+        ),
+      ),
+    );
+    await tester.pump();
+
+    expect(find.text('Minha biblioteca'), findsOneWidget);
+    expect(find.text('PDFs encontrados'), findsOneWidget);
+    expect(find.text('Favoritos'), findsOneWidget);
+    expect(find.text('Descoberta automática indisponível.'), findsOneWidget);
+    expect(find.text('Diretórios de pesquisa'), findsNothing);
+    expect(find.text('Pesquisar PDFs'), findsNothing);
+    expect(find.byKey(const ValueKey('start-discovery-search')), findsNothing);
+    expect(find.byKey(const ValueKey('add-discovery-directory')), findsNothing);
+  });
+
+  testWidgets('Home desktop configura diretório, pesquisa e adiciona PDF', (
+    WidgetTester tester,
+  ) async {
+    setDebugAppPlatformFamily(AppPlatformFamily.desktop);
+    addTearDown(() => setDebugAppPlatformFamily(null));
+    tester.view.physicalSize = const Size(1200, 2000);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+
+    final history = ReadingHistory(
+      repository: InMemoryReadingHistoryRepository(),
+    );
+    addTearDown(history.dispose);
+    await history.load();
+    final library = LibraryController(
+      repository: InMemoryLibraryRepository(),
+      inspector: _HomeFakeInspector(),
+    );
+    addTearDown(library.dispose);
+    await library.load();
+    await library.addDocument(
+      path: '/docs/existente.pdf',
+      name: 'existente.pdf',
+    );
+    final settings = await _homeSettingsController();
+    addTearDown(settings.dispose);
+    final modified = DateTime(2026, 2, 3, 4, 5);
+    final discovery = PdfDiscoveryController(
+      discovery: _HomeFakeDiscovery([
+        PdfFoundEvent(
+          DiscoveredPdf(
+            path: '/docs/existente.pdf',
+            name: 'existente.pdf',
+            size: 10,
+            modifiedAt: modified,
+          ),
+        ),
+        PdfFoundEvent(
+          DiscoveredPdf(
+            path: '/docs/novo.pdf',
+            name: 'novo.pdf',
+            size: 20,
+            modifiedAt: modified,
+          ),
+        ),
+        const PdfDiscoveryIssueEvent(
+          PdfDiscoveryIssue(
+            path: '/sem-acesso',
+            message: 'Sem permissão de acesso ao diretório.',
+          ),
+        ),
+        const PdfDiscoveryCompletedEvent(foundCount: 1, limitReached: true),
+      ]),
+      library: library,
+    );
+    addTearDown(discovery.dispose);
+
+    DiscoveredPdf? opened;
+    await tester.pumpWidget(
+      MaterialApp(
+        home: HomePage(
+          history: history,
+          library: library,
+          settingsController: settings,
+          discoveryController: discovery,
+          onOpenPdf: () async => null,
+          onOpenRecent: (_) async => null,
+          onOpenDiscoveredPdf: (pdf) async {
+            opened = pdf;
+            return null;
+          },
+        ),
+      ),
+    );
+    await tester.pump();
+
+    expect(find.text('Diretórios de pesquisa'), findsOneWidget);
+    expect(
+      find.byKey(const ValueKey('discovery-no-directories')),
+      findsOneWidget,
+    );
+    expect(
+      tester
+          .widget<FilledButton>(
+            find.byKey(const ValueKey('start-discovery-search')),
+          )
+          .onPressed,
+      isNull,
+    );
+
+    await tester.enterText(
+      find.byKey(const ValueKey('discovery-directory-path')),
+      '/docs',
+    );
+    await tester.tap(find.byKey(const ValueKey('add-discovery-directory')));
+    await tester.pumpAndSettle();
+    expect(settings.settings.discoveryDirectories.single.path, '/docs');
+
+    await tester.tap(find.byKey(const ValueKey('start-discovery-search')));
+    await tester.pumpAndSettle();
+
+    expect(discovery.results.map((pdf) => pdf.name), ['novo.pdf']);
+    expect(library.containsPath('/docs/novo.pdf'), isFalse);
+    expect(
+      find.textContaining('Limite máximo de resultados atingido'),
+      findsOneWidget,
+    );
+    expect(
+      find.textContaining('Sem permissão de acesso ao diretório'),
+      findsOneWidget,
+    );
+
+    await tester.ensureVisible(find.text('novo.pdf'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('novo.pdf'));
+    await tester.pumpAndSettle();
+    expect(opened?.path, '/docs/novo.pdf');
+
+    await tester.tap(find.byTooltip('Adicionar à biblioteca'));
+    await tester.pumpAndSettle();
+    expect(discovery.results, isEmpty);
+    expect(library.containsPath('/docs/novo.pdf'), isTrue);
   });
 
   testWidgets('Viewer bloqueia na seleção e só troca após validação', (

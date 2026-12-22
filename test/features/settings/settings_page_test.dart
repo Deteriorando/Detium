@@ -49,6 +49,16 @@ void main() {
     expect(find.byType(TabBar), findsNothing);
     expect(find.text('Aparência'), findsOneWidget);
     expect(find.text('Cor de destaque'), findsOneWidget);
+    expect(find.text('Arredondamento dos cartões de PDF'), findsOneWidget);
+
+    final radiusSlider = tester.widget<Slider>(
+      find.byKey(const ValueKey('pdf-card-corner-radius-slider')),
+    );
+    expect(radiusSlider.value, AppSettings.defaultPdfCardCornerRadius);
+    radiusSlider.onChanged!(18);
+    await tester.pump();
+    expect(controller.settings.pdfCardCornerRadius, 18.0);
+    expect(find.text('18 px'), findsOneWidget);
 
     await tester.tap(find.text('Escuro'));
     await tester.pump();
@@ -74,6 +84,10 @@ void main() {
     );
 
     expect(find.text('Visualizador'), findsOneWidget);
+    await tester.ensureVisible(
+      find.byKey(const ValueKey('open-viewer-settings')),
+    );
+    await tester.pumpAndSettle();
     await tester.tap(find.byKey(const ValueKey('open-viewer-settings')));
     await tester.pumpAndSettle();
 
@@ -96,6 +110,11 @@ void main() {
     expect(find.text('Rolagem com o mouse'), findsOneWidget);
     expect(find.text('Marca-texto'), findsOneWidget);
     expect(find.text('Personalização avançada'), findsOneWidget);
+    expect(find.text('Alças de seleção de texto'), findsNothing);
+    expect(
+      find.byKey(const ValueKey('mobile-selection-handle-shape')),
+      findsNothing,
+    );
 
     expect(
       controller.settings.viewerContextMenuPosition,
@@ -169,6 +188,11 @@ void main() {
     expect(find.text('Marca-texto'), findsOneWidget);
     expect(find.text('Menu de contexto'), findsNothing);
     expect(find.text('Rolagem com o mouse'), findsNothing);
+    expect(find.text('Alças de seleção de texto'), findsOneWidget);
+    expect(
+      find.byKey(const ValueKey('mobile-selection-handle-shape')),
+      findsOneWidget,
+    );
     expect(
       find.byKey(const ValueKey('viewer-context-menu-position')),
       findsNothing,
@@ -176,6 +200,17 @@ void main() {
     expect(
       find.byKey(const ValueKey('viewer-mouse-scroll-slider')),
       findsNothing,
+    );
+
+    await tester.ensureVisible(
+      find.byKey(const ValueKey('mobile-selection-handle-shape')),
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('selection-handle-square')));
+    await tester.pump();
+    expect(
+      controller.settings.mobileSelectionHandleShape,
+      MobileSelectionHandleShape.square,
     );
   });
 

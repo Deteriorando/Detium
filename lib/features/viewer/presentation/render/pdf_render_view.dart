@@ -5,10 +5,12 @@ import 'package:flutter/foundation.dart' show ValueListenable;
 import 'package:material_ui/material_ui.dart';
 import 'package:pdfrx/pdfrx.dart';
 
+import '../../../../core/platform/app_platform.dart';
 import '../../../../core/widgets/floating_message.dart';
 import '../../domain/overlay_appearance.dart';
 import '../../domain/pdf_engine.dart';
 import '../../domain/selection/selection_markup.dart';
+import '../../domain/selection_handle_shape.dart';
 import '../selection/pdf_selection_controller.dart';
 import '../selection/pdf_selection_menu.dart';
 import '../input/pdf_viewer_key_handler.dart';
@@ -55,6 +57,9 @@ class PdfRenderView extends StatefulWidget {
   /// Aparência do fundo das camadas flutuantes (usada pelo menu de seleção).
   final ValueListenable<ViewerOverlayAppearance>? overlayAppearance;
 
+  /// Formato das alças de seleção no mobile; ignorado no desktop.
+  final ValueListenable<PdfSelectionHandleShape>? selectionHandleShape;
+
   final PdfSelectionController selectionController;
 
   const PdfRenderView({
@@ -69,6 +74,7 @@ class PdfRenderView extends StatefulWidget {
     this.mouseScrollAmount,
     this.contextMenuFollowsPdf,
     this.overlayAppearance,
+    this.selectionHandleShape,
   });
 
   @override
@@ -110,9 +116,11 @@ class _PdfRenderViewState extends State<PdfRenderView> {
       onMarkingsChanged: _onMarkingsChanged,
       onScrollSettingsChanged: _onScrollSettingsChanged,
       onContextMenuSettingsChanged: _onContextMenuSettingsChanged,
+      onSelectionHandleSettingsChanged: _onSelectionHandleSettingsChanged,
       markingsListenable: widget.markingsListenable,
       mouseScrollAmount: widget.mouseScrollAmount,
       contextMenuFollowsPdf: widget.contextMenuFollowsPdf,
+      selectionHandleShape: widget.selectionHandleShape,
     );
 
     _listeners.attach();
@@ -127,6 +135,7 @@ class _PdfRenderViewState extends State<PdfRenderView> {
       markingsListenable: widget.markingsListenable,
       mouseScrollAmount: widget.mouseScrollAmount,
       contextMenuFollowsPdf: widget.contextMenuFollowsPdf,
+      selectionHandleShape: widget.selectionHandleShape,
     );
 
     final engineChanged = oldWidget.engine != widget.engine;
@@ -159,6 +168,11 @@ class _PdfRenderViewState extends State<PdfRenderView> {
   }
 
   void _onContextMenuSettingsChanged() {
+    if (!mounted) return;
+    setState(() {});
+  }
+
+  void _onSelectionHandleSettingsChanged() {
     if (!mounted) return;
     setState(() {});
   }
@@ -238,6 +252,9 @@ class _PdfRenderViewState extends State<PdfRenderView> {
       keyHandler: _keyHandler,
       buildContextMenu: _buildContextMenu,
       mouseScrollAmount: widget.mouseScrollAmount?.value,
+      selectionHandleShape: isMobilePlatform
+          ? widget.selectionHandleShape?.value
+          : null,
       pagePaintCallbacks: buildMarkingPaintCallbacks(
         builder: widget.markingsOverlayBuilder,
         documentPath: _engine.pdfFile?.path,

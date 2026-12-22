@@ -95,6 +95,26 @@ enum ViewerContextMenuPosition {
   }
 }
 
+/// Formato das alças/indicadores de seleção de texto no visualizador mobile.
+enum MobileSelectionHandleShape {
+  circular('Circular'),
+  triangular('Triangular'),
+  square('Quadrada');
+
+  const MobileSelectionHandleShape(this.label);
+
+  /// Nome exibido na tela de configurações.
+  final String label;
+
+  /// Reconstrói a opção salva no JSON; desconhecidos caem em [circular].
+  static MobileSelectionHandleShape fromJson(Object? value) {
+    for (final shape in values) {
+      if (shape.name == value) return shape;
+    }
+    return MobileSelectionHandleShape.circular;
+  }
+}
+
 /// Componentes flutuantes cuja transparência e desfoque de fundo são ajustáveis.
 enum TransparentComponent {
   floatingToolbar('Barra de ferramentas', 0.45, 16.0),

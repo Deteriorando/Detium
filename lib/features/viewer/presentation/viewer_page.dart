@@ -13,6 +13,7 @@ import '../domain/pdf_selection.dart';
 import '../domain/pdf_tool.dart';
 import '../domain/performance/performance_metric.dart';
 import '../domain/selection/selection_markup.dart';
+import '../domain/selection_handle_shape.dart';
 import 'performance/performance_monitor.dart';
 import 'selection/pdf_selection_controller.dart';
 import 'widgets/viewer_page_content.dart';
@@ -76,6 +77,7 @@ class PdfViewerPage extends StatefulWidget {
     this.mouseScrollAmount,
     this.contextMenuFollowsPdf,
     this.overlayAppearance,
+    this.selectionHandleShape,
   });
 
   /// PDF já selecionado e validado que será aberto ao entrar no leitor.
@@ -130,6 +132,9 @@ class PdfViewerPage extends StatefulWidget {
   /// desempenho e menu de seleção), com opacidade e desfoque. Quando nula, usa
   /// a aparência padrão.
   final ValueListenable<ViewerOverlayAppearance>? overlayAppearance;
+
+  /// Formato das alças de seleção no mobile; ignorado no desktop.
+  final ValueListenable<PdfSelectionHandleShape>? selectionHandleShape;
 
   @override
   State<PdfViewerPage> createState() => _PdfViewerPageState();
@@ -366,6 +371,7 @@ class _PdfViewerPageState extends State<PdfViewerPage> {
       markingsOverlayBuilder: widget.markingsOverlayBuilder,
       mouseScrollAmount: widget.mouseScrollAmount,
       contextMenuFollowsPdf: widget.contextMenuFollowsPdf,
+      selectionHandleShape: widget.selectionHandleShape,
       onOpenSettings: widget.onOpenViewerSettings,
     );
   }

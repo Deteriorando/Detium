@@ -182,6 +182,70 @@ void main() {
     );
   });
 
+  test('altera e persiste raio dos cartões e alça de seleção mobile', () async {
+    final repository = _MemorySettingsRepository();
+    final controller = SettingsController(repository: repository);
+    addTearDown(controller.dispose);
+    await controller.load();
+
+    var notifications = 0;
+    controller.addListener(() => notifications++);
+
+    await controller.setPdfCardCornerRadius(18.4);
+    expect(controller.settings.pdfCardCornerRadius, 18.0);
+    await controller.setPdfCardCornerRadius(25);
+    await controller.setPdfCardCornerRadius(-1);
+    expect(controller.settings.pdfCardCornerRadius, 18.0);
+
+    await controller.setMobileSelectionHandleShape(
+      MobileSelectionHandleShape.square,
+    );
+    expect(
+      controller.settings.mobileSelectionHandleShape,
+      MobileSelectionHandleShape.square,
+    );
+    expect(notifications, 2);
+    expect(repository.stored, controller.settings);
+  });
+
+  test(
+    'administra diretórios de descoberta preservando ordem e unicidade',
+    () async {
+      final repository = _MemorySettingsRepository();
+      final controller = SettingsController(repository: repository);
+      addTearDown(controller.dispose);
+      await controller.load();
+
+      await controller.addDiscoveryDirectory(
+        '/documentos/estudos',
+        recursive: true,
+      );
+      await controller.addDiscoveryDirectory('/downloads');
+      await controller.addDiscoveryDirectory(
+        '/documentos/../documentos/estudos',
+        recursive: false,
+      );
+      await controller.addDiscoveryDirectory('   ');
+
+      expect(controller.settings.discoveryDirectories, const [
+        DiscoveryDirectory(path: '/documentos/estudos', recursive: false),
+        DiscoveryDirectory(path: '/downloads', recursive: false),
+      ]);
+
+      await controller.setDiscoveryDirectoryRecursive(
+        '/downloads',
+        recursive: true,
+      );
+      expect(controller.settings.discoveryDirectories.last.recursive, isTrue);
+
+      await controller.removeDiscoveryDirectory('/documentos/estudos');
+      expect(controller.settings.discoveryDirectories, const [
+        DiscoveryDirectory(path: '/downloads', recursive: true),
+      ]);
+      expect(repository.stored, controller.settings);
+    },
+  );
+
   test('altera e persiste preferências de depuração', () async {
     final repository = _MemorySettingsRepository();
     final controller = SettingsController(repository: repository);

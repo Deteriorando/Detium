@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/foundation.dart';
 
+import '../../../core/files/file_path_identity.dart';
 import 'app_settings.dart';
 import 'settings_repository.dart';
 
@@ -46,6 +47,75 @@ class SettingsController extends ChangeNotifier {
 
   Future<void> setAccentColor(AppAccentColor color) {
     return _apply(_settings.copyWith(accentColor: color));
+  }
+
+  /// Ajusta o arredondamento dos cartões de PDF (0 a 24 px, passo de 1 px).
+  Future<void> setPdfCardCornerRadius(double value) {
+    if (!value.isFinite ||
+        value < AppSettings.minPdfCardCornerRadius ||
+        value > AppSettings.maxPdfCardCornerRadius) {
+      return Future.value();
+    }
+    return _apply(
+      _settings.copyWith(pdfCardCornerRadius: value.roundToDouble()),
+    );
+  }
+
+  /// Adiciona um diretório de pesquisa; caminhos vazios/inválidos são ignorados.
+  Future<void> addDiscoveryDirectory(String path, {bool recursive = false}) {
+    final trimmed = path.trim();
+    if (trimmed.isEmpty) return Future.value();
+    final key = normalizeFilePath(trimmed);
+    final directories = [..._settings.discoveryDirectories];
+    final index = directories.indexWhere((d) => d.normalizedPath == key);
+    if (index >= 0) {
+      directories[index] = directories[index].copyWith(recursive: recursive);
+    } else {
+      directories.add(DiscoveryDirectory(path: trimmed, recursive: recursive));
+    }
+    return _apply(
+      _settings.copyWith(discoveryDirectories: List.unmodifiable(directories)),
+    );
+  }
+
+  /// Remove um diretório cadastrado pelo caminho normalizado.
+  Future<void> removeDiscoveryDirectory(String path) {
+    final key = normalizeFilePath(path.trim());
+    final directories = _settings.discoveryDirectories
+        .where((directory) => directory.normalizedPath != key)
+        .toList(growable: false);
+    if (directories.length == _settings.discoveryDirectories.length) {
+      return Future.value();
+    }
+    return _apply(
+      _settings.copyWith(discoveryDirectories: List.unmodifiable(directories)),
+    );
+  }
+
+  /// Liga/desliga a recursividade de um diretório configurado.
+  Future<void> setDiscoveryDirectoryRecursive(
+    String path, {
+    required bool recursive,
+  }) {
+    final key = normalizeFilePath(path.trim());
+    var changed = false;
+    final directories = <DiscoveryDirectory>[];
+    for (final directory in _settings.discoveryDirectories) {
+      if (directory.normalizedPath == key && directory.recursive != recursive) {
+        directories.add(directory.copyWith(recursive: recursive));
+        changed = true;
+      } else {
+        directories.add(directory);
+      }
+    }
+    if (!changed) return Future.value();
+    return _apply(
+      _settings.copyWith(discoveryDirectories: List.unmodifiable(directories)),
+    );
+  }
+
+  Future<void> setMobileSelectionHandleShape(MobileSelectionHandleShape shape) {
+    return _apply(_settings.copyWith(mobileSelectionHandleShape: shape));
   }
 
   Future<void> setViewerStartWithSelection(bool value) {

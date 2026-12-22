@@ -4,9 +4,14 @@ import 'package:material_ui/material_ui.dart';
 
 import '../features/annotations/data/annotations_repository_factory.dart';
 import '../features/annotations/domain/annotations_controller.dart';
+import '../features/discovery/data/directory_picker.dart';
+import '../features/discovery/data/pdf_discovery_factory.dart';
+import '../features/discovery/domain/pdf_discovery_controller.dart';
 import '../features/history/data/history_repository_factory.dart';
 import '../features/history/domain/reading_history.dart';
 import '../features/home/presentation/home_page.dart';
+import '../features/library/data/library_repository_factory.dart';
+import '../features/library/domain/library_controller.dart';
 import '../features/markings/data/markings_repository_factory.dart';
 import '../features/markings/domain/marking.dart';
 import '../features/markings/domain/markings_controller.dart';
@@ -17,6 +22,7 @@ import '../features/viewer/data/pdf_file_picker.dart';
 import '../features/viewer/domain/overlay_appearance.dart';
 import '../features/viewer/domain/pdf_selection.dart';
 import '../features/viewer/domain/performance/performance_metric.dart';
+import '../features/viewer/domain/selection_handle_shape.dart';
 import 'controllers/annotations_markings_orchestrator.dart';
 import 'controllers/app_pages_controller.dart';
 import 'controllers/reading_history_recorder.dart';
@@ -29,6 +35,9 @@ class DetiumApp extends StatefulWidget {
     this.annotations,
     this.markings,
     this.settings,
+    this.library,
+    this.discoveryController,
+    this.pickDirectory,
   });
 
   /// Histórico injetável (testes). Em produção usa o repositório da plataforma.
@@ -49,6 +58,15 @@ class DetiumApp extends StatefulWidget {
   /// diretório de suporte do app (desktop/mobile).
   final SettingsController? settings;
 
+  /// Biblioteca injetável (testes). Em produção usa SQLite.
+  final LibraryController? library;
+
+  /// Controlador de descoberta injetável (testes).
+  final PdfDiscoveryController? discoveryController;
+
+  /// Seletor de diretórios injetável (testes).
+  final PickDirectoryCallback? pickDirectory;
+
   @override
   State<DetiumApp> createState() => _DetiumAppState();
 }
@@ -62,10 +80,15 @@ class _DetiumAppState extends State<DetiumApp> {
   late final bool _ownsMarkings;
   late final SettingsController _settingsController;
   late final bool _ownsSettings;
+  late final LibraryController _library;
+  late final bool _ownsLibrary;
+  PdfDiscoveryController? _discoveryController;
+  bool _ownsDiscovery = false;
   late final ValueNotifier<PerformanceMetricsConfig> _performanceConfig;
   late final ValueNotifier<double> _mouseScrollAmount;
   late final ValueNotifier<bool> _contextMenuFollowsPdf;
   late final ValueNotifier<ViewerOverlayAppearance> _overlayAppearance;
+  late final ValueNotifier<PdfSelectionHandleShape> _selectionHandleShape;
   late final ReadingHistoryRecorder _historyRecorder;
   late final AnnotationsMarkingsOrchestrator _annotationsOrchestrator;
   late final AppPagesController _pagesController;
@@ -98,17 +121,44 @@ class _DetiumAppState extends State<DetiumApp> {
         widget.settings ??
         SettingsController(repository: createSettingsRepository());
 
+    _ownsLibrary = widget.library == null;
+    _library =
+        widget.library ??
+        LibraryController(
+          repository: createLibraryRepository(),
+          inspector: createLibraryFileInspector(),
+        );
+    unawaited(_library.load());
+
+    if (widget.discoveryController != null) {
+      _discoveryController = widget.discoveryController;
+    } else {
+      final discovery = createPdfDiscovery();
+      if (discovery != null) {
+        _discoveryController = PdfDiscoveryController(
+          discovery: discovery,
+          library: _library,
+        );
+        _ownsDiscovery = true;
+      }
+    }
+
     _performanceConfig = ValueNotifier(_readPerformanceConfig());
     _mouseScrollAmount = ValueNotifier(_readMouseScrollAmount());
     _contextMenuFollowsPdf = ValueNotifier(_readContextMenuFollowsPdf());
     _overlayAppearance = ValueNotifier(_readOverlayAppearance());
+    _selectionHandleShape = ValueNotifier(_readSelectionHandleShape());
     _settingsController.addListener(_syncPerformanceConfig);
     _settingsController.addListener(_syncMouseScrollAmount);
     _settingsController.addListener(_syncContextMenuFollowsPdf);
     _settingsController.addListener(_syncOverlayAppearance);
+    _settingsController.addListener(_syncSelectionHandleShape);
     unawaited(_settingsController.load());
 
-    _historyRecorder = ReadingHistoryRecorder(history: _history);
+    _historyRecorder = ReadingHistoryRecorder(
+      history: _history,
+      library: _library,
+    );
     _annotationsOrchestrator = AnnotationsMarkingsOrchestrator(
       annotations: _annotations,
       markings: _markings,
@@ -128,6 +178,7 @@ class _DetiumAppState extends State<DetiumApp> {
       mouseScrollAmount: _mouseScrollAmount,
       contextMenuFollowsPdf: _contextMenuFollowsPdf,
       overlayAppearance: _overlayAppearance,
+      selectionHandleShape: _selectionHandleShape,
     );
   }
 
@@ -194,19 +245,38 @@ class _DetiumAppState extends State<DetiumApp> {
     _overlayAppearance.value = next;
   }
 
+  PdfSelectionHandleShape _readSelectionHandleShape() {
+    return switch (_settingsController.settings.mobileSelectionHandleShape) {
+      MobileSelectionHandleShape.circular => PdfSelectionHandleShape.circular,
+      MobileSelectionHandleShape.triangular =>
+        PdfSelectionHandleShape.triangular,
+      MobileSelectionHandleShape.square => PdfSelectionHandleShape.square,
+    };
+  }
+
+  void _syncSelectionHandleShape() {
+    final next = _readSelectionHandleShape();
+    if (next == _selectionHandleShape.value) return;
+    _selectionHandleShape.value = next;
+  }
+
   @override
   void dispose() {
     if (_ownsHistory) _history.dispose();
     if (_ownsAnnotations) _annotations.dispose();
     if (_ownsMarkings) _markings.dispose();
+    if (_ownsLibrary) _library.dispose();
+    if (_ownsDiscovery) _discoveryController?.dispose();
     _settingsController.removeListener(_syncPerformanceConfig);
     _settingsController.removeListener(_syncMouseScrollAmount);
     _settingsController.removeListener(_syncContextMenuFollowsPdf);
     _settingsController.removeListener(_syncOverlayAppearance);
+    _settingsController.removeListener(_syncSelectionHandleShape);
     _performanceConfig.dispose();
     _mouseScrollAmount.dispose();
     _contextMenuFollowsPdf.dispose();
     _overlayAppearance.dispose();
+    _selectionHandleShape.dispose();
     if (_ownsSettings) _settingsController.dispose();
     super.dispose();
   }
@@ -240,8 +310,14 @@ class _DetiumAppState extends State<DetiumApp> {
           themeMode: _themeMode,
           home: HomePage(
             history: _history,
+            library: _library,
+            settingsController: _settingsController,
+            discoveryController: _discoveryController,
             onOpenPdf: _pagesController.openPdf,
             onOpenRecent: _pagesController.openRecent,
+            onOpenLibraryDocument: _pagesController.openLibraryDocument,
+            onOpenDiscoveredPdf: _pagesController.openDiscoveredPdf,
+            pickDirectory: widget.pickDirectory ?? pickDiscoveryDirectory,
             onOpenSettings: _pagesController.openSettings,
           ),
         );
