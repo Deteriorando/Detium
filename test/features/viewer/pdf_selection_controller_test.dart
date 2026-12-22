@@ -549,6 +549,163 @@ void main() {
     expect(dismissals, 1);
   });
 
+
+  testWidgets(
+    'menu de contexto mobile mostra somente ícones e guarda ações extras nos três pontinhos',
+    (tester) async {
+      final delegate = _FakeSelectionDelegate();
+      var copies = 0;
+      var marks = 0;
+      var annotations = 0;
+      var selectAlls = 0;
+      var dismissals = 0;
+
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(
+            body: Builder(
+              builder: (context) =>
+                  buildPdfSelectionContextMenu(
+                    context,
+                    PdfViewerContextMenuBuilderParams(
+                      isTextSelectionEnabled: true,
+                      anchorA: const Offset(300, 400),
+                      anchorB: const Offset(500, 500),
+                      textSelectionDelegate: delegate,
+                      dismissContextMenu: () => dismissals++,
+                      contextMenuFor: PdfViewerPart.selectedText,
+                    ),
+                    onCopy: () => copies++,
+                    onSelectAll: () => selectAlls++,
+                    onAnnotate: () => annotations++,
+                    onMark: () => marks++,
+                    mobile: true,
+                  ) ??
+                  const SizedBox.shrink(),
+            ),
+          ),
+        ),
+      );
+
+      final menu = find.byKey(const ValueKey('selection-context-menu'));
+      expect(menu, findsOneWidget);
+      expect(find.text('Copiar'), findsNothing);
+      expect(find.text('Marcar'), findsNothing);
+      expect(find.text('Selecionar tudo'), findsNothing);
+      expect(find.text('Anotar'), findsNothing);
+      expect(
+        find.byKey(const ValueKey('selection-context-menu-Copiar')),
+        findsOneWidget,
+      );
+      expect(
+        find.byKey(const ValueKey('selection-context-menu-Marcar')),
+        findsOneWidget,
+      );
+      expect(
+        find.byKey(const ValueKey('selection-context-menu-Selecionar tudo')),
+        findsOneWidget,
+      );
+      expect(
+        find.byKey(const ValueKey('selection-context-menu-Mais')),
+        findsOneWidget,
+      );
+      expect(
+        find.byKey(const ValueKey('selection-context-menu-Anotar')),
+        findsNothing,
+      );
+      expect(find.byIcon(Icons.more_horiz_rounded), findsOneWidget);
+
+      await tester.tap(
+        find.byKey(const ValueKey('selection-context-menu-Mais')),
+      );
+      await tester.pump();
+      expect(
+        find.byKey(const ValueKey('selection-context-menu-Anotar')),
+        findsOneWidget,
+      );
+      expect(find.text('Anotar'), findsOneWidget);
+
+      await tester.tap(
+        find.byKey(const ValueKey('selection-context-menu-Anotar')),
+      );
+      await tester.pump();
+      expect(annotations, 1);
+      expect(dismissals, 1);
+
+      await tester.tap(
+        find.byKey(const ValueKey('selection-context-menu-Copiar')),
+      );
+      await tester.tap(
+        find.byKey(const ValueKey('selection-context-menu-Marcar')),
+      );
+      await tester.tap(
+        find.byKey(const ValueKey('selection-context-menu-Selecionar tudo')),
+      );
+      await tester.pump();
+      expect(copies, 1);
+      expect(marks, 1);
+      expect(selectAlls, 1);
+    },
+  );
+
+  testWidgets(
+    'menu de contexto mobile fica acima, desce sem espaço e centraliza em seleções grandes',
+    (tester) async {
+      final delegate = _FakeSelectionDelegate();
+
+      Widget buildMenu(Offset anchorA, Offset? anchorB) {
+        return MaterialApp(
+          home: Scaffold(
+            body: Builder(
+              builder: (context) =>
+                  buildPdfSelectionContextMenu(
+                    context,
+                    PdfViewerContextMenuBuilderParams(
+                      isTextSelectionEnabled: true,
+                      anchorA: anchorA,
+                      anchorB: anchorB,
+                      textSelectionDelegate: delegate,
+                      dismissContextMenu: () {},
+                      contextMenuFor: PdfViewerPart.selectedText,
+                    ),
+                    onCopy: () {},
+                    onSelectAll: () {},
+                    onAnnotate: () {},
+                    onMark: () {},
+                    mobile: true,
+                  ) ??
+                  const SizedBox.shrink(),
+            ),
+          ),
+        );
+      }
+
+      final menu = find.byKey(const ValueKey('selection-context-menu'));
+
+      await tester.pumpWidget(
+        buildMenu(const Offset(300, 400), const Offset(500, 500)),
+      );
+      final above = tester.getRect(menu);
+      expect(above.bottom, lessThanOrEqualTo(400));
+      expect(above.center.dx, closeTo(400, 0.5));
+
+      await tester.pumpWidget(
+        buildMenu(const Offset(300, 40), const Offset(500, 80)),
+      );
+      final below = tester.getRect(menu);
+      expect(below.top, greaterThanOrEqualTo(80));
+      expect(below.top, closeTo(90, 0.5));
+
+      await tester.pumpWidget(
+        buildMenu(const Offset(300, 20), const Offset(500, 580)),
+      );
+      final centered = tester.getRect(menu);
+      expect(centered.center.dy, closeTo(300, 1));
+      expect(centered.left, greaterThanOrEqualTo(0));
+      expect(centered.right, lessThanOrEqualTo(800));
+    },
+  );
+
   testWidgets('menu de contexto aplica o desfoque configurável', (
     tester,
   ) async {
@@ -591,6 +748,10 @@ void main() {
 
     await tester.pumpWidget(buildMenu(9));
     expect(blurFilter, findsOneWidget);
+    final clip = tester.widget<ClipRRect>(
+      find.descendant(of: menu, matching: find.byType(ClipRRect)),
+    );
+    expect(clip.borderRadius, BorderRadius.circular(14));
   });
 
   testWidgets('menu de contexto segue as cores do tema claro e escuro', (

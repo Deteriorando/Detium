@@ -207,6 +207,7 @@ class _PdfRenderViewState extends State<PdfRenderView> {
       onPointerDown: _selection.notePointerOnContextMenu,
       sessionId: _selection.contextMenuSessionId,
       followPdf: widget.contextMenuFollowsPdf?.value ?? false,
+      mobile: isMobilePlatform,
       opacity:
           widget.overlayAppearance?.value.selectionMenuOpacity ??
           ViewerOverlayAppearance.defaultSelectionMenuOpacity,

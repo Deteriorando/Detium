@@ -3,27 +3,35 @@ part of 'pdf_selection_menu.dart';
 class _SelectionContextMenuPanel extends StatefulWidget {
   const _SelectionContextMenuPanel({
     required this.initialAnchor,
+    required this.initialAnchorB,
     required this.paddingAbove,
     required this.onDismiss,
-    required this.children,
+    required this.child,
     required this.followPdf,
+    required this.width,
+    required this.borderRadius,
+    this.mobile = false,
     this.opacity = 1.0,
     this.blur = 0.0,
     this.onPointerDown,
   });
 
   final Offset initialAnchor;
+  final Offset? initialAnchorB;
   final double paddingAbove;
   final VoidCallback onDismiss;
   final ValueChanged<int>? onPointerDown;
   final bool followPdf;
+  final bool mobile;
+  final double width;
+  final double borderRadius;
+  final Widget child;
 
   /// Opacidade do fundo do menu (0.0 a 1.0).
   final double opacity;
 
   /// Desfoque de fundo do menu, em pixels.
   final double blur;
-  final List<Widget> children;
 
   @override
   State<_SelectionContextMenuPanel> createState() =>
@@ -35,6 +43,7 @@ class _SelectionContextMenuPanelState
   static const double _screenPadding = 8;
 
   late Offset _anchor;
+  Offset? _anchorB;
   late final double _paddingAbove;
   int? _outsidePointer;
   Offset? _outsideDownPosition;
@@ -46,9 +55,11 @@ class _SelectionContextMenuPanelState
     super.initState();
     // No modo fixo a posição fica congelada por sessão: rolagem/arrasto do PDF
     // não move o menu. Uma nova sessão (novo botão direito) cria outro widget
-    // com chave própria e captura a nova posição. No modo que segue o PDF, a
-    // âncora é atualizada a cada reconstrução com a nova posição do documento.
+    // com chave própria e captura a nova posição. No modo que segue o PDF (e no
+    // mobile), a âncora é atualizada a cada reconstrução com a nova posição do
+    // documento.
     _anchor = widget.initialAnchor;
+    _anchorB = widget.initialAnchorB;
     _paddingAbove = widget.paddingAbove;
     GestureBinding.instance.pointerRouter.addGlobalRoute(_handleGlobalPointer);
   }
@@ -56,8 +67,9 @@ class _SelectionContextMenuPanelState
   @override
   void didUpdateWidget(covariant _SelectionContextMenuPanel oldWidget) {
     super.didUpdateWidget(oldWidget);
-    if (widget.followPdf) {
+    if (widget.followPdf || widget.mobile) {
       _anchor = widget.initialAnchor;
+      _anchorB = widget.initialAnchorB;
     }
   }
 
@@ -117,7 +129,11 @@ class _SelectionContextMenuPanelState
   @override
   Widget build(BuildContext context) {
     final colors = Theme.of(context).colorScheme;
-    final anchor = widget.followPdf ? widget.initialAnchor : _anchor;
+    final useLiveAnchors = widget.mobile || widget.followPdf;
+    final anchor = useLiveAnchors ? widget.initialAnchor : _anchor;
+    final anchorB = useLiveAnchors ? widget.initialAnchorB : _anchorB;
+    final origin = Offset(_screenPadding, _paddingAbove);
+    final radius = BorderRadius.circular(widget.borderRadius);
     return Padding(
       padding: EdgeInsets.fromLTRB(
         _screenPadding,
@@ -127,11 +143,13 @@ class _SelectionContextMenuPanelState
       ),
       child: CustomSingleChildLayout(
         delegate: _SelectionContextMenuLayoutDelegate(
-          anchor: anchor - Offset(_screenPadding, _paddingAbove),
+          anchor: anchor - origin,
+          anchorB: anchorB == null ? null : anchorB - origin,
           // No modo "segue o PDF" a posição é aplicada sem prender o menu nas
           // bordas: assim ele acompanha o documento e pode sair da área visível
           // junto com o trecho, em vez de ficar grudado no rodapé/toolbar.
           keepOnScreen: !widget.followPdf,
+          mobile: widget.mobile,
         ),
         child: TapRegion(
           onTapOutside: _handleTapOutside,
@@ -139,7 +157,7 @@ class _SelectionContextMenuPanelState
             behavior: HitTestBehavior.opaque,
             onPointerDown: (event) => widget.onPointerDown?.call(event.pointer),
             child: SizedBox(
-              width: 272,
+              width: widget.width,
               child: Material(
                 key: const ValueKey('selection-context-menu'),
                 color: colors.surfaceContainerHigh.withValues(
@@ -147,23 +165,17 @@ class _SelectionContextMenuPanelState
                 ),
                 elevation: 8,
                 shadowColor: colors.shadow.withValues(alpha: 0.45),
-                borderRadius: BorderRadius.circular(14),
+                borderRadius: radius,
                 clipBehavior: Clip.antiAlias,
                 child: OverlayBlur(
                   blur: widget.blur,
+                  borderRadius: radius,
                   child: DecoratedBox(
                     decoration: BoxDecoration(
-                      borderRadius: BorderRadius.circular(14),
+                      borderRadius: radius,
                       border: Border.all(color: colors.outlineVariant),
                     ),
-                    child: Padding(
-                      padding: const EdgeInsets.symmetric(vertical: 6),
-                      child: Column(
-                        mainAxisSize: MainAxisSize.min,
-                        crossAxisAlignment: CrossAxisAlignment.stretch,
-                        children: widget.children,
-                      ),
-                    ),
+                    child: widget.child,
                   ),
                 ),
               ),
@@ -175,32 +187,28 @@ class _SelectionContextMenuPanelState
   }
 }
 
-class _ContextMenuAction {
-  const _ContextMenuAction({
-    required this.label,
-    required this.icon,
-    required this.onPressed,
-  });
-
-  final String label;
-  final IconData icon;
-  final VoidCallback onPressed;
-}
-
 /// Posiciona o menu a partir da âncora.
 ///
-/// No modo fixo mantém o painel inteiro visível, como o delegate padrão do
+/// No desktop fixo mantém o painel inteiro visível, como o delegate padrão do
 /// Flutter. No modo que segue o PDF aplica a âncora exatamente: rolar/arrastar
 /// o documento move o menu e ele pode sair da tela junto com o trecho, sem
 /// ficar preso na borda inferior (onde fica a toolbar).
+///
+/// No mobile usa os dois pontos da seleção para manter o menu acima dela,
+/// deslocar para baixo quando não cabe em cima e centralizar na área visível
+/// quando a seleção é grande demais para caber acima ou abaixo.
 class _SelectionContextMenuLayoutDelegate extends SingleChildLayoutDelegate {
   const _SelectionContextMenuLayoutDelegate({
     required this.anchor,
+    required this.anchorB,
     required this.keepOnScreen,
+    required this.mobile,
   });
 
   final Offset anchor;
+  final Offset? anchorB;
   final bool keepOnScreen;
+  final bool mobile;
 
   @override
   BoxConstraints getConstraintsForChild(BoxConstraints constraints) {
@@ -209,6 +217,7 @@ class _SelectionContextMenuLayoutDelegate extends SingleChildLayoutDelegate {
 
   @override
   Offset getPositionForChild(Size size, Size childSize) {
+    if (mobile) return _positionForMobile(size, childSize);
     if (!keepOnScreen) return anchor;
     final overhang = Offset(
       anchor.dx + childSize.width - size.width,
@@ -220,10 +229,46 @@ class _SelectionContextMenuLayoutDelegate extends SingleChildLayoutDelegate {
     );
   }
 
+  Offset _positionForMobile(Size size, Size childSize) {
+    final other = anchorB ?? anchor;
+    final selectionTop = math.min(anchor.dy, other.dy);
+    final selectionBottom = math.max(anchor.dy, other.dy);
+    final selectionLeft = math.min(anchor.dx, other.dx);
+    final selectionRight = math.max(anchor.dx, other.dx);
+
+    final maxLeft = math.max(0.0, size.width - childSize.width);
+    final horizontalCenter = (selectionLeft + selectionRight) / 2;
+    final left = (horizontalCenter - childSize.width / 2)
+        .clamp(0.0, maxLeft)
+        .toDouble();
+
+    const gap = 10.0;
+    final maxTop = math.max(0.0, size.height - childSize.height);
+    final spaceAbove = selectionTop - gap;
+    final spaceBelow = size.height - (selectionBottom + gap);
+
+    double top;
+    if (spaceAbove >= childSize.height) {
+      top = selectionTop - gap - childSize.height;
+    } else if (spaceBelow >= childSize.height) {
+      top = selectionBottom + gap;
+    } else {
+      // Seleção grande demais para caber acima ou abaixo: centraliza na parte
+      // visível da seleção (que coincide com a tela quando ela ocupa tudo).
+      final visibleTop = selectionTop.clamp(0.0, size.height).toDouble();
+      final visibleBottom = selectionBottom.clamp(0.0, size.height).toDouble();
+      top = (visibleTop + visibleBottom) / 2 - childSize.height / 2;
+    }
+    top = top.clamp(0.0, maxTop).toDouble();
+    return Offset(left, top);
+  }
+
   @override
   bool shouldRelayout(_SelectionContextMenuLayoutDelegate oldDelegate) {
     return anchor != oldDelegate.anchor ||
-        keepOnScreen != oldDelegate.keepOnScreen;
+        anchorB != oldDelegate.anchorB ||
+        keepOnScreen != oldDelegate.keepOnScreen ||
+        mobile != oldDelegate.mobile;
   }
 }
 
@@ -268,6 +313,167 @@ class _SelectionContextMenuButton extends StatelessWidget {
               ),
             ],
           ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Caixa compacta do menu de contexto no celular.
+///
+/// Mostra apenas ícones (copiar, marcar, selecionar tudo e três pontinhos).
+/// As ações extras, como anotar, abrem em uma faixa interna ao tocar nos três
+/// pontinhos, mantendo toda a interação dentro do mesmo painel para preservar
+/// a seleção e o fechamento por clique fora.
+class _MobileSelectionContextMenuBody extends StatefulWidget {
+  const _MobileSelectionContextMenuBody({
+    required this.primaryActions,
+    required this.overflowActions,
+  });
+
+  static const double buttonSize = 48;
+
+  final List<_ContextMenuAction> primaryActions;
+  final List<_ContextMenuAction> overflowActions;
+
+  @override
+  State<_MobileSelectionContextMenuBody> createState() =>
+      _MobileSelectionContextMenuBodyState();
+}
+
+class _MobileSelectionContextMenuBodyState
+    extends State<_MobileSelectionContextMenuBody> {
+  bool _moreOpen = false;
+
+  @override
+  Widget build(BuildContext context) {
+    final hasOverflow = widget.overflowActions.isNotEmpty;
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Padding(
+          padding: const EdgeInsets.all(4),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              for (final action in widget.primaryActions)
+                _MobileSelectionContextMenuIconButton(
+                  keyLabel: action.label,
+                  tooltip: action.tooltip ?? action.label,
+                  icon: action.icon,
+                  onPressed: action.onPressed,
+                ),
+              if (hasOverflow)
+                _MobileSelectionContextMenuIconButton(
+                  keyLabel: 'Mais',
+                  tooltip: 'Mais opções',
+                  icon: Icons.more_horiz_rounded,
+                  selected: _moreOpen,
+                  onPressed: () => setState(() => _moreOpen = !_moreOpen),
+                ),
+            ],
+          ),
+        ),
+        if (hasOverflow && _moreOpen) ...[
+          Divider(
+            key: const ValueKey('selection-context-menu-more-divider'),
+            height: 1,
+            thickness: 1,
+            indent: 8,
+            endIndent: 8,
+            color: Theme.of(context).colorScheme.outlineVariant,
+          ),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(4, 4, 4, 4),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                for (final action in widget.overflowActions)
+                  _MobileSelectionContextMenuOverflowItem(action: action),
+              ],
+            ),
+          ),
+        ],
+      ],
+    );
+  }
+}
+
+class _MobileSelectionContextMenuIconButton extends StatelessWidget {
+  const _MobileSelectionContextMenuIconButton({
+    required this.keyLabel,
+    required this.tooltip,
+    required this.icon,
+    required this.onPressed,
+    this.selected = false,
+  });
+
+  final String keyLabel;
+  final String tooltip;
+  final IconData icon;
+  final VoidCallback onPressed;
+  final bool selected;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
+    return Tooltip(
+      message: tooltip,
+      child: InkWell(
+        key: ValueKey('selection-context-menu-$keyLabel'),
+        borderRadius: BorderRadius.circular(12),
+        onTap: onPressed,
+        hoverColor: colors.onSurface.withValues(alpha: 0.08),
+        splashColor: colors.primary.withValues(alpha: 0.18),
+        highlightColor: colors.onSurface.withValues(alpha: 0.06),
+        child: SizedBox(
+          width: _MobileSelectionContextMenuBody.buttonSize,
+          height: _MobileSelectionContextMenuBody.buttonSize,
+          child: Icon(
+            icon,
+            size: 24,
+            color: selected ? colors.primary : colors.onSurface,
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _MobileSelectionContextMenuOverflowItem extends StatelessWidget {
+  const _MobileSelectionContextMenuOverflowItem({required this.action});
+
+  final _ContextMenuAction action;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final colors = theme.colorScheme;
+    return InkWell(
+      key: ValueKey('selection-context-menu-${action.label}'),
+      borderRadius: BorderRadius.circular(10),
+      onTap: action.onPressed,
+      hoverColor: colors.onSurface.withValues(alpha: 0.08),
+      splashColor: colors.primary.withValues(alpha: 0.18),
+      highlightColor: colors.onSurface.withValues(alpha: 0.06),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 11),
+        child: Row(
+          children: [
+            Icon(action.icon, size: 20, color: colors.onSurfaceVariant),
+            const SizedBox(width: 10),
+            Expanded(
+              child: Text(
+                action.label,
+                style: theme.textTheme.labelLarge?.copyWith(
+                  color: colors.onSurface,
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+            ),
+          ],
         ),
       ),
     );

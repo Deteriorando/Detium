@@ -46,7 +46,7 @@ Regras da pasta `mobile/`:
 | Barra flutuante | Mesma pílula compartilhada, com scroll horizontal em telas estreitas | Compartilhada, respeitando a `SafeArea` inferior |
 | Home e configurações | Conteúdo com barras de sistema tratadas pelo `Scaffold`; seções verticais com fileiras horizontais de cartões | Corpo em `SafeArea`; caminho interno oculto nos cartões/recentes; mesmas seções verticais e fileiras horizontais adaptadas à largura |
 | Descoberta de PDFs | Disponível em Linux/Windows (`supportsPdfDiscovery`) | Indisponível: seção mostra "Descoberta automática indisponível." sem controles de diretório/busca; importação manual por `file_picker` |
-| Seleção/gestos | Cliques múltiplos, botão direito e atalhos; alças no desenho padrão do pdfrx (`buildSelectionHandle: null`) | Long press e toque já tratados no `PdfSelectionController`/pdfrx; alças circulares (padrão), triangulares ou quadradas configuráveis e aplicadas só no mobile |
+| Seleção/gestos | Cliques múltiplos, botão direito e atalhos; alças no desenho padrão do pdfrx (`buildSelectionHandle: null`) | Long press e toque já tratados no `PdfSelectionController`/pdfrx; alças circulares (padrão), triangulares ou quadradas configuráveis e aplicadas só no mobile; menu de contexto em caixa compacta somente com ícones (copiar, marcar, selecionar tudo e três pontinhos), posicionado acima da seleção, abaixo quando falta espaço ou no meio da área visível em seleções grandes, e oculto enquanto as alças são arrastadas |
 
 ## Testes
 

@@ -119,7 +119,7 @@ em `data/` e todas as interfaces em `presentation/widgets/`.
 | Diálogo | [`lib/features/annotations/presentation/widgets/annotation_name_dialog.dart`](../../lib/features/annotations/presentation/widgets/annotation_name_dialog.dart) | Nome da anotação e prévia do trecho selecionado |
 | Ligação com o app | [`lib/app/controllers/annotations_markings_orchestrator.dart`](../../lib/app/controllers/annotations_markings_orchestrator.dart) | Abre o diálogo, salva a anotação + marcação vinculada, alterna marcação livre, remove em cascata e injeta o painel/callbacks no leitor |
 | Integração com o leitor | [`lib/features/viewer/presentation/viewer_page.dart`](../../lib/features/viewer/presentation/viewer_page.dart) | Botão de lápis que ativa/desativa a camada no corpo abaixo da AppBar e navegação à página |
-| Menu de seleção | [`lib/features/viewer/presentation/selection/pdf_selection_menu.dart`](../../lib/features/viewer/presentation/selection/pdf_selection_menu.dart) | Itens **Marcar** e **Anotar** ao lado de Copiar/Selecionar tudo |
+| Menu de seleção | [`lib/features/viewer/presentation/selection/pdf_selection_menu.dart`](../../lib/features/viewer/presentation/selection/pdf_selection_menu.dart) | Itens **Marcar** e **Anotar** ao lado de Copiar/Selecionar tudo; no mobile **Anotar** fica nos três pontinhos |
 | Marcação vinculada | [`lib/features/markings/domain/marking.dart`](../../lib/features/markings/domain/marking.dart) e [`markings_controller.dart`](../../lib/features/markings/domain/markings_controller.dart) | `MarkingMode.annotation`, `annotationId` e remoção em cascata |
 | Navegação | [`lib/features/viewer/domain/pdf_engine.dart`](../../lib/features/viewer/domain/pdf_engine.dart) | `goToPage(page)` com limite de páginas e zoom preservado |
 

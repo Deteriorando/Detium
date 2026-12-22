@@ -209,7 +209,7 @@ desfoque de barra, painel de desempenho e menu de seleção) e os entrega por
 |---|---|---|
 | `FloatingToolbar` | `ToolbarOverlay(opacity:, blur:)` dentro de um `ValueListenableBuilder` na `PdfViewerPage` | `Colors.black.withValues(alpha: opacity)` no fundo e `OverlayBlur(blur:)` ao redor da pílula |
 | `PerformancePanel` | `opacity:`/`blur:` dentro de um `ValueListenableBuilder` na `ViewerPerformanceOverlay` | `colorScheme.surface.withValues(alpha: opacity)` no card e `OverlayBlur(blur:)` no fundo arredondado |
-| Menu de seleção | `PdfRenderView.overlayAppearance` lido em `_buildContextMenu` → `buildPdfSelectionContextMenu(opacity:, blur:)` | `surfaceContainerHigh.withValues(alpha: opacity)` no `Material` e `OverlayBlur(blur:)` no conteúdo |
+| Menu de seleção | `PdfRenderView.overlayAppearance` lido em `_buildContextMenu` → `buildPdfSelectionContextMenu(opacity:, blur:)` | `surfaceContainerHigh.withValues(alpha: opacity)` no `Material` e `OverlayBlur(blur:, borderRadius:)` no conteúdo |
 | `AnnotationsPanel` | `opacity:`/`blur:` passados pelo `_buildAnnotationsPanel` do `app/` | `colorScheme.surface.withValues(alpha: opacity)` no `Material` e `OverlayBlur(blur:)` no conteúdo |
 
 O menu de seleção lê os valores no momento em que é construído, então a mudança
@@ -246,8 +246,10 @@ são iguais.
 
 O widget compartilhado `OverlayBlur` só cria `BackdropFilter` quando o desfoque
 é maior que zero; com 0 px o componente mantém apenas a opacidade configurada.
-A barra usa recorte arredondado (`ClipRRect`), enquanto o menu de seleção e o
-painel de anotações reaproveitam o recorte/retângulo do próprio `Material`.
+Quando há desfoque, o filtro é sempre recortado: `ClipRRect` com o raio
+informado nos componentes arredondados (barra, painel de desempenho, menu de
+seleção) ou `ClipRect` nos retangulares (painel de anotações), evitando que o
+blur ultrapasse a forma e apareça como um quadrado nas bordas.
 
 ## Testes
 
@@ -257,8 +259,8 @@ painel de anotações reaproveitam o recorte/retângulo do próprio `Material`.
 | `test/settings_controller_test.dart` | Carga, alterações com notificação/persistência, no-op sem mudança, desfoque global/local, raio dos cartões, diretórios (adicionar/remover/recursividade), alça mobile e restauração dos padrões |
 | `test/json_settings_repository_test.dart` | Caminho do arquivo, formato, persistência entre instâncias, arquivo vazio/corrompido e formato plano |
 | `test/settings_page_test.dart` | Tela geral (tema, cor, arredondamento dos cartões, restaurar, depuração), abertura da tela do visualizador, ajustes no leitor (inclusive posição do menu de contexto, slider de rolagem do mouse, desfoque global/local e alças de seleção mobile ocultas no desktop), botão `viewer-settings` da AppBar e aplicação do tema no `MaterialApp` |
-| `test/pdf_selection_controller_test.dart` | Seleção rápida, menu de contexto (posição fixa, seguindo o PDF e desfoque), temas e atalhos |
-| `test/overlay_appearance_test.dart` | `OverlayBlur` condicional e aplicação do desfoque na barra, no painel de desempenho e no painel de anotações |
+| `test/pdf_selection_controller_test.dart` | Seleção rápida, menu de contexto (posição fixa, seguindo o PDF, caixa mobile com ícones e três pontinhos, posicionamento acima/abaixo/centro e desfoque), temas e atalhos |
+| `test/overlay_appearance_test.dart` | `OverlayBlur` condicional, recorte arredondado/retangular e aplicação do desfoque na barra, no painel de desempenho e no painel de anotações |
 | `test/pdf_viewer_params_test.dart` | `scrollByMouseWheel` e delegate de física suave no `PdfViewerParams` |
 
 > **Pendente:** a transparência dos componentes ainda não tem testes. Cobertura
