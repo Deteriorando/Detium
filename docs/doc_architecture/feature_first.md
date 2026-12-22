@@ -88,6 +88,7 @@ lib/
     │   ├── domain/
     │   │   ├── app_settings.dart
     │   │   ├── settings_controller.dart
+    │   │   ├── settings_options.dart
     │   │   └── settings_repository.dart
     │   └── presentation/
     │       ├── settings_page.dart
@@ -126,7 +127,8 @@ lib/
             │   └── performance_panel.dart
             ├── selection/
             │   ├── pdf_selection_controller.dart
-            │   └── pdf_selection_menu.dart
+            │   ├── pdf_selection_menu.dart
+            │   └── selection_context_menu_panel.dart
             └── widgets/
                 ├── annotations_overlay.dart
                 ├── floating_toolbar.dart
@@ -138,6 +140,7 @@ lib/
                 ├── toolbar_overlay.dart
                 ├── viewer_app_bar.dart
                 ├── viewer_app_bar_actions.dart
+                ├── viewer_page_content.dart
                 └── viewer_performance_overlay.dart
 ```
 

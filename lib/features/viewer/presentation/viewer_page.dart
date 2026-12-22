@@ -1,16 +1,10 @@
 import 'dart:async';
 
-import 'package:detium/features/viewer/presentation/widgets/annotations_overlay.dart';
 import 'package:flutter/foundation.dart' show ValueListenable;
-import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:path/path.dart' as p;
 
-import '../../../core/platform/app_platform.dart';
-import '../../../core/widgets/blocking_wait_overlay.dart';
 import '../../../core/widgets/floating_message.dart';
-import '../../../core/widgets/waiting_messages.dart';
-import '../../../mobile/annotations/mobile_annotations_overlay.dart';
 import '../../markings/domain/marking_overlay.dart';
 import '../data/pdf_file_picker.dart';
 import '../domain/overlay_appearance.dart';
@@ -19,14 +13,9 @@ import '../domain/pdf_selection.dart';
 import '../domain/pdf_tool.dart';
 import '../domain/performance/performance_metric.dart';
 import '../domain/selection/selection_markup.dart';
-import 'widgets/viewer_performance_overlay.dart';
-import 'input/keyboard_zoom.dart';
-import 'pdf_engine_provider.dart';
-import 'render/pdf_render_view.dart';
 import 'performance/performance_monitor.dart';
 import 'selection/pdf_selection_controller.dart';
-import 'widgets/toolbar_overlay.dart';
-import 'widgets/viewer_app_bar.dart';
+import 'widgets/viewer_page_content.dart';
 
 typedef DocumentOpenedCallback = void Function(
   String path,
@@ -147,12 +136,7 @@ class PdfViewerPage extends StatefulWidget {
 }
 
 class _PdfViewerPageState extends State<PdfViewerPage> {
-  ValueListenable<ViewerOverlayAppearance> get _overlayAppearance =>
-      widget.overlayAppearance ??
-      const AlwaysStoppedAnimation(ViewerOverlayAppearance());
-
   static const Duration _progressDebounce = Duration(milliseconds: 400);
-  static const double _annotationsPanelWidth = 360;
 
   final PdfEngine _pdfEngine = PdfEngine();
   final ValueNotifier<bool> _isAnnotationsOpen = ValueNotifier<bool>(false);
@@ -357,127 +341,32 @@ class _PdfViewerPageState extends State<PdfViewerPage> {
 
   @override
   Widget build(BuildContext context) {
-    final isMobile = isMobilePlatform;
-    return PdfEngineProvider(
+    return ViewerPageContent(
       engine: _pdfEngine,
-      child: PopScope(
-        canPop: !_isSelectingPdf,
-        child: Stack(
-          children: [
-            ExcludeFocus(
-              excluding: _isSelectingPdf,
-              child: AbsorbPointer(
-                absorbing: _isSelectingPdf,
-                child: Focus(
-                  canRequestFocus: false,
-                  skipTraversal: true,
-                  onKeyEvent: (node, event) {
-                    if (event is! KeyDownEvent && event is! KeyRepeatEvent) {
-                      return KeyEventResult.ignored;
-                    }
-                    return handleZoomShortcut(_pdfEngine, event.logicalKey)
-                        ? KeyEventResult.handled
-                        : KeyEventResult.ignored;
-                  },
-                  child: Scaffold(
-                    appBar: ViewerAppBar(
-                      engine: _pdfEngine,
-                      annotationsOpen: _isAnnotationsOpen,
-                      onToggleAnnotations: _toggleAnnotations,
-                      onOpenSettings: widget.onOpenViewerSettings,
-                    ),
-                    body: SafeArea(
-                      top: false,
-                      child: Stack(
-                        children: [
-                          Positioned.fill(
-                            child: RepaintBoundary(
-                              child: PdfRenderView(
-                                engine: _pdfEngine,
-                                onSelectPdf: () {
-                                  unawaited(_pickAnotherDocument());
-                                },
-                                selectionController: _selectionController,
-                                onAnnotateSelection:
-                                    widget.onAnnotateSelection == null
-                                    ? null
-                                    : _handleAnnotateSelection,
-                                onFreeMarking: widget.onFreeMarking == null
-                                    ? null
-                                    : _handleFreeMarking,
-                                markingsListenable: widget.markingsListenable,
-                                markingsOverlayBuilder:
-                                    widget.markingsOverlayBuilder,
-                                mouseScrollAmount: widget.mouseScrollAmount,
-                                contextMenuFollowsPdf:
-                                    widget.contextMenuFollowsPdf,
-                                overlayAppearance: widget.overlayAppearance,
-                              ),
-                            ),
-                          ),
-                          Positioned.fill(
-                            child:
-                                ValueListenableBuilder<ViewerOverlayAppearance>(
-                                  valueListenable: _overlayAppearance,
-                                  builder: (context, appearance, _) =>
-                                      ToolbarOverlay(
-                                        engine: _pdfEngine,
-                                        opacity: appearance.toolbarOpacity,
-                                        blur: appearance.toolbarBlur,
-                                        onMarkSelection:
-                                            widget.onFreeMarking == null
-                                            ? null
-                                            : () => unawaited(
-                                                _markSelectionFromToolbar(),
-                                              ),
-                                      ),
-                                ),
-                          ),
-                          if (_performanceMonitor != null)
-                            ViewerPerformanceOverlay(
-                              metrics: _performanceMonitor!,
-                              isAnnotationsOpen: _isAnnotationsOpen,
-                              hasAnnotationsPanel:
-                                  widget.annotationsPanelBuilder != null,
-                              overlayAppearance: _overlayAppearance,
-                              annotationsPanelWidth: isMobile
-                                  ? 0
-                                  : _annotationsPanelWidth,
-                            ),
-                          if (isMobile)
-                            MobileAnnotationsOverlay(
-                              engine: _pdfEngine,
-                              isOpen: _isAnnotationsOpen,
-                              panelBuilder: widget.annotationsPanelBuilder,
-                              documentPath: _currentDocumentId,
-                              onGoToPage: _goToAnnotationPage,
-                              onClose: _closeAnnotations,
-                            )
-                          else
-                            AnnotationsOverlay(
-                              engine: _pdfEngine,
-                              isOpen: _isAnnotationsOpen,
-                              panelBuilder: widget.annotationsPanelBuilder,
-                              documentPath: _currentDocumentId,
-                              onGoToPage: _goToAnnotationPage,
-                              width: _annotationsPanelWidth,
-                            ),
-                        ],
-                      ),
-                    ),
-                  ),
-                ),
-              ),
-            ),
-            if (_isSelectingPdf)
-              const Positioned.fill(
-                child: BlockingWaitOverlay(message: waitingPdfSelectionMessage),
-              ),
-          ],
-        ),
-      ),
-      // AppBar e barra flutuante escutam a engine separadamente (ver widgets)
-      // para que notificações de página/zoom não reconstruam o viewer.
+      selectionController: _selectionController,
+      isSelectingPdf: _isSelectingPdf,
+      annotationsOpen: _isAnnotationsOpen,
+      performanceMonitor: _performanceMonitor,
+      overlayAppearance: widget.overlayAppearance,
+      annotationsPanelBuilder: widget.annotationsPanelBuilder,
+      onToggleAnnotations: _toggleAnnotations,
+      onCloseAnnotations: _closeAnnotations,
+      onGoToAnnotationPage: _goToAnnotationPage,
+      onSelectPdf: () {
+        unawaited(_pickAnotherDocument());
+      },
+      onAnnotateSelection: widget.onAnnotateSelection == null
+          ? null
+          : _handleAnnotateSelection,
+      onFreeMarking: widget.onFreeMarking == null ? null : _handleFreeMarking,
+      onMarkSelection: widget.onFreeMarking == null
+          ? null
+          : () => unawaited(_markSelectionFromToolbar()),
+      markingsListenable: widget.markingsListenable,
+      markingsOverlayBuilder: widget.markingsOverlayBuilder,
+      mouseScrollAmount: widget.mouseScrollAmount,
+      contextMenuFollowsPdf: widget.contextMenuFollowsPdf,
+      onOpenSettings: widget.onOpenViewerSettings,
     );
   }
 }

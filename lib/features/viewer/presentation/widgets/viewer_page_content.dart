@@ -1,0 +1,186 @@
+import 'package:flutter/foundation.dart' show ValueListenable;
+import 'package:flutter/services.dart';
+import 'package:material_ui/material_ui.dart';
+
+import '../../../../core/platform/app_platform.dart';
+import '../../../../core/widgets/blocking_wait_overlay.dart';
+import '../../../../core/widgets/waiting_messages.dart';
+import '../../../../mobile/annotations/mobile_annotations_overlay.dart';
+import '../../../markings/domain/marking_overlay.dart';
+import '../../domain/overlay_appearance.dart';
+import '../../domain/pdf_engine.dart';
+import '../../domain/selection/selection_markup.dart';
+import '../input/keyboard_zoom.dart';
+import '../pdf_engine_provider.dart';
+import '../performance/performance_monitor.dart';
+import '../render/pdf_render_view.dart';
+import '../selection/pdf_selection_controller.dart';
+import 'annotations_overlay.dart';
+import 'toolbar_overlay.dart';
+import 'viewer_app_bar.dart';
+import 'viewer_performance_overlay.dart';
+
+/// Árvore visual do leitor: AppBar, PDF, toolbar e camadas de anotações.
+class ViewerPageContent extends StatelessWidget {
+  const ViewerPageContent({
+    super.key,
+    required this.engine,
+    required this.selectionController,
+    required this.isSelectingPdf,
+    required this.annotationsOpen,
+    required this.performanceMonitor,
+    required this.overlayAppearance,
+    required this.annotationsPanelBuilder,
+    required this.onToggleAnnotations,
+    required this.onCloseAnnotations,
+    required this.onGoToAnnotationPage,
+    required this.onSelectPdf,
+    required this.onAnnotateSelection,
+    required this.onFreeMarking,
+    required this.onMarkSelection,
+    required this.markingsListenable,
+    required this.markingsOverlayBuilder,
+    required this.mouseScrollAmount,
+    required this.contextMenuFollowsPdf,
+    required this.onOpenSettings,
+  });
+
+  static const double _annotationsPanelWidth = 360;
+
+  final PdfEngine engine;
+  final PdfSelectionController selectionController;
+  final bool isSelectingPdf;
+  final ValueNotifier<bool> annotationsOpen;
+  final PerformanceMonitor? performanceMonitor;
+  final ValueListenable<ViewerOverlayAppearance>? overlayAppearance;
+  final AnnotationsPanelBuilder? annotationsPanelBuilder;
+  final VoidCallback onToggleAnnotations;
+  final VoidCallback onCloseAnnotations;
+  final ValueChanged<int> onGoToAnnotationPage;
+  final VoidCallback onSelectPdf;
+  final Future<void> Function(SelectionMarkup selection)? onAnnotateSelection;
+  final CreateMarkingCallback? onFreeMarking;
+  final VoidCallback? onMarkSelection;
+  final Listenable? markingsListenable;
+  final MarkingOverlayBuilder? markingsOverlayBuilder;
+  final ValueListenable<double>? mouseScrollAmount;
+  final ValueListenable<bool>? contextMenuFollowsPdf;
+  final VoidCallback? onOpenSettings;
+
+  String? _currentDocumentId() => engine.pdfFile?.path;
+
+  @override
+  Widget build(BuildContext context) {
+    final isMobile = isMobilePlatform;
+    final resolvedOverlayAppearance =
+        overlayAppearance ??
+        const AlwaysStoppedAnimation(ViewerOverlayAppearance());
+    return PdfEngineProvider(
+      engine: engine,
+      child: PopScope(
+        canPop: !isSelectingPdf,
+        child: Stack(
+          children: [
+            ExcludeFocus(
+              excluding: isSelectingPdf,
+              child: AbsorbPointer(
+                absorbing: isSelectingPdf,
+                child: Focus(
+                  canRequestFocus: false,
+                  skipTraversal: true,
+                  onKeyEvent: (node, event) {
+                    if (event is! KeyDownEvent && event is! KeyRepeatEvent) {
+                      return KeyEventResult.ignored;
+                    }
+                    return handleZoomShortcut(engine, event.logicalKey)
+                        ? KeyEventResult.handled
+                        : KeyEventResult.ignored;
+                  },
+                  child: Scaffold(
+                    appBar: ViewerAppBar(
+                      engine: engine,
+                      annotationsOpen: annotationsOpen,
+                      onToggleAnnotations: onToggleAnnotations,
+                      onOpenSettings: onOpenSettings,
+                    ),
+                    body: SafeArea(
+                      top: false,
+                      child: Stack(
+                        children: [
+                          Positioned.fill(
+                            child: RepaintBoundary(
+                              child: PdfRenderView(
+                                engine: engine,
+                                onSelectPdf: onSelectPdf,
+                                selectionController: selectionController,
+                                onAnnotateSelection: onAnnotateSelection,
+                                onFreeMarking: onFreeMarking,
+                                markingsListenable: markingsListenable,
+                                markingsOverlayBuilder: markingsOverlayBuilder,
+                                mouseScrollAmount: mouseScrollAmount,
+                                contextMenuFollowsPdf: contextMenuFollowsPdf,
+                                overlayAppearance: overlayAppearance,
+                              ),
+                            ),
+                          ),
+                          Positioned.fill(
+                            child:
+                                ValueListenableBuilder<ViewerOverlayAppearance>(
+                                  valueListenable: resolvedOverlayAppearance,
+                                  builder: (context, appearance, _) =>
+                                      ToolbarOverlay(
+                                        engine: engine,
+                                        opacity: appearance.toolbarOpacity,
+                                        blur: appearance.toolbarBlur,
+                                        onMarkSelection: onMarkSelection,
+                                      ),
+                                ),
+                          ),
+                          if (performanceMonitor != null)
+                            ViewerPerformanceOverlay(
+                              metrics: performanceMonitor!,
+                              isAnnotationsOpen: annotationsOpen,
+                              hasAnnotationsPanel:
+                                  annotationsPanelBuilder != null,
+                              overlayAppearance: resolvedOverlayAppearance,
+                              annotationsPanelWidth: isMobile
+                                  ? 0
+                                  : _annotationsPanelWidth,
+                            ),
+                          if (isMobile)
+                            MobileAnnotationsOverlay(
+                              engine: engine,
+                              isOpen: annotationsOpen,
+                              panelBuilder: annotationsPanelBuilder,
+                              documentPath: _currentDocumentId,
+                              onGoToPage: onGoToAnnotationPage,
+                              onClose: onCloseAnnotations,
+                            )
+                          else
+                            AnnotationsOverlay(
+                              engine: engine,
+                              isOpen: annotationsOpen,
+                              panelBuilder: annotationsPanelBuilder,
+                              documentPath: _currentDocumentId,
+                              onGoToPage: onGoToAnnotationPage,
+                              width: _annotationsPanelWidth,
+                            ),
+                        ],
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+            ),
+            if (isSelectingPdf)
+              const Positioned.fill(
+                child: BlockingWaitOverlay(message: waitingPdfSelectionMessage),
+              ),
+          ],
+        ),
+      ),
+      // AppBar e barra flutuante escutam a engine separadamente (ver widgets)
+      // para que notificações de página/zoom não reconstruam o viewer.
+    );
+  }
+}
