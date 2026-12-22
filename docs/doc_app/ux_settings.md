@@ -217,7 +217,7 @@ O painel usa os valores persistidos em `settings.json` (`debugEnabled`,
 | Controlador de páginas | [`lib/app/controllers/app_pages_controller.dart`](../../lib/app/controllers/app_pages_controller.dart) | `AppPagesController`: mantém o `Navigator`, abre configurações e só entra no leitor após PDF validado |
 | Orquestração de anotações/marcações | [`lib/app/controllers/annotations_markings_orchestrator.dart`](../../lib/app/controllers/annotations_markings_orchestrator.dart) | `AnnotationsMarkingsOrchestrator`: diálogo, marcação vinculada, alternância livre, remoção em cascata e painel |
 | Registro do histórico | [`lib/app/controllers/reading_history_recorder.dart`](../../lib/app/controllers/reading_history_recorder.dart) | `ReadingHistoryRecorder`: abertura e progresso do leitor no `ReadingHistory` |
-| Desfoque das camadas | [`lib/features/viewer/presentation/widgets/overlay_blur.dart`](../../lib/features/viewer/presentation/widgets/overlay_blur.dart) | `OverlayBlur`: aplica `BackdropFilter` com o sigma configurado e recorta o arredondamento quando necessário |
+| Desfoque das camadas | [`lib/features/viewer/presentation/widgets/overlay_blur.dart`](../../lib/features/viewer/presentation/widgets/overlay_blur.dart) | `OverlayBlur`: aplica `BackdropFilter` com o sigma configurado e sempre recorta o filtro pela forma (`ClipRRect` no arredondamento ou `ClipRect`) |
 
 ## Sobre e doações (planejado)
 

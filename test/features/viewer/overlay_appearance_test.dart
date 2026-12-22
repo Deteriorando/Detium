@@ -37,7 +37,21 @@ void main() {
       ),
     );
     expect(find.byType(BackdropFilter), findsOneWidget);
-    expect(find.byType(ClipRRect), findsOneWidget);
+    final clip = tester.widget<ClipRRect>(find.byType(ClipRRect));
+    expect(clip.borderRadius, const BorderRadius.all(Radius.circular(8)));
+    expect(find.byType(ClipRect), findsNothing);
+
+    // Sem arredondamento, o desfoque também não pode vazar do componente.
+    await tester.pumpWidget(
+      const MaterialApp(
+        home: Scaffold(
+          body: OverlayBlur(blur: 12, child: target),
+        ),
+      ),
+    );
+    expect(find.byType(BackdropFilter), findsOneWidget);
+    expect(find.byType(ClipRect), findsOneWidget);
+    expect(find.byType(ClipRRect), findsNothing);
   });
 
   testWidgets('barra flutuante aplica o desfoque configurável', (tester) async {
