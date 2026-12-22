@@ -113,15 +113,14 @@ lib/
         │       └── text_selection_range.dart
         └── presentation/
             ├── viewer_page.dart
-            ├── pdf_render_view.dart
-            ├── pdf_render_view_listeners.dart
-            ├── pdf_viewer_params.dart
-            ├── pdf_viewer_key_handler.dart
             ├── pdf_engine_provider.dart
-            ├── keyboard_zoom.dart
-            ├── components/
-            │   ├── annotations_overlay.dart
-            │   └── viewer_performance_overlay.dart
+            ├── input/
+            │   ├── keyboard_zoom.dart
+            │   └── pdf_viewer_key_handler.dart
+            ├── render/
+            │   ├── pdf_render_view.dart
+            │   ├── pdf_render_view_listeners.dart
+            │   └── pdf_viewer_params.dart
             ├── performance/
             │   ├── performance_monitor.dart
             │   └── performance_panel.dart
@@ -129,6 +128,7 @@ lib/
             │   ├── pdf_selection_controller.dart
             │   └── pdf_selection_menu.dart
             └── widgets/
+                ├── annotations_overlay.dart
                 ├── floating_toolbar.dart
                 ├── floating_toolbar_actions.dart
                 ├── overlay_blur.dart
@@ -137,7 +137,8 @@ lib/
                 ├── toolbar_button.dart
                 ├── toolbar_overlay.dart
                 ├── viewer_app_bar.dart
-                └── viewer_app_bar_actions.dart
+                ├── viewer_app_bar_actions.dart
+                └── viewer_performance_overlay.dart
 ```
 
 O `PdfEngine` não importa widgets nem o `file_picker`: depende apenas de

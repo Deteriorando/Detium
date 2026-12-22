@@ -1,6 +1,6 @@
 import 'dart:async';
 
-import 'package:detium/features/viewer/presentation/components/annotations_overlay.dart';
+import 'package:detium/features/viewer/presentation/widgets/annotations_overlay.dart';
 import 'package:flutter/foundation.dart' show ValueListenable;
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
@@ -19,10 +19,10 @@ import '../domain/pdf_selection.dart';
 import '../domain/pdf_tool.dart';
 import '../domain/performance/performance_metric.dart';
 import '../domain/selection/selection_markup.dart';
-import 'components/viewer_performance_overlay.dart';
-import 'keyboard_zoom.dart';
+import 'widgets/viewer_performance_overlay.dart';
+import 'input/keyboard_zoom.dart';
 import 'pdf_engine_provider.dart';
-import 'pdf_render_view.dart';
+import 'render/pdf_render_view.dart';
 import 'performance/performance_monitor.dart';
 import 'selection/pdf_selection_controller.dart';
 import 'widgets/toolbar_overlay.dart';

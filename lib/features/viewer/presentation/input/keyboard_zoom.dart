@@ -1,6 +1,6 @@
 import 'package:flutter/services.dart';
 
-import '../domain/pdf_engine.dart';
+import '../../domain/pdf_engine.dart';
 
 /// Trata os atalhos de zoom do teclado.
 ///

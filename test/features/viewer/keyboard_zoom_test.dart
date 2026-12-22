@@ -4,7 +4,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'package:detium/features/viewer/domain/pdf_engine.dart';
-import 'package:detium/features/viewer/presentation/keyboard_zoom.dart';
+import 'package:detium/features/viewer/presentation/input/keyboard_zoom.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();

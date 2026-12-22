@@ -5,16 +5,16 @@ import 'package:flutter/foundation.dart' show ValueListenable;
 import 'package:material_ui/material_ui.dart';
 import 'package:pdfrx/pdfrx.dart';
 
-import '../../../core/widgets/floating_message.dart';
-import '../domain/overlay_appearance.dart';
-import '../domain/pdf_engine.dart';
-import '../domain/selection/selection_markup.dart';
-import 'selection/pdf_selection_controller.dart';
-import 'selection/pdf_selection_menu.dart';
-import 'pdf_viewer_key_handler.dart';
+import '../../../../core/widgets/floating_message.dart';
+import '../../domain/overlay_appearance.dart';
+import '../../domain/pdf_engine.dart';
+import '../../domain/selection/selection_markup.dart';
+import '../selection/pdf_selection_controller.dart';
+import '../selection/pdf_selection_menu.dart';
+import '../input/pdf_viewer_key_handler.dart';
 import 'pdf_render_view_listeners.dart';
 import 'pdf_viewer_params.dart';
-import 'widgets/pdf_viewer_states.dart';
+import '../widgets/pdf_viewer_states.dart';
 
 /// Cria uma marcação livre a partir da seleção atual.
 typedef CreateMarkingCallback = Future<void> Function(

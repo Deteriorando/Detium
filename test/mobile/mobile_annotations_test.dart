@@ -10,7 +10,7 @@ import 'package:detium/features/annotations/presentation/widgets/annotations_pan
 import 'package:detium/features/history/data/in_memory_history_repository.dart';
 import 'package:detium/features/history/domain/reading_history.dart';
 import 'package:detium/features/viewer/domain/pdf_selection.dart';
-import 'package:detium/features/viewer/presentation/pdf_render_view.dart';
+import 'package:detium/features/viewer/presentation/render/pdf_render_view.dart';
 import 'package:detium/features/viewer/presentation/viewer_page.dart';
 import 'package:detium/mobile/annotations/mobile_annotations_overlay.dart';
 import 'package:detium/mobile/annotations/mobile_annotations_panel.dart';

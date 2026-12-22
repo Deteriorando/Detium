@@ -8,7 +8,7 @@ import 'package:detium/features/viewer/domain/pdf_engine.dart';
 import 'package:detium/features/viewer/domain/pdf_tool.dart';
 import 'package:detium/features/viewer/presentation/selection/pdf_selection_controller.dart';
 import 'package:detium/features/viewer/presentation/selection/pdf_selection_menu.dart';
-import 'package:detium/features/viewer/presentation/pdf_viewer_key_handler.dart';
+import 'package:detium/features/viewer/presentation/input/pdf_viewer_key_handler.dart';
 
 class _FakeSelectionDelegate implements PdfTextSelectionDelegate {
   bool selected = true;

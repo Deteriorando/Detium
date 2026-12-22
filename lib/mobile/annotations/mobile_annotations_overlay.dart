@@ -2,7 +2,7 @@ import 'package:flutter/foundation.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../features/viewer/domain/pdf_engine.dart';
-import '../../features/viewer/presentation/components/annotations_overlay.dart';
+import '../../features/viewer/presentation/widgets/annotations_overlay.dart';
 
 /// Camada de anotações específica para celular.
 ///

@@ -1,6 +1,6 @@
 import 'package:flutter/foundation.dart';
 
-import '../domain/pdf_engine.dart';
+import '../../domain/pdf_engine.dart';
 
 /// Centraliza o registro, a atualização e a remoção dos listeners do
 /// PdfRenderView, mantendo o gerenciamento de notificações separado

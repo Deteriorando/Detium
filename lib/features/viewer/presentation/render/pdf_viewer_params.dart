@@ -2,10 +2,10 @@ import 'dart:ui' show Color, Paint;
 
 import 'package:pdfrx/pdfrx.dart';
 
-import '../../markings/domain/marking_overlay.dart';
-import '../domain/pdf_engine.dart';
-import 'pdf_viewer_key_handler.dart';
-import 'selection/pdf_selection_controller.dart';
+import '../../../markings/domain/marking_overlay.dart';
+import '../../domain/pdf_engine.dart';
+import '../input/pdf_viewer_key_handler.dart';
+import '../selection/pdf_selection_controller.dart';
 
 /// Quantidade padrão de rolagem por evento da roda do mouse (40% do slider).
 const double defaultMouseScrollAmount = 0.4;
