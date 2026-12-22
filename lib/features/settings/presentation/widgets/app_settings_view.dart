@@ -2,10 +2,12 @@ import 'dart:async';
 
 import 'package:material_ui/material_ui.dart';
 
+import '../../../../core/platform/app_capabilities.dart';
 import '../../domain/settings_controller.dart';
 import 'general_settings/appearance_settings.dart';
 import 'general_settings/debug_metrics_settings.dart';
 import 'general_settings/debug_settings.dart';
+import 'general_settings/discovery_settings.dart';
 import 'general_settings/viewer_entry_settings.dart';
 
 class AppSettingsView extends StatelessWidget {
@@ -13,10 +15,14 @@ class AppSettingsView extends StatelessWidget {
     super.key,
     required this.controller,
     this.onOpenViewerSettings,
+    this.pickDirectory,
   });
 
   final SettingsController controller;
   final VoidCallback? onOpenViewerSettings;
+
+  /// Seletor de pastas usado na configuração dos diretórios de pesquisa.
+  final Future<String?> Function()? pickDirectory;
 
   @override
   Widget build(BuildContext context) {
@@ -42,6 +48,14 @@ class AppSettingsView extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
                 AppearanceSettings(controller: controller),
+
+                if (supportsPdfDiscovery) ...[
+                  const SizedBox(height: 24),
+                  DiscoverySettings(
+                    controller: controller,
+                    pickDirectory: pickDirectory,
+                  ),
+                ],
 
                 if (onOpenViewerSettings != null) ...[
                   const SizedBox(height: 24),

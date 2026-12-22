@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/foundation.dart' show ValueListenable;
 import 'package:material_ui/material_ui.dart';
 
+import '../../features/discovery/data/directory_picker.dart';
 import '../../features/discovery/domain/pdf_discovery.dart';
 import '../../features/history/domain/reading_history_entry.dart';
 import '../../features/library/domain/library_document.dart';
@@ -33,6 +34,7 @@ class AppPagesController {
     required this.contextMenuFollowsPdf,
     required this.overlayAppearance,
     this.selectionHandleShape,
+    this.pickDirectory,
   });
 
   final GlobalKey<NavigatorState> navigatorKey = GlobalKey<NavigatorState>();
@@ -45,10 +47,16 @@ class AppPagesController {
   final ValueListenable<bool> contextMenuFollowsPdf;
   final ValueListenable<ViewerOverlayAppearance> overlayAppearance;
   final ValueListenable<PdfSelectionHandleShape>? selectionHandleShape;
+  final PickDirectoryCallback? pickDirectory;
 
   /// Abre a tela geral de configurações.
   void openSettings() {
-    _push((_) => SettingsPage(controller: settingsController));
+    _push(
+      (_) => SettingsPage(
+        controller: settingsController,
+        pickDirectory: pickDirectory,
+      ),
+    );
   }
 
   /// Abre a tela de configurações do visualizador.

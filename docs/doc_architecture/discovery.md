@@ -117,15 +117,16 @@ aviso correspondente.
 Na Home (`lib/features/home/presentation/home_page.dart`), a seção **PDFs
 encontrados** só exibe os controles quando `supportsPdfDiscovery` é verdadeiro e
 o controller existe. Caso contrário mostra "Descoberta automática
-indisponível." (com orientação de importação manual no celular) e nenhum campo
-de diretório/busca. No desktop a seção oferece cadastro manual de caminho,
-seletor de pasta (`pickDiscoveryDirectory` via `file_picker`), recursividade por
-diretório, remoção, iniciar/cancelar busca e todos os estados descritos em
-[Home](../doc_app/ux_home.md). Os resultados usam `DiscoveredPdfCard` e não são
-adicionados à biblioteca sem ação do usuário.
+indisponível." (com orientação de importação manual no celular) e nenhuma ação
+de busca. No desktop a seção oferece apenas iniciar/cancelar a busca e os
+estados descritos em [Home](../doc_app/ux_home.md); o cadastro manual de
+caminho, seletor de pasta (`pickDiscoveryDirectory` via `file_picker`),
+recursividade por diretório e remoção ficam em **Configurações → Diretórios de
+pesquisa** (`DiscoverySettings`). Os resultados usam `DiscoveredPdfCard` e não
+são adicionados à biblioteca sem ação do usuário.
 
-`DirectoryPicker`/`pickDirectory` é injetável em `DetiumApp` e `HomePage` para
-testes.
+`pickDiscoveryDirectory` é injetável em `DetiumApp` e é repassado por
+`AppPagesController` até `SettingsPage` para os testes.
 
 ## Testes
 
@@ -134,5 +135,6 @@ testes.
 | `test/features/discovery/io_pdf_discovery_test.dart` | Recursividade/ordem, sobreposição de diretórios POSIX/Windows, limite, cancelamento preservando resultados, diretórios inválidos, arquivos com extensão `.pdf` sem cabeçalho válido e limite zero |
 | `test/features/discovery/pdf_discovery_controller_test.dart` | Deduplicação contra a biblioteca e caminhos repetidos, não adição automática, adição explícita, cancelamento, limite e limpeza |
 | `test/core/app_capabilities_test.dart` | Descoberta desativada no mobile e fábrica nula; desktop segue Linux/Windows |
-| `test/features/home/home_page_test.dart` | Controles de descoberta no desktop, ocultação no mobile, estados e ações dos cartões |
+| `test/features/home/home_page_test.dart` | Busca usando diretórios configurados, ocultação no mobile, estados e ações dos cartões |
+| `test/features/settings/settings_page_test.dart` | Administração dos diretórios de pesquisa na tela geral (cadastro, seletor de pasta, subpastas e remoção), ocultação no mobile e repasse do seletor pelo `DetiumApp` |
 | `test/features/settings/app_settings_test.dart`, `settings_controller_test.dart` | Persistência, validação, deduplicação e ordem dos diretórios |

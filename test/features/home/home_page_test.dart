@@ -378,130 +378,124 @@ void main() {
     expect(find.byKey(const ValueKey('add-discovery-directory')), findsNothing);
   });
 
-  testWidgets('Home desktop configura diretório, pesquisa e adiciona PDF', (
-    WidgetTester tester,
-  ) async {
-    setDebugAppPlatformFamily(AppPlatformFamily.desktop);
-    addTearDown(() => setDebugAppPlatformFamily(null));
-    tester.view.physicalSize = const Size(1200, 2000);
-    tester.view.devicePixelRatio = 1;
-    addTearDown(tester.view.resetPhysicalSize);
-    addTearDown(tester.view.resetDevicePixelRatio);
+  testWidgets(
+    'Home desktop pesquisa nos diretórios configurados e adiciona PDF',
+    (WidgetTester tester) async {
+      setDebugAppPlatformFamily(AppPlatformFamily.desktop);
+      addTearDown(() => setDebugAppPlatformFamily(null));
+      tester.view.physicalSize = const Size(1200, 2000);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
 
-    final history = ReadingHistory(
-      repository: InMemoryReadingHistoryRepository(),
-    );
-    addTearDown(history.dispose);
-    await history.load();
-    final library = LibraryController(
-      repository: InMemoryLibraryRepository(),
-      inspector: _HomeFakeInspector(),
-    );
-    addTearDown(library.dispose);
-    await library.load();
-    await library.addDocument(
-      path: '/docs/existente.pdf',
-      name: 'existente.pdf',
-    );
-    final settings = await _homeSettingsController();
-    addTearDown(settings.dispose);
-    final modified = DateTime(2026, 2, 3, 4, 5);
-    final discovery = PdfDiscoveryController(
-      discovery: _HomeFakeDiscovery([
-        PdfFoundEvent(
-          DiscoveredPdf(
-            path: '/docs/existente.pdf',
-            name: 'existente.pdf',
-            size: 10,
-            modifiedAt: modified,
+      final history = ReadingHistory(
+        repository: InMemoryReadingHistoryRepository(),
+      );
+      addTearDown(history.dispose);
+      await history.load();
+      final library = LibraryController(
+        repository: InMemoryLibraryRepository(),
+        inspector: _HomeFakeInspector(),
+      );
+      addTearDown(library.dispose);
+      await library.load();
+      await library.addDocument(
+        path: '/docs/existente.pdf',
+        name: 'existente.pdf',
+      );
+      final settings = await _homeSettingsController();
+      addTearDown(settings.dispose);
+      await settings.addDiscoveryDirectory('/docs');
+      final modified = DateTime(2026, 2, 3, 4, 5);
+      final discovery = PdfDiscoveryController(
+        discovery: _HomeFakeDiscovery([
+          PdfFoundEvent(
+            DiscoveredPdf(
+              path: '/docs/existente.pdf',
+              name: 'existente.pdf',
+              size: 10,
+              modifiedAt: modified,
+            ),
+          ),
+          PdfFoundEvent(
+            DiscoveredPdf(
+              path: '/docs/novo.pdf',
+              name: 'novo.pdf',
+              size: 20,
+              modifiedAt: modified,
+            ),
+          ),
+          const PdfDiscoveryIssueEvent(
+            PdfDiscoveryIssue(
+              path: '/sem-acesso',
+              message: 'Sem permissão de acesso ao diretório.',
+            ),
+          ),
+          const PdfDiscoveryCompletedEvent(foundCount: 1, limitReached: true),
+        ]),
+        library: library,
+      );
+      addTearDown(discovery.dispose);
+
+      DiscoveredPdf? opened;
+      await tester.pumpWidget(
+        MaterialApp(
+          home: HomePage(
+            history: history,
+            library: library,
+            settingsController: settings,
+            discoveryController: discovery,
+            onOpenPdf: () async => null,
+            onOpenRecent: (_) async => null,
+            onOpenDiscoveredPdf: (pdf) async {
+              opened = pdf;
+              return null;
+            },
           ),
         ),
-        PdfFoundEvent(
-          DiscoveredPdf(
-            path: '/docs/novo.pdf',
-            name: 'novo.pdf',
-            size: 20,
-            modifiedAt: modified,
-          ),
-        ),
-        const PdfDiscoveryIssueEvent(
-          PdfDiscoveryIssue(
-            path: '/sem-acesso',
-            message: 'Sem permissão de acesso ao diretório.',
-          ),
-        ),
-        const PdfDiscoveryCompletedEvent(foundCount: 1, limitReached: true),
-      ]),
-      library: library,
-    );
-    addTearDown(discovery.dispose);
+      );
+      await tester.pump();
 
-    DiscoveredPdf? opened;
-    await tester.pumpWidget(
-      MaterialApp(
-        home: HomePage(
-          history: history,
-          library: library,
-          settingsController: settings,
-          discoveryController: discovery,
-          onOpenPdf: () async => null,
-          onOpenRecent: (_) async => null,
-          onOpenDiscoveredPdf: (pdf) async {
-            opened = pdf;
-            return null;
-          },
-        ),
-      ),
-    );
-    await tester.pump();
+      expect(find.text('Diretórios de pesquisa'), findsNothing);
+      expect(
+        find.byKey(const ValueKey('add-discovery-directory')),
+        findsNothing,
+      );
+      expect(
+        tester
+            .widget<FilledButton>(
+              find.byKey(const ValueKey('start-discovery-search')),
+            )
+            .onPressed,
+        isNotNull,
+      );
 
-    expect(find.text('Diretórios de pesquisa'), findsOneWidget);
-    expect(
-      find.byKey(const ValueKey('discovery-no-directories')),
-      findsOneWidget,
-    );
-    expect(
-      tester
-          .widget<FilledButton>(
-            find.byKey(const ValueKey('start-discovery-search')),
-          )
-          .onPressed,
-      isNull,
-    );
+      await tester.tap(find.byKey(const ValueKey('start-discovery-search')));
+      await tester.pumpAndSettle();
 
-    await tester.enterText(
-      find.byKey(const ValueKey('discovery-directory-path')),
-      '/docs',
-    );
-    await tester.tap(find.byKey(const ValueKey('add-discovery-directory')));
-    await tester.pumpAndSettle();
-    expect(settings.settings.discoveryDirectories.single.path, '/docs');
+      expect(discovery.results.map((pdf) => pdf.name), ['novo.pdf']);
+      expect(library.containsPath('/docs/novo.pdf'), isFalse);
+      expect(
+        find.textContaining('Limite máximo de resultados atingido'),
+        findsOneWidget,
+      );
+      expect(
+        find.textContaining('Sem permissão de acesso ao diretório'),
+        findsOneWidget,
+      );
 
-    await tester.tap(find.byKey(const ValueKey('start-discovery-search')));
-    await tester.pumpAndSettle();
+      await tester.ensureVisible(find.text('novo.pdf'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('novo.pdf'));
+      await tester.pumpAndSettle();
+      expect(opened?.path, '/docs/novo.pdf');
 
-    expect(discovery.results.map((pdf) => pdf.name), ['novo.pdf']);
-    expect(library.containsPath('/docs/novo.pdf'), isFalse);
-    expect(
-      find.textContaining('Limite máximo de resultados atingido'),
-      findsOneWidget,
-    );
-    expect(
-      find.textContaining('Sem permissão de acesso ao diretório'),
-      findsOneWidget,
-    );
-
-    await tester.ensureVisible(find.text('novo.pdf'));
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('novo.pdf'));
-    await tester.pumpAndSettle();
-    expect(opened?.path, '/docs/novo.pdf');
-
-    await tester.tap(find.byTooltip('Adicionar à biblioteca'));
-    await tester.pumpAndSettle();
-    expect(discovery.results, isEmpty);
-    expect(library.containsPath('/docs/novo.pdf'), isTrue);
-  });
+      await tester.tap(find.byTooltip('Adicionar à biblioteca'));
+      await tester.pumpAndSettle();
+      expect(discovery.results, isEmpty);
+      expect(library.containsPath('/docs/novo.pdf'), isTrue);
+    },
+  );
 
   testWidgets('Viewer bloqueia na seleção e só troca após validação', (
     WidgetTester tester,

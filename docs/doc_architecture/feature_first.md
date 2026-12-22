@@ -241,7 +241,9 @@ por `createPdfDiscovery()` apenas quando `supportsPdfDiscovery` é verdadeiro.
   `supportsPdfDiscovery`.
 - A descoberta fica isolada da UI (`features/discovery/domain`) e da biblioteca;
   a `HomePage` só conversa com `PdfDiscoveryController` e com os callbacks do
-  `app/`, sem importar `dart:io`. No Android `createPdfDiscovery()` retorna
+  `app/`, sem importar `dart:io`. A configuração dos diretórios de pesquisa fica
+  em `DiscoverySettings`, na tela geral de configurações, e só aparece quando
+  `supportsPdfDiscovery` é verdadeiro. No Android `createPdfDiscovery()` retorna
   `null` e a Home mostra o estado indisponível sem controles de busca.
 - A UI compartilhada se adapta quando a diferença é pequena (ex.: a barra
   flutuante rola horizontalmente em telas estreitas,

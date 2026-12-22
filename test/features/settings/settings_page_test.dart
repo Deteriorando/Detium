@@ -95,6 +95,80 @@ void main() {
     expect(find.text('Configurações do visualizador'), findsOneWidget);
   });
 
+  testWidgets('tela App configura diretórios de pesquisa no desktop', (
+    tester,
+  ) async {
+    setDebugAppPlatformFamily(AppPlatformFamily.desktop);
+    addTearDown(() => setDebugAppPlatformFamily(null));
+    tester.view.physicalSize = const Size(1200, 2000);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    final controller = await _controller();
+    addTearDown(controller.dispose);
+
+    await tester.pumpWidget(
+      MaterialApp(
+        home: SettingsPage(
+          controller: controller,
+          pickDirectory: () async => '/escolhido',
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.text('Diretórios de pesquisa'), findsOneWidget);
+    expect(
+      find.byKey(const ValueKey('discovery-no-directories')),
+      findsOneWidget,
+    );
+
+    await tester.enterText(
+      find.byKey(const ValueKey('discovery-directory-path')),
+      '/docs',
+    );
+    await tester.tap(find.byKey(const ValueKey('add-discovery-directory')));
+    await tester.pumpAndSettle();
+    expect(controller.settings.discoveryDirectories.single.path, '/docs');
+
+    await tester.tap(find.byKey(const ValueKey('pick-discovery-directory')));
+    await tester.pumpAndSettle();
+    expect(controller.settings.discoveryDirectories.map((d) => d.path), [
+      '/docs',
+      '/escolhido',
+    ]);
+
+    await tester.ensureVisible(find.byType(Switch).first);
+    await tester.pumpAndSettle();
+    await tester.tap(find.byType(Switch).first);
+    await tester.pumpAndSettle();
+    expect(controller.settings.discoveryDirectories.first.recursive, isTrue);
+
+    await tester.tap(find.byTooltip('Remover diretório').first);
+    await tester.pumpAndSettle();
+    expect(controller.settings.discoveryDirectories.single.path, '/escolhido');
+  });
+
+  testWidgets('tela App oculta diretórios de pesquisa no celular', (
+    tester,
+  ) async {
+    setDebugAppPlatformFamily(AppPlatformFamily.mobile);
+    addTearDown(() => setDebugAppPlatformFamily(null));
+    final controller = await _controller();
+    addTearDown(controller.dispose);
+
+    await tester.pumpWidget(
+      MaterialApp(home: SettingsPage(controller: controller)),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.text('Diretórios de pesquisa'), findsNothing);
+    expect(
+      find.byKey(const ValueKey('discovery-directory-path')),
+      findsNothing,
+    );
+  });
+
   testWidgets('tela do visualizador ajusta abertura e cor do marca-texto', (
     tester,
   ) async {
@@ -390,7 +464,13 @@ void main() {
     addTearDown(history.dispose);
     await history.load();
 
-    await tester.pumpWidget(DetiumApp(history: history, settings: controller));
+    await tester.pumpWidget(
+      DetiumApp(
+        history: history,
+        settings: controller,
+        pickDirectory: () async => '/via-config',
+      ),
+    );
     await tester.pumpAndSettle();
 
     await tester.tap(find.byKey(const ValueKey('open-settings')));
@@ -405,5 +485,13 @@ void main() {
     final app = tester.widget<MaterialApp>(find.byType(MaterialApp));
     expect(app.themeMode, ThemeMode.dark);
     expect(controller.settings.themeMode, AppThemeMode.dark);
+
+    await tester.ensureVisible(
+      find.byKey(const ValueKey('pick-discovery-directory')),
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('pick-discovery-directory')));
+    await tester.pumpAndSettle();
+    expect(controller.settings.discoveryDirectories.single.path, '/via-config');
   });
 }

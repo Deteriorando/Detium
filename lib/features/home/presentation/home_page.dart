@@ -28,7 +28,6 @@ typedef OpenLibraryDocumentCallback = Future<String?> Function(
   LibraryDocument document,
 );
 typedef OpenDiscoveredPdfCallback = Future<String?> Function(DiscoveredPdf pdf);
-typedef PickDirectoryCallback = Future<String?> Function();
 
 /// Tela inicial do Detium: biblioteca, PDFs encontrados, favoritos e recentes.
 class HomePage extends StatefulWidget {
@@ -42,7 +41,6 @@ class HomePage extends StatefulWidget {
     this.discoveryController,
     this.onOpenLibraryDocument,
     this.onOpenDiscoveredPdf,
-    this.pickDirectory,
     this.onOpenSettings,
   });
 
@@ -61,7 +59,6 @@ class HomePage extends StatefulWidget {
 
   final OpenLibraryDocumentCallback? onOpenLibraryDocument;
   final OpenDiscoveredPdfCallback? onOpenDiscoveredPdf;
-  final PickDirectoryCallback? pickDirectory;
 
   /// Abre a tela de configurações; quando nulo, o botão não é exibido.
   final VoidCallback? onOpenSettings;
@@ -71,15 +68,8 @@ class HomePage extends StatefulWidget {
 }
 
 class _HomePageState extends State<HomePage> {
-  final TextEditingController _directoryController = TextEditingController();
   bool _isWaiting = false;
   String _waitMessage = waitingPdfSelectionMessage;
-
-  @override
-  void dispose() {
-    _directoryController.dispose();
-    super.dispose();
-  }
 
   Future<void> _runBlocked(
     Future<String?> Function() action, {
@@ -104,23 +94,6 @@ class _HomePageState extends State<HomePage> {
     if (error != null && mounted) {
       showFloatingMessage(context, error);
     }
-  }
-
-  Future<void> _addDirectory([String? value]) async {
-    final controller = widget.settingsController;
-    if (controller == null) return;
-    final path = (value ?? _directoryController.text).trim();
-    if (path.isEmpty) return;
-    _directoryController.clear();
-    await controller.addDiscoveryDirectory(path);
-  }
-
-  Future<void> _pickDirectory() async {
-    final pick = widget.pickDirectory;
-    if (pick == null) return;
-    final path = await pick();
-    if (!mounted || path == null || path.trim().isEmpty) return;
-    await _addDirectory(path);
   }
 
   void _startSearch() {
@@ -355,15 +328,12 @@ class _HomePageState extends State<HomePage> {
     }
 
     final settings = widget.settingsController;
-    final directories =
-        settings?.settings.discoveryDirectories ?? const <DiscoveryDirectory>[];
+    final directories = settings?.settings.discoveryDirectories ?? const [];
     return _HomeSection(
       title: 'PDFs encontrados',
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          _buildDirectoryManager(theme, directories),
-          const SizedBox(height: 12),
           Wrap(
             spacing: 12,
             runSpacing: 8,
@@ -465,144 +435,10 @@ class _HomePageState extends State<HomePage> {
               icon: Icons.folder_copy_outlined,
               title: 'Nenhum PDF encontrado ainda.',
               description:
-                  'Cadastre diretórios acima e inicie uma pesquisa para '
-                  'localizar PDFs sem adicioná-los automaticamente à '
-                  'biblioteca.',
+                  'Configure os diretórios em Configurações e inicie uma '
+                  'pesquisa para localizar PDFs sem adicioná-los '
+                  'automaticamente à biblioteca.',
             ),
-        ],
-      ),
-    );
-  }
-
-  Widget _buildDirectoryManager(
-    ThemeData theme,
-    List<DiscoveryDirectory> directories,
-  ) {
-    final settings = widget.settingsController;
-    final border = OutlineInputBorder(
-      borderRadius: BorderRadius.circular(12),
-      borderSide: BorderSide(color: theme.colorScheme.outlineVariant),
-    );
-    return Container(
-      padding: const EdgeInsets.all(12),
-      decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: theme.colorScheme.outlineVariant),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Text('Diretórios de pesquisa', style: theme.textTheme.titleSmall),
-          const SizedBox(height: 8),
-          Row(
-            children: [
-              Expanded(
-                child: TextField(
-                  key: const ValueKey('discovery-directory-path'),
-                  controller: _directoryController,
-                  decoration: InputDecoration(
-                    hintText: 'Caminho do diretório',
-                    isDense: true,
-                    border: border,
-                  ),
-                  onSubmitted: _addDirectory,
-                ),
-              ),
-              const SizedBox(width: 8),
-              FilledButton.tonalIcon(
-                key: const ValueKey('add-discovery-directory'),
-                onPressed: _addDirectory,
-                icon: const Icon(Icons.add),
-                label: const Text('Adicionar'),
-              ),
-              if (widget.pickDirectory != null) ...[
-                const SizedBox(width: 4),
-                IconButton(
-                  key: const ValueKey('pick-discovery-directory'),
-                  tooltip: 'Escolher pasta',
-                  icon: const Icon(Icons.folder_open_outlined),
-                  onPressed: () {
-                    unawaited(_pickDirectory());
-                  },
-                ),
-              ],
-            ],
-          ),
-          const SizedBox(height: 8),
-          if (directories.isEmpty)
-            Text(
-              'Nenhum diretório cadastrado.',
-              key: const ValueKey('discovery-no-directories'),
-              style: theme.textTheme.bodySmall?.copyWith(
-                color: theme.colorScheme.onSurfaceVariant,
-              ),
-            )
-          else
-            for (final directory in directories)
-              Container(
-                margin: const EdgeInsets.only(top: 6),
-                padding: const EdgeInsets.fromLTRB(10, 6, 4, 6),
-                decoration: BoxDecoration(
-                  color: theme.colorScheme.surfaceContainerHighest.withValues(
-                    alpha: 0.4,
-                  ),
-                  borderRadius: BorderRadius.circular(12),
-                ),
-                child: Row(
-                  children: [
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            directory.path,
-                            maxLines: 2,
-                            overflow: TextOverflow.ellipsis,
-                            style: theme.textTheme.bodyMedium,
-                          ),
-                          Row(
-                            children: [
-                              Text(
-                                'Incluir subpastas',
-                                style: theme.textTheme.bodySmall,
-                              ),
-                              Switch(
-                                value: directory.recursive,
-                                materialTapTargetSize:
-                                    MaterialTapTargetSize.shrinkWrap,
-                                onChanged: settings == null
-                                    ? null
-                                    : (value) {
-                                        unawaited(
-                                          settings
-                                              .setDiscoveryDirectoryRecursive(
-                                                directory.path,
-                                                recursive: value,
-                                              ),
-                                        );
-                                      },
-                              ),
-                            ],
-                          ),
-                        ],
-                      ),
-                    ),
-                    IconButton(
-                      tooltip: 'Remover diretório',
-                      icon: const Icon(Icons.delete_outline),
-                      onPressed: settings == null
-                          ? null
-                          : () {
-                              unawaited(
-                                settings.removeDiscoveryDirectory(
-                                  directory.path,
-                                ),
-                              );
-                            },
-                    ),
-                  ],
-                ),
-              ),
         ],
       ),
     );

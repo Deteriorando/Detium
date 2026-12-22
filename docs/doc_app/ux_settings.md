@@ -28,6 +28,11 @@ Preferências gerais do aplicativo:
   12 px, passo de 1 px) que controla o raio dos cantos dos cartões quadrados da
   Home (Minha biblioteca, PDFs encontrados e Favoritos). O formato quadrado é
   mantido em qualquer valor.
+- **Diretórios de pesquisa (somente desktop):** cadastro manual do caminho ou
+  seleção pelo seletor de pastas (`file_picker`), ativação de **Incluir
+  subpastas** e remoção. A ordem cadastrada é a prioridade da busca e a lista
+  fica persistida em `discoveryDirectories`; a seção aparece apenas quando
+  `supportsPdfDiscovery` é verdadeiro (Linux/Windows) e fica oculta no Android.
 - **Visualizador:** atalho que abre a tela separada de configurações do leitor.
 - **Restaurar padrões:** devolve todas as preferências (inclusive as do
   visualizador) ao padrão de fábrica.
@@ -159,7 +164,9 @@ Regras que valem nos dois modos:
   `MaterialApp` com `theme`, `darkTheme` e `themeMode` derivados das
   preferências.
 - **Home:** `pdfCardCornerRadius` é lido pelos cartões quadrados das seções da
-  Home e `discoveryDirectories` alimenta a área de descoberta no desktop.
+  Home e `discoveryDirectories` alimenta a busca na área de descoberta no
+  desktop; os diretórios em si são administrados em **Configurações →
+  Diretórios de pesquisa**.
 - **Visualizador:** as opções de abertura são passadas ao `PdfViewerPage`, o
   botão `viewer-settings` da AppBar do leitor abre a tela separada, a cor do
   marca-texto é convertida para `MarkingColor` no `app/`, o posicionamento do

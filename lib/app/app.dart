@@ -95,6 +95,9 @@ class _DetiumAppState extends State<DetiumApp> {
 
   PdfPicker get _pickPdf => widget.pickPdf ?? pickValidatedPdf;
 
+  PickDirectoryCallback get _pickDirectory =>
+      widget.pickDirectory ?? pickDiscoveryDirectory;
+
   @override
   void initState() {
     super.initState();
@@ -179,6 +182,7 @@ class _DetiumAppState extends State<DetiumApp> {
       contextMenuFollowsPdf: _contextMenuFollowsPdf,
       overlayAppearance: _overlayAppearance,
       selectionHandleShape: _selectionHandleShape,
+      pickDirectory: _pickDirectory,
     );
   }
 
@@ -317,7 +321,6 @@ class _DetiumAppState extends State<DetiumApp> {
             onOpenRecent: _pagesController.openRecent,
             onOpenLibraryDocument: _pagesController.openLibraryDocument,
             onOpenDiscoveredPdf: _pagesController.openDiscoveredPdf,
-            pickDirectory: widget.pickDirectory ?? pickDiscoveryDirectory,
             onOpenSettings: _pagesController.openSettings,
           ),
         );

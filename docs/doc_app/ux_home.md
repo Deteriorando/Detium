@@ -13,10 +13,10 @@ Ao abrir o app, o usuário vê a **Home** (não mais o visualizador vazio):
 1. **Identidade** — título **Detium** em uma AppBar com a cor de destaque do app
    (azul por padrão) e a frase "Leia melhor. Anote. Volte.".
 2. **Configurações** — ícone de engrenagem na AppBar abre a tela de
-   configurações gerais do app (tema, cor de destaque e arredondamento dos
-   cartões), que também tem um atalho para a tela separada **Configurações do
-   visualizador**. Essa tela do leitor também é aberta pelo botão de
-   configuração na AppBar do próprio visualizador.
+   configurações gerais do app (tema, cor de destaque, arredondamento dos
+   cartões e, no desktop, diretórios de pesquisa), que também tem um atalho
+   para a tela separada **Configurações do visualizador**. Essa tela do leitor
+   também é aberta pelo botão de configuração na AppBar do próprio visualizador.
 3. **Ação principal** — botão **Abrir PDF**, que abre o seletor de arquivos e, só
    depois que o arquivo é escolhido e passa nas verificações (extensão `.pdf`,
    existência e arquivo não vazio), entra no visualizador. Cancelar ou falhar
@@ -26,10 +26,11 @@ Ao abrir o app, o usuário vê a **Home** (não mais o visualizador vazio):
    Cada cartão mostra o nome, o caminho (oculto no mobile), abre o documento no
    visualizador e traz a estrela para marcar/desmarcar como favorito.
 5. **PDFs encontrados** — seção de descoberta automática, disponível somente no
-   desktop Linux/Windows. Permite administrar diretórios de pesquisa e iniciar
-   uma busca; os resultados são temporários e só entram na biblioteca por ação
-   explícita. No Android a seção mostra o estado "Descoberta automática
-   indisponível." e não exibe controles de busca.
+   desktop Linux/Windows. Permite iniciar/cancelar uma busca nos diretórios
+   configurados em **Configurações → Diretórios de pesquisa**; os resultados são
+   temporários e só entram na biblioteca por ação explícita. No Android a seção
+   mostra o estado "Descoberta automática indisponível." e não exibe controles
+   de busca.
 6. **Favoritos** — seção que reutiliza os mesmos cartões e o mesmo componente de
    Minha biblioteca, filtrando somente os documentos com `is_favorite = 1`. A
    estrela marca/desmarca o documento e a mudança aparece imediatamente nas
@@ -104,14 +105,19 @@ Disponível nas versões desktop **Linux e Windows** e desativada no **Android**
 capacidade é centralizada em `supportsPdfDiscovery`, em
 `lib/core/platform/app_capabilities.dart`; a UI não acessa `dart:io`.
 
-Na seção **PDFs encontrados** o usuário pode:
+Na seção **PDFs encontrados** o usuário pode iniciar **Pesquisar PDFs** e
+cancelar uma busca em andamento. Os diretórios são administrados na tela geral
+**Configurações → Diretórios de pesquisa**, onde o usuário pode:
 
 - adicionar um diretório digitando o caminho ou usando o seletor de pastas
   (`pickDiscoveryDirectory`, via `file_picker`);
 - ativar/desativar **Incluir subpastas** por diretório (recursividade
   configurável individualmente);
-- remover um diretório cadastrado;
-- iniciar **Pesquisar PDFs** e cancelar uma busca em andamento.
+- remover um diretório cadastrado.
+
+A Home exibe os controles de busca somente no desktop e quando há diretórios
+configurados o botão **Pesquisar PDFs** fica habilitado; sem diretórios, o botão
+aparece desabilitado e a orientação é configurá-los em **Configurações**.
 
 Os diretórios ficam salvos nas configurações JSON
 (`discoveryDirectories`), na ordem em que foram cadastrados; essa ordem define a

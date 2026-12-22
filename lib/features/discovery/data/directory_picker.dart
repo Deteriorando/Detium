@@ -1,6 +1,9 @@
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/foundation.dart';
 
+/// Assinatura do seletor de pastas injetável em testes e no app.
+typedef PickDirectoryCallback = Future<String?> Function();
+
 /// Abre o seletor de pastas para configurar diretórios de descoberta.
 Future<String?> pickDiscoveryDirectory() async {
   try {

@@ -119,9 +119,13 @@ São duas telas independentes:
 
 - `SettingsPage` — título **Configurações**, corpo `AppSettingsView`:
   `SegmentedButton` de tema, `ChoiceChip`s de cor de destaque, slider
-  **Arredondamento dos cartões de PDF** (0–24 px, padrão 12 px), atalho
-  **Configurações do visualizador** e botão **Restaurar padrões**. O atalho
-  empurra `ViewerSettingsPage` com o mesmo controlador.
+  **Arredondamento dos cartões de PDF** (0–24 px, padrão 12 px), seção
+  `DiscoverySettings` **Diretórios de pesquisa** (visível só quando
+  `supportsPdfDiscovery`; caminho manual, seletor de pasta, subpastas e
+  remoção), atalho **Configurações do visualizador** e botão **Restaurar
+  padrões**. O atalho empurra `ViewerSettingsPage` com o mesmo controlador e
+  `pickDirectory` é repassado de `DetiumApp`/`AppPagesController` até a seção
+  de diretórios.
 - `ViewerSettingsPage` — título **Configurações do visualizador**, corpo
   `ViewerSettingsView`: `SwitchListTile`s de abertura,
   `SegmentedButton` de `viewerContextMenuPosition` (**Segue o PDF** / **Fixo
