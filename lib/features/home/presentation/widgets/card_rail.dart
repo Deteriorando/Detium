@@ -139,7 +139,7 @@ class _CardRailState extends State<CardRail> {
                               Align(
                                 alignment: Alignment.centerLeft,
                                 child: Padding(
-                                  padding: const EdgeInsets.only(left: 4),
+                                  padding: const EdgeInsets.only(left: 6),
                                   child: _RailArrow(
                                     key: const ValueKey('card-rail-previous'),
                                     tooltip: 'Mover para a esquerda',
@@ -153,7 +153,7 @@ class _CardRailState extends State<CardRail> {
                               Align(
                                 alignment: Alignment.centerRight,
                                 child: Padding(
-                                  padding: const EdgeInsets.only(right: 4),
+                                  padding: const EdgeInsets.only(right: 6),
                                   child: _RailArrow(
                                     key: const ValueKey('card-rail-next'),
                                     tooltip: 'Mover para a direita',
@@ -198,12 +198,12 @@ class _RailArrow extends StatelessWidget {
       tooltip: tooltip,
       onPressed: onPressed,
       icon: Icon(icon),
-      iconSize: 22,
+      iconSize: 28,
       padding: EdgeInsets.zero,
       visualDensity: VisualDensity.compact,
       style: IconButton.styleFrom(
-        minimumSize: const Size(36, 36),
-        maximumSize: const Size(36, 36),
+        minimumSize: const Size(48, 48),
+        maximumSize: const Size(48, 48),
         tapTargetSize: MaterialTapTargetSize.shrinkWrap,
         backgroundColor: scheme.surfaceContainerHighest.withValues(alpha: 0.92),
         foregroundColor: scheme.onSurface,
