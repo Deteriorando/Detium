@@ -12,14 +12,14 @@ usage() {
   cat <<'EOF'
 Uso: ./tool/build_and_copy_appimage.sh [opções]
 
-Gera a AppImage x86_64 do Detium e copia o arquivo para a Área de trabalho
-(detectada por xdg-user-dir ou pelas pastas usuais ~/Área de trabalho,
-~/Área de Trabalho e ~/Desktop).
+Gera a AppImage x86_64 do Detium e copia o arquivo para a pasta build da
+Área de trabalho (detectada por xdg-user-dir ou pelas pastas usuais
+~/Área de trabalho, ~/Área de Trabalho e ~/Desktop).
 
 Opções:
   --skip-build       Reaproveita o último `flutter build linux --release`
   -o, --output PATH  Caminho do arquivo .AppImage gerado em build/
-  -d, --dest DIR     Diretório de destino (padrão: Área de trabalho do usuário)
+  -d, --dest DIR     Diretório de destino (padrão: <Área de trabalho>/build)
   -h, --help         Mostra esta ajuda
 EOF
 }
@@ -77,7 +77,7 @@ fi
 if [[ -z "$DEST_DIR" ]] && command -v xdg-user-dir >/dev/null 2>&1; then
   CANDIDATE="$(xdg-user-dir DESKTOP 2>/dev/null || true)"
   if [[ -n "$CANDIDATE" && "$CANDIDATE" != "$HOME" && -d "$CANDIDATE" ]]; then
-    DEST_DIR="$CANDIDATE"
+    DEST_DIR="$CANDIDATE/build"
   fi
 fi
 
@@ -87,17 +87,18 @@ if [[ -z "$DEST_DIR" ]]; then
     "$HOME/Área de Trabalho" \
     "$HOME/Desktop"; do
     if [[ -d "$CANDIDATE" ]]; then
-      DEST_DIR="$CANDIDATE"
+      DEST_DIR="$CANDIDATE/build"
       break
     fi
   done
 fi
 
-if [[ -z "$DEST_DIR" || ! -d "$DEST_DIR" ]]; then
-  echo "Erro: diretório de destino não encontrado. Use --dest DIR." >&2
+if [[ -z "$DEST_DIR" ]]; then
+  echo "Erro: Área de trabalho não encontrada. Use --dest DIR." >&2
   exit 1
 fi
 
+mkdir -p "$DEST_DIR"
 DEST_FILE="$DEST_DIR/$(basename -- "$ARTIFACT")"
 install -m 0755 "$ARTIFACT" "$DEST_FILE"
 echo "AppImage copiada para: $DEST_FILE"
