@@ -37,6 +37,14 @@ enum MarkingColor {
   /// Cor ARGB usada pelo `Canvas` ao desenhar a marcação.
   final int argb;
 
+  /// Rótulo exibido na interface.
+  String get label => switch (this) {
+    MarkingColor.yellow => 'Amarelo',
+    MarkingColor.green => 'Verde',
+    MarkingColor.blue => 'Azul',
+    MarkingColor.pink => 'Rosa',
+  };
+
   /// Reconstrói a cor salva no JSON; valores desconhecidos caem no amarelo.
   static MarkingColor fromJson(Object? value) {
     for (final color in values) {

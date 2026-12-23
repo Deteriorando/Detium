@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/foundation.dart';
 
 import 'marking.dart';
+import 'marking_entry.dart';
 import 'markings_repository.dart';
 import 'marking_comparison.dart';
 import 'marking_geometry.dart';
@@ -18,7 +19,7 @@ class MarkingsController extends ChangeNotifier {
 
   final MarkingsRepository _repository;
   final DateTime Function() _now;
-  final List<Marking> _markings = [];
+  final List<MarkingEntry> _entries = [];
   bool _isLoading = true;
   bool _isDisposed = false;
   Future<void> _writes = Future<void>.value();
@@ -28,21 +29,42 @@ class MarkingsController extends ChangeNotifier {
   /// True enquanto a leitura inicial do repositório não terminou.
   bool get isLoading => _isLoading;
 
-  /// Todas as marcações, mais recentes primeiro.
-  List<Marking> get markings => List.unmodifiable(_markings);
+  /// Todas as marcações válidas, mais recentes primeiro.
+  List<Marking> get markings => List.unmodifiable([
+    for (final entry in _entries)
+      if (entry.marking != null) entry.marking!,
+  ]);
 
-  /// Marcações de um documento específico, mais recentes primeiro.
+  /// Todos os registros persistidos, inclusive os problemáticos.
+  List<MarkingEntry> get entries => List.unmodifiable(_entries);
+
+  /// Marcações válidas de um documento específico, mais recentes primeiro.
   List<Marking> forDocument(String documentPath) {
-    return List.unmodifiable(
-      _markings.where((marking) => marking.documentPath == documentPath),
-    );
+    return List.unmodifiable([
+      for (final entry in _entries)
+        if (entry.documentPath == documentPath && entry.marking != null)
+          entry.marking!,
+    ]);
   }
 
-  /// Marcações vinculadas a uma anotação.
+  /// Registros persistidos de um documento, inclusive os problemáticos.
+  ///
+  /// A interface de gerenciamento usa esta lista para permitir remover também
+  /// registros antigos que não puderam ser reconstruídos para pintura.
+  List<MarkingEntry> entriesForDocument(String documentPath) {
+    return List.unmodifiable([
+      for (final entry in _entries)
+        if (entry.documentPath == documentPath) entry,
+    ]);
+  }
+
+  /// Marcações válidas vinculadas a uma anotação.
   List<Marking> forAnnotation(String annotationId) {
-    return List.unmodifiable(
-      _markings.where((marking) => marking.annotationId == annotationId),
-    );
+    return List.unmodifiable([
+      for (final entry in _entries)
+        if (entry.annotationId == annotationId && entry.marking != null)
+          entry.marking!,
+    ]);
   }
 
   /// True quando o trecho selecionado já está coberto por uma marcação do
@@ -109,13 +131,17 @@ class MarkingsController extends ChangeNotifier {
 
   Future<void> _load() async {
     try {
-      final loaded = await _repository.loadAll();
-      final merged = <String, Marking>{
-        for (final marking in loaded) marking.id: marking,
-        for (final marking in _markings) marking.id: marking,
-      };
-      final ordered = merged.values.toList()..sort(_compare);
-      _markings
+      final loaded = await _loadEntries();
+      final merged = <String, MarkingEntry>{};
+      for (final entry in loaded) {
+        merged.putIfAbsent(entry.key, () => entry);
+      }
+      // Registros criados durante a leitura prevalecem sobre os persistidos.
+      for (final entry in _entries) {
+        merged[entry.key] = entry;
+      }
+      final ordered = merged.values.toList()..sort(_compareEntries);
+      _entries
         ..clear()
         ..addAll(ordered);
     } catch (error) {
@@ -124,6 +150,29 @@ class MarkingsController extends ChangeNotifier {
       _isLoading = false;
       _notify();
     }
+  }
+
+  Future<List<MarkingEntry>> _loadEntries() async {
+    final repository = _repository;
+    if (repository is MarkingsRawRepository) {
+      return repository.loadEntries();
+    }
+    final loaded = await repository.loadAll();
+    final usedKeys = <String>{};
+    final result = <MarkingEntry>[];
+    for (var index = 0; index < loaded.length; index++) {
+      final marking = loaded[index];
+      var key = 'id:${marking.id}';
+      if (!usedKeys.add(key)) {
+        var suffix = index;
+        do {
+          key = 'id:${marking.id}#$suffix';
+          suffix++;
+        } while (!usedKeys.add(key));
+      }
+      result.add(MarkingEntry.fromMarking(marking, key: key));
+    }
+    return result;
   }
 
   /// Cria uma marcação e enfileira a gravação do arquivo JSON.
@@ -150,7 +199,7 @@ class MarkingsController extends ChangeNotifier {
       spans: List<MarkingSpan>.unmodifiable(spans),
       createdAt: createdAt,
     );
-    _markings.add(marking);
+    _entries.add(MarkingEntry.fromMarking(marking));
     _sort();
     _notify();
     await (_loadFuture ?? Future<void>.value());
@@ -158,22 +207,43 @@ class MarkingsController extends ChangeNotifier {
     return marking;
   }
 
-  /// Remove uma marcação pelo identificador.
+  /// Remove uma marcação pelo identificador persistido.
   Future<void> remove(String id) async {
-    final before = _markings.length;
-    _markings.removeWhere((marking) => marking.id == id);
-    if (_markings.length != before) _notify();
+    final removed = _removeWhere((entry) => entry.id == id);
+    if (removed) _notify();
     await (_loadFuture ?? Future<void>.value());
     await _persist();
+  }
+
+  /// Remove um registro persistido pela chave da entrada.
+  ///
+  /// Atende inclusive registros problemáticos sem `id` válido.
+  Future<bool> removeEntry(String key) async {
+    final removed = _removeWhere((entry) => entry.key == key);
+    if (removed) _notify();
+    await (_loadFuture ?? Future<void>.value());
+    await _persist();
+    return removed;
+  }
+
+  /// Remove do documento atual todos os registros persistidos, inclusive os
+  /// problemáticos, preservando os demais documentos.
+  Future<int> removeForDocument(String documentPath) async {
+    final before = _entries.length;
+    _entries.removeWhere((entry) => entry.documentPath == documentPath);
+    final removed = before - _entries.length;
+    if (removed > 0) _notify();
+    await (_loadFuture ?? Future<void>.value());
+    await _persist();
+    return removed;
   }
 
   /// Remove todas as marcações vinculadas a uma anotação.
   ///
   /// Usado quando a anotação é excluída pelo painel, evitando marcações órfãs.
   Future<void> removeByAnnotationId(String annotationId) async {
-    final before = _markings.length;
-    _markings.removeWhere((marking) => marking.annotationId == annotationId);
-    if (_markings.length != before) _notify();
+    final removed = _removeWhere((entry) => entry.annotationId == annotationId);
+    if (removed) _notify();
     await (_loadFuture ?? Future<void>.value());
     await _persist();
   }
@@ -191,17 +261,46 @@ class MarkingsController extends ChangeNotifier {
     }
   }
 
-  int _compare(Marking a, Marking b) {
-    final byDate = b.createdAt.compareTo(a.createdAt);
-    if (byDate != 0) return byDate;
-    return b.id.compareTo(a.id);
+  bool _removeWhere(bool Function(MarkingEntry entry) test) {
+    final before = _entries.length;
+    _entries.removeWhere(test);
+    return _entries.length != before;
   }
 
-  void _sort() => _markings.sort(_compare);
+  int _compareEntries(MarkingEntry a, MarkingEntry b) {
+    final dateA = a.createdAt;
+    final dateB = b.createdAt;
+    if (dateA != null && dateB != null) {
+      final byDate = dateB.compareTo(dateA);
+      if (byDate != 0) return byDate;
+    } else if (dateA != null) {
+      return -1;
+    } else if (dateB != null) {
+      return 1;
+    }
+    final idA = a.id;
+    final idB = b.id;
+    if (idA != null && idB != null) {
+      final byId = idB.compareTo(idA);
+      if (byId != 0) return byId;
+    }
+    return b.key.compareTo(a.key);
+  }
+
+  void _sort() => _entries.sort(_compareEntries);
 
   Future<void> _persist() {
-    final snapshot = List<Marking>.unmodifiable(_markings);
-    return _enqueue(() => _repository.saveAll(snapshot));
+    final snapshot = List<MarkingEntry>.unmodifiable(_entries);
+    final repository = _repository;
+    return _enqueue(() {
+      if (repository is MarkingsRawRepository) {
+        return repository.saveEntries(snapshot);
+      }
+      return repository.saveAll([
+        for (final entry in snapshot)
+          if (entry.marking != null) entry.marking!,
+      ]);
+    });
   }
 
   Future<void> _enqueue(Future<void> Function() action) {

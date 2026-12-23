@@ -59,9 +59,8 @@ void main() {
     addTearDown(() => dir.delete(recursive: true));
 
     await JsonMarkingsRepository(baseDirectory: dir.path).saveAll([_marking()]);
-    final loaded = await JsonMarkingsRepository(
-      baseDirectory: dir.path,
-    ).loadAll();
+    final loaded = await JsonMarkingsRepository(baseDirectory: dir.path)
+        .loadAll();
 
     expect(loaded, [_marking()]);
   });
@@ -81,13 +80,47 @@ void main() {
       }),
     );
 
-    final loaded = await JsonMarkingsRepository(
-      baseDirectory: dir.path,
-    ).loadAll();
+    final loaded = await JsonMarkingsRepository(baseDirectory: dir.path)
+        .loadAll();
 
     expect(loaded, hasLength(1));
     expect(loaded.single.id, 'ok');
   });
+
+  test(
+    'loadEntries preserva registros problemáticos e chaves duplicadas',
+    () async {
+      final dir = await Directory.systemTemp.createTemp(
+        'detium_markings_json_',
+      );
+      addTearDown(() => dir.delete(recursive: true));
+      final file = File('${dir.path}/markings/markings.json');
+      await file.parent.create(recursive: true);
+      await file.writeAsString(
+        jsonEncode({
+          'version': 1,
+          'markings': [
+            _marking(id: 'ok').toJson(),
+            {'id': 'quebrada', 'documentPath': '/livros/a.pdf'},
+            _marking(id: 'ok').toJson(),
+            'registro solto',
+          ],
+        }),
+      );
+
+      final repository = JsonMarkingsRepository(baseDirectory: dir.path);
+      final entries = await repository.loadEntries();
+
+      expect(entries, hasLength(4));
+      expect(entries.map((e) => e.key).toSet(), hasLength(4));
+      expect(entries[0].marking, isNotNull);
+      expect(entries[1].isProblematic, isTrue);
+      expect(entries[1].documentPath, '/livros/a.pdf');
+      expect(entries[2].id, 'ok');
+      expect(entries[3].isProblematic, isTrue);
+      expect(await repository.loadAll(), hasLength(2));
+    },
+  );
 
   test('arquivo vazio ou JSON corrompido não derruba o app', () async {
     final dir = await Directory.systemTemp.createTemp('detium_markings_json_');
