@@ -2,10 +2,12 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../features/annotations/domain/annotation.dart';
 import '../../features/annotations/domain/annotations_controller.dart';
+import '../../features/annotations/presentation/widgets/annotation_name_dialog.dart';
 import '../../features/annotations/presentation/widgets/annotations_list.dart';
 import '../../features/annotations/presentation/widgets/clear_annotations_button.dart';
 import '../../features/viewer/presentation/widgets/overlay_blur.dart';
 import '../../features/viewer/presentation/widgets/panel_category_bar.dart';
+import 'mobile_panel_sheet.dart';
 
 /// Painel de anotações específico para celular.
 ///
@@ -19,6 +21,7 @@ class MobileAnnotationsPanel extends StatelessWidget {
     required this.documentPath,
     required this.onOpenAnnotation,
     this.onRemove,
+    this.onEdit,
     this.opacity = 1.0,
     this.blur = 0.0,
   });
@@ -29,6 +32,10 @@ class MobileAnnotationsPanel extends StatelessWidget {
 
   /// Remove a anotação (e, no app, as marcações vinculadas).
   final Future<void> Function(Annotation annotation)? onRemove;
+
+  /// Salva título, descrição e cor alterados da anotação.
+  final Future<void> Function(Annotation annotation, AnnotationDraft draft)?
+  onEdit;
 
   final double opacity;
   final double blur;
@@ -46,11 +53,14 @@ class MobileAnnotationsPanel extends StatelessWidget {
     return Material(
       key: const ValueKey('annotations-panel'),
       color: theme.colorScheme.surface.withValues(alpha: opacity),
+      borderRadius: MobilePanelHandle.borderRadius,
       child: OverlayBlur(
+        borderRadius: MobilePanelHandle.borderRadius,
         blur: blur,
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
+            const MobilePanelHandle(),
             if (categories != null)
               PanelCategoryBar(
                 selected: PanelCategory.annotations,
@@ -84,6 +94,7 @@ class MobileAnnotationsPanel extends StatelessWidget {
                 documentPath: documentPath,
                 onOpenAnnotation: onOpenAnnotation,
                 onRemove: onRemove,
+                onEdit: onEdit,
                 padding: const EdgeInsets.fromLTRB(12, 12, 12, 16),
               ),
             ),

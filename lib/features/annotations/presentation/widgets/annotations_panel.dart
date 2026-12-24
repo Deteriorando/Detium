@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../domain/annotation.dart';
 import '../../domain/annotations_controller.dart';
+import 'annotation_name_dialog.dart';
 import '../../../viewer/presentation/widgets/overlay_blur.dart';
 import '../../../viewer/presentation/widgets/panel_category_bar.dart';
 import 'annotations_list.dart';
@@ -20,6 +21,7 @@ class AnnotationsPanel extends StatelessWidget {
     required this.documentPath,
     required this.onOpenAnnotation,
     this.onRemove,
+    this.onEdit,
     this.opacity = 1.0,
     this.blur = 0.0,
   });
@@ -31,6 +33,11 @@ class AnnotationsPanel extends StatelessWidget {
   /// Remove a anotação (e, no app, as marcações vinculadas). Quando nulo, o
   /// painel remove apenas a anotação pelo controller.
   final Future<void> Function(Annotation annotation)? onRemove;
+
+  /// Salva título, descrição e cor alterados da anotação. Quando nulo, o
+  /// painel atualiza apenas a anotação pelo controller.
+  final Future<void> Function(Annotation annotation, AnnotationDraft draft)?
+  onEdit;
 
   /// Opacidade do fundo do painel (0.0 a 1.0).
   final double opacity;
@@ -95,6 +102,7 @@ class AnnotationsPanel extends StatelessWidget {
                     documentPath: documentPath,
                     onOpenAnnotation: onOpenAnnotation,
                     onRemove: onRemove,
+                    onEdit: onEdit,
                   ),
                 ),
                 const Divider(height: 1),

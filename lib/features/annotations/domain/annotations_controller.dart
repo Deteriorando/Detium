@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/foundation.dart';
 
+import '../../markings/domain/marking.dart';
 import 'annotation.dart';
 import 'annotations_repository.dart';
 
@@ -69,6 +70,8 @@ class AnnotationsController extends ChangeNotifier {
     required String name,
     required String text,
     required int page,
+    String description = '',
+    MarkingColor color = MarkingColor.yellow,
   }) async {
     final createdAt = _now();
     final trimmedName = name.trim();
@@ -77,6 +80,8 @@ class AnnotationsController extends ChangeNotifier {
       documentPath: documentPath,
       documentName: documentName,
       name: trimmedName.isEmpty ? 'Anotação' : trimmedName,
+      description: description.trim(),
+      color: color,
       text: text.trim(),
       page: page < 1 ? 1 : page,
       createdAt: createdAt,
@@ -87,6 +92,37 @@ class AnnotationsController extends ChangeNotifier {
     await (_loadFuture ?? Future<void>.value());
     await _persist();
     return annotation;
+  }
+
+  /// Atualiza título, descrição e cor de uma anotação existente.
+  ///
+  /// Devolve a anotação atualizada ou `null` quando o id não existe.
+  Future<Annotation?> update(
+    String id, {
+    required String name,
+    required String description,
+    required MarkingColor color,
+  }) async {
+    final index = _annotations.indexWhere((annotation) => annotation.id == id);
+    if (index < 0) return null;
+    final current = _annotations[index];
+    final trimmedName = name.trim();
+    final updated = Annotation(
+      id: current.id,
+      documentPath: current.documentPath,
+      documentName: current.documentName,
+      name: trimmedName.isEmpty ? current.name : trimmedName,
+      description: description.trim(),
+      color: color,
+      text: current.text,
+      page: current.page,
+      createdAt: current.createdAt,
+    );
+    _annotations[index] = updated;
+    _notify();
+    await (_loadFuture ?? Future<void>.value());
+    await _persist();
+    return updated;
   }
 
   /// Remove uma anotação pelo identificador.

@@ -1,7 +1,10 @@
+import '../../markings/domain/marking.dart';
+
 /// Uma anotação de texto salva pelo usuário no leitor.
 ///
-/// Guarda o nome escolhido, o trecho selecionado do PDF, o documento e a
-/// página onde a anotação foi criada, além do horário fixo da criação.
+/// Guarda o título, a descrição, a cor da marcação vinculada, o trecho
+/// selecionado do PDF, o documento e a página onde a anotação foi criada,
+/// além do horário fixo da criação.
 class Annotation {
   const Annotation({
     required this.id,
@@ -11,6 +14,8 @@ class Annotation {
     required this.text,
     required this.page,
     required this.createdAt,
+    this.description = '',
+    this.color = MarkingColor.yellow,
   });
 
   /// Identificador único gerado na criação.
@@ -23,8 +28,14 @@ class Annotation {
   /// Nome exibido do documento (ex.: `livro.pdf`).
   final String documentName;
 
-  /// Nome da anotação informado pelo usuário.
+  /// Título da anotação informado pelo usuário.
   final String name;
+
+  /// Descrição opcional informada pelo usuário.
+  final String description;
+
+  /// Cor da marcação vinculada à anotação.
+  final MarkingColor color;
 
   /// Texto selecionado no PDF no momento em que a anotação foi criada.
   final String text;
@@ -42,6 +53,8 @@ class Annotation {
       'documentPath': documentPath,
       'documentName': documentName,
       'name': name,
+      'description': description,
+      'color': color.name,
       'text': text,
       'page': page,
       'createdAt': createdAt.toIso8601String(),
@@ -51,7 +64,9 @@ class Annotation {
   /// Reconstrói uma anotação salva em JSON.
   ///
   /// Lança [FormatException] quando campos obrigatórios faltam ou estão em
-  /// formato inválido; o repositório ignora o registro problemático.
+  /// formato inválido; o repositório ignora o registro problemático. Campos
+  /// adicionados depois (`description` e `color`) são opcionais para manter
+  /// compatibilidade com arquivos de versões anteriores.
   factory Annotation.fromJson(Map<String, dynamic> json) {
     final id = json['id'];
     final documentPath = json['documentPath'];
@@ -60,6 +75,7 @@ class Annotation {
     final text = json['text'];
     final pageRaw = json['page'];
     final createdAtRaw = json['createdAt'];
+    final descriptionRaw = json['description'];
 
     if (id is! String ||
         id.isEmpty ||
@@ -84,6 +100,8 @@ class Annotation {
       documentPath: documentPath,
       documentName: documentName,
       name: name,
+      description: descriptionRaw is String ? descriptionRaw : '',
+      color: MarkingColor.fromJson(json['color']),
       text: text,
       page: page < 1 ? 1 : page,
       createdAt: createdAt,
@@ -98,14 +116,25 @@ class Annotation {
             other.documentPath == documentPath &&
             other.documentName == documentName &&
             other.name == name &&
+            other.description == description &&
+            other.color == color &&
             other.text == text &&
             other.page == page &&
             other.createdAt == createdAt;
   }
 
   @override
-  int get hashCode =>
-      Object.hash(id, documentPath, documentName, name, text, page, createdAt);
+  int get hashCode => Object.hash(
+    id,
+    documentPath,
+    documentName,
+    name,
+    description,
+    color,
+    text,
+    page,
+    createdAt,
+  );
 
   @override
   String toString() {

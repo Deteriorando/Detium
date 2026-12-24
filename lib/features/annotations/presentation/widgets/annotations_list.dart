@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../domain/annotation.dart';
 import '../../domain/annotations_controller.dart';
 import 'annotation_card.dart';
+import 'annotation_name_dialog.dart';
 
 /// Corpo rolável com as anotações do documento aberto.
 ///
@@ -17,6 +18,7 @@ class AnnotationsList extends StatelessWidget {
     required this.documentPath,
     required this.onOpenAnnotation,
     this.onRemove,
+    this.onEdit,
     this.padding = const EdgeInsets.all(16),
   });
 
@@ -28,7 +30,41 @@ class AnnotationsList extends StatelessWidget {
   /// painel remove apenas a anotação pelo controller.
   final Future<void> Function(Annotation annotation)? onRemove;
 
+  /// Salva as alterações de título, descrição e cor da anotação. Quando nulo,
+  /// o painel atualiza apenas a anotação pelo controller.
+  final Future<void> Function(Annotation annotation, AnnotationDraft draft)?
+  onEdit;
+
   final EdgeInsetsGeometry padding;
+
+  Future<void> _editAnnotation(
+    BuildContext context,
+    Annotation annotation,
+  ) async {
+    final draft = await showDialog<AnnotationDraft>(
+      context: context,
+      builder: (_) => AnnotationNameDialog(
+        selectedText: annotation.text,
+        pageNumber: annotation.page,
+        initialName: annotation.name,
+        initialDescription: annotation.description,
+        initialColor: annotation.color,
+        isEditing: true,
+      ),
+    );
+    if (draft == null) return;
+    final edit = onEdit;
+    if (edit == null) {
+      await controller.update(
+        annotation.id,
+        name: draft.name,
+        description: draft.description,
+        color: draft.color,
+      );
+      return;
+    }
+    await edit(annotation, draft);
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -56,6 +92,7 @@ class AnnotationsList extends StatelessWidget {
               key: ValueKey('annotation-card-${annotation.id}'),
               annotation: annotation,
               onTap: () => onOpenAnnotation(annotation),
+              onEdit: () => unawaited(_editAnnotation(context, annotation)),
               onRemove: () {
                 final remove = onRemove;
                 if (remove == null) {

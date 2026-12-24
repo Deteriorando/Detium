@@ -97,15 +97,22 @@ void main() {
         find.byKey(const ValueKey('annotation-name-field')),
         'Minha nota',
       );
+      await tester.enterText(
+        find.byKey(const ValueKey('annotation-description-field')),
+        'Minha descrição',
+      );
+      await tester.tap(find.byKey(const ValueKey('annotation-color-blue')));
       await tester.tap(find.text('Salvar'));
       await tester.pumpAndSettle();
 
       final annotation = setup.annotations.annotations.single;
       final marking = setup.markings.markings.single;
       expect(annotation.name, 'Minha nota');
+      expect(annotation.description, 'Minha descrição');
+      expect(annotation.color, MarkingColor.blue);
       expect(marking.mode, MarkingMode.annotation);
       expect(marking.annotationId, annotation.id);
-      expect(marking.color, MarkingColor.green);
+      expect(marking.color, MarkingColor.blue);
 
       await setup.orchestrator.removeAnnotation(annotation);
       expect(setup.annotations.annotations, isEmpty);
@@ -288,6 +295,61 @@ void main() {
     }
 
     await tester.pumpWidget(const SizedBox());
+  });
+
+  testWidgets('editar anotação atualiza dados e cor da marcação vinculada', (
+    tester,
+  ) async {
+    final setup = await _createOrchestrator();
+    addTearDown(setup.annotations.dispose);
+    addTearDown(setup.markings.dispose);
+
+    final annotation = await setup.annotations.add(
+      documentPath: '/livros/a.pdf',
+      documentName: 'a.pdf',
+      name: 'Antiga',
+      description: 'Descrição antiga',
+      color: MarkingColor.yellow,
+      text: _selection.text,
+      page: _selection.page,
+    );
+    await setup.markings.add(
+      documentPath: '/livros/a.pdf',
+      documentName: 'a.pdf',
+      mode: MarkingMode.annotation,
+      annotationId: annotation.id,
+      text: _selection.text,
+      page: _selection.page,
+      color: MarkingColor.yellow,
+      spans: setup.orchestrator.markingCoordinator.toMarkingSpans(_selection),
+    );
+
+    await setup.orchestrator.updateAnnotation(
+      annotation,
+      const AnnotationDraft(
+        name: 'Nova',
+        description: 'Descrição nova',
+        color: MarkingColor.pink,
+      ),
+    );
+
+    final updated = setup.annotations.annotations.single;
+    expect(updated.name, 'Nova');
+    expect(updated.description, 'Descrição nova');
+    expect(updated.color, MarkingColor.pink);
+    expect(setup.markings.markings.single.color, MarkingColor.pink);
+
+    // Título/descrição sem mudar a cor preservam a marcação como está.
+    await setup.orchestrator.updateAnnotation(
+      updated,
+      const AnnotationDraft(
+        name: 'Outra',
+        description: 'Outra descrição',
+        color: MarkingColor.pink,
+      ),
+    );
+    expect(setup.annotations.annotations.single.name, 'Outra');
+    expect(setup.markings.markings.single.color, MarkingColor.pink);
   });
 
   testWidgets('marcação livre alterna ao clicar duas vezes no mesmo trecho', (

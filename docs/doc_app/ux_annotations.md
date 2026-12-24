@@ -17,7 +17,7 @@ em `data/` e todas as interfaces em `presentation/widgets/`.
 2. Selecione um trecho (arrastando, duplo clique para palavra, triplo para linha ou
    quádruplo para parágrafo) e abra o menu de contexto.
 3. Escolha **Anotar**. O diálogo **Nova anotação** mostra o trecho selecionado, a
-   página e pede um nome para a anotação.
+   página e permite definir título, descrição opcional e cor da marcação.
 4. Ao salvar, a anotação entra na lista do documento e é gravada no arquivo JSON.
    O mesmo trecho também recebe uma **marcação vinculada** (marca-texto) no PDF,
    que assume o que estava marcado como livre. Veja
@@ -28,7 +28,10 @@ em `data/` e todas as interfaces em `presentation/widgets/`.
    novo toque no lápis desativa o painel.
 6. Toque em um card para fechar o painel e navegar até a página salva na anotação,
    mantendo o zoom atual.
-7. Para excluir, toque no ícone de **lixeira** no canto do card: a anotação sai do
+7. Para editar, toque no ícone de **lápis** no card: o diálogo **Editar anotação**
+   permite alterar título, descrição e cor. Quando a cor muda, a marcação vinculada
+   no PDF também é atualizada e repintada.
+8. Para excluir, toque no ícone de **lixeira** no canto do card: a anotação sai do
    painel na hora e é removida do arquivo JSON. As marcações vinculadas a ela também
    são removidas; marcações livres permanecem no PDF.
 
@@ -54,13 +57,16 @@ em `data/` e todas as interfaces em `presentation/widgets/`.
 - Lista apenas as anotações do documento aberto, das mais recentes para as mais
   antigas.
 - Cada card exibe:
-  - **nome da anotação**;
+  - **título da anotação** e ícone na cor escolhida;
+  - **descrição**, quando existir;
   - **página salva** (`Página N`);
   - **horário de criação estático** (`dd/MM/aaaa HH:mm`), diferente do histórico
     da Home, que usa tempo relativo;
   - o trecho selecionado como prévia (limitado a três linhas).
 - O cabeçalho tem o botão **Limpar todas**, desativado quando não há anotações.
 - O card inteiro é clicável e leva à página correspondente.
+- O botão de lápis (`edit-annotation-<id>`, tooltip **Editar anotação**) abre o
+  diálogo de edição sem abrir a página.
 - O botão de lixeira (`Icons.delete_outline`, tooltip **Remover anotação**) no canto
   superior direito do card remove a anotação sem abrir a página, atualizando o painel
   e o arquivo JSON.
@@ -82,6 +88,8 @@ em `data/` e todas as interfaces em `presentation/widgets/`.
       "documentPath": "/caminho/livro.pdf",
       "documentName": "livro.pdf",
       "name": "Definição de entropia",
+      "description": "Resumo do capítulo 3.",
+      "color": "yellow",
       "text": "A entropia mede a desordem do sistema.",
       "page": 12,
       "createdAt": "2026-12-19T14:30:00.000"
@@ -95,7 +103,9 @@ em `data/` e todas as interfaces em `presentation/widgets/`.
 | `id` | Identificador único gerado na criação |
 | `documentPath` | Caminho local do PDF |
 | `documentName` | Nome do documento exibido no leitor |
-| `name` | Nome da anotação informado pelo usuário |
+| `name` | Título da anotação informado pelo usuário |
+| `description` | Descrição opcional (vazia em anotações antigas) |
+| `color` | Cor da marcação vinculada (`yellow`, `green`, `blue` ou `pink`) |
 | `text` | Texto selecionado no PDF no momento da anotação |
 | `page` | Página salva (1-based) |
 | `createdAt` | Data/hora ISO 8601 da criação, exibida de forma estática |
@@ -104,7 +114,8 @@ em `data/` e todas as interfaces em `presentation/widgets/`.
   são encadeadas em segundo plano para não bloquear a interface.
 - Anotações são ordenadas pelo horário de criação (mais recentes primeiro).
 - Itens inválidos dentro de um arquivo válido são ignorados; arquivo ausente, vazio
-  ou com JSON corrompido resulta em lista vazia sem derrubar o app.
+  ou com JSON corrompido resulta em lista vazia sem derrubar o app. Arquivos antigos
+  sem `description`/`color` continuam válidos e assumem descrição vazia e amarelo.
 - As marcações vinculadas ficam em um arquivo separado,
   `<suporte>/markings/markings.json`, com `mode: "annotation"` e `annotationId`
   apontando para a anotação. Detalhes em [Marcações de texto](ux_markings.md).
@@ -123,7 +134,7 @@ em `data/` e todas as interfaces em `presentation/widgets/`.
 | Painel mobile | [`lib/mobile/annotations/`](../../lib/mobile/annotations/) | `MobileAnnotationsOverlay` (folha inferior com puxador/fechar) e `MobileAnnotationsPanel` (painel compacto) reutilizando `AnnotationsList` |
 | Limpar todas | [`clear_annotations_button.dart`](../../lib/features/annotations/presentation/widgets/clear_annotations_button.dart) | Botão dos painéis, com confirmação |
 | Card | [`lib/features/annotations/presentation/widgets/annotation_card.dart`](../../lib/features/annotations/presentation/widgets/annotation_card.dart) | Nome, página, horário estático, prévia, toque para abrir e botão de remover |
-| Diálogo | [`lib/features/annotations/presentation/widgets/annotation_name_dialog.dart`](../../lib/features/annotations/presentation/widgets/annotation_name_dialog.dart) | Nome da anotação e prévia do trecho selecionado |
+| Diálogo | [`lib/features/annotations/presentation/widgets/annotation_name_dialog.dart`](../../lib/features/annotations/presentation/widgets/annotation_name_dialog.dart) | Criação/edição com título, descrição, cor e prévia do trecho selecionado |
 | Ligação com o app | [`lib/app/controllers/annotations_markings_orchestrator.dart`](../../lib/app/controllers/annotations_markings_orchestrator.dart) | Abre o diálogo, salva a anotação + marcação vinculada, alterna marcação livre, remove em cascata e injeta o painel/callbacks no leitor |
 | Integração com o leitor | [`lib/features/viewer/presentation/viewer_page.dart`](../../lib/features/viewer/presentation/viewer_page.dart) | Botão de lápis que ativa/desativa a camada no corpo abaixo da AppBar e navegação à página |
 | Menu de seleção | [`lib/features/viewer/presentation/selection/pdf_selection_menu.dart`](../../lib/features/viewer/presentation/selection/pdf_selection_menu.dart) | Itens **Marcar** e **Anotar** ao lado de Copiar/Selecionar tudo; no mobile **Anotar** fica nos três pontinhos |
@@ -133,11 +144,11 @@ em `data/` e todas as interfaces em `presentation/widgets/`.
 ## Limitações atuais
 
 - A anotação guarda um trecho de texto e cria uma marcação vinculada; ainda não há
-  escolha de cores, borracha ou desenho livre.
+  borracha ou desenho livre.
 - PDFs escaneados sem camada de texto não selecionam (e, portanto, não geram
   anotação de texto).
-- Ainda não há interface para editar o nome ou o texto de uma anotação (a exclusão
-  já está disponível pelo botão de lixeira no card).
+- O texto selecionado original não é editável; título, descrição e cor podem ser
+  alterados pelo diálogo de edição.
 - A persistência é local em JSON (`<suporte>/annotations/annotations.json`)
   no desktop e no mobile; nos testes usa-se o repositório em memória.
 

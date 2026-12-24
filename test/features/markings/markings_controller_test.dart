@@ -412,6 +412,24 @@ void main() {
       expect(controller.forDocument('/doc/a.pdf'), hasLength(2));
       expect(controller.forAnnotation('anotacao-1'), [linked]);
 
+      await controller.updateColorForAnnotation(
+        'anotacao-1',
+        MarkingColor.pink,
+      );
+      await controller.flush();
+      expect(
+        controller.forAnnotation('anotacao-1').single.color,
+        MarkingColor.pink,
+      );
+      expect(
+        controller.markings.singleWhere((m) => m.id == free.id).color,
+        MarkingColor.yellow,
+      );
+      expect(
+        controller.markings.singleWhere((m) => m.id == outro.id).color,
+        MarkingColor.yellow,
+      );
+
       await controller.removeByAnnotationId('anotacao-1');
       await controller.flush();
       expect(controller.forAnnotation('anotacao-1'), isEmpty);

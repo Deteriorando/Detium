@@ -17,17 +17,21 @@ class AnnotationCard extends StatelessWidget {
     required this.annotation,
     required this.onTap,
     this.onRemove,
+    this.onEdit,
   });
 
   final Annotation annotation;
   final VoidCallback onTap;
   final VoidCallback? onRemove;
+  final VoidCallback? onEdit;
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final colors = theme.colorScheme;
     final text = annotation.text.trim();
+    final description = annotation.description.trim();
+    final accent = Color(annotation.color.argb | 0xFF000000);
 
     return Card(
       margin: EdgeInsets.zero,
@@ -47,11 +51,7 @@ class AnnotationCard extends StatelessWidget {
               Row(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Icon(
-                    Icons.sticky_note_2_outlined,
-                    size: 18,
-                    color: colors.primary,
-                  ),
+                  Icon(Icons.sticky_note_2_outlined, size: 18, color: accent),
                   const SizedBox(width: 8),
                   Expanded(
                     child: Text(
@@ -63,6 +63,21 @@ class AnnotationCard extends StatelessWidget {
                       ),
                     ),
                   ),
+                  if (onEdit != null) ...[
+                    const SizedBox(width: 4),
+                    IconButton(
+                      key: ValueKey('edit-annotation-${annotation.id}'),
+                      tooltip: 'Editar anotação',
+                      icon: const Icon(Icons.edit_outlined, size: 18),
+                      onPressed: onEdit,
+                      style: IconButton.styleFrom(
+                        foregroundColor: colors.outline,
+                        padding: EdgeInsets.zero,
+                        minimumSize: const Size(32, 32),
+                        tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                      ),
+                    ),
+                  ],
                   if (onRemove != null) ...[
                     const SizedBox(width: 4),
                     IconButton(
@@ -80,6 +95,17 @@ class AnnotationCard extends StatelessWidget {
                   ],
                 ],
               ),
+              if (description.isNotEmpty) ...[
+                const SizedBox(height: 6),
+                Text(
+                  description,
+                  maxLines: 3,
+                  overflow: TextOverflow.ellipsis,
+                  style: theme.textTheme.bodySmall?.copyWith(
+                    color: colors.onSurface,
+                  ),
+                ),
+              ],
               if (text.isNotEmpty) ...[
                 const SizedBox(height: 6),
                 Text(

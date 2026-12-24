@@ -41,10 +41,11 @@ o registro nomeado do painel; a marcação é o destaque visual no PDF. Detalhes
 
 ### `Annotation`
 
-Modelo imutável com `id`, `documentPath`, `documentName`, `name`, `text`, `page` e
-`createdAt`. `toJson` grava a data em ISO 8601; `fromJson` valida tipos e campos
-obrigatórios e lança `FormatException` em registros inválidos. Página menor que 1 é
-normalizada para 1.
+Modelo imutável com `id`, `documentPath`, `documentName`, `name`, `description`,
+`color`, `text`, `page` e `createdAt`. `toJson` grava a data em ISO 8601; `fromJson`
+valida tipos e campos obrigatórios e lança `FormatException` em registros inválidos.
+Página menor que 1 é normalizada para 1. `description` e `color` são opcionais na
+leitura para manter compatibilidade com arquivos antigos (vazio e amarelo).
 
 ### `AnnotationsRepository`
 
@@ -66,10 +67,12 @@ abstract interface class AnnotationsRepository {
   estava em memória com o carregado (evita perder anotações criadas durante a
   leitura) e ordena por `createdAt` decrescente.
 - `forDocument(documentPath)` filtra a lista para o painel do documento atual.
-- `add(...)` gera o id com `microsecondsSinceEpoch` + contador, normaliza nome/texto
-  e página, atualiza a lista na hora e enfileira a gravação. Se o carregamento
-  inicial ainda não terminou, espera por ele antes de gravar para não sobrescrever
-  o arquivo com uma lista parcial.
+- `add(...)` gera o id com `microsecondsSinceEpoch` + contador, normaliza título,
+  descrição e texto, aplica a cor e a página, atualiza a lista na hora e enfileira a
+  gravação. Se o carregamento inicial ainda não terminou, espera por ele antes de
+  gravar para não sobrescrever o arquivo com uma lista parcial.
+- `update(id, name:, description:, color:)` substitui os campos editáveis mantendo
+  id, documento, texto, página e data de criação; notifica e persiste.
 - `remove(id)` remove da memória, notifica o painel e persiste a lista atualizada
   em seguida.
 - `_enqueue` encadeia as escritas em `_writes`, evitando gravações simultâneas no
@@ -116,8 +119,12 @@ O `AppPagesController` empurra `PdfViewerPage` (tanto em `openPdf` quanto em
 - `annotationsPanelBuilder: buildAnnotationsPanel` → monta `AnnotationsPanel`
   com o controller, o `documentPath` atual, a opacidade/desfoque configurados e um
   callback que devolve a página da anotação;
-- `onAnnotateSelection: annotateSelection` → abre `AnnotationNameDialog`, chama
-  `annotations.add(...)` e mostra o card flutuante "Anotação salva.";
+- `onAnnotateSelection: annotateSelection` → abre `AnnotationNameDialog` com
+  título, descrição e cor, chama `annotations.add(...)` e mostra o card flutuante
+  "Anotação salva.";
+- `onEdit` do painel → `updateAnnotation`, que chama `annotations.update(...)` e,
+  quando a cor muda, `markings.updateColorForAnnotation(...)` para repintar a
+  marcação vinculada;
 - `onRemove` do painel → `removeAnnotation`, que remove a anotação e as marcações
   vinculadas.
 
@@ -168,8 +175,10 @@ some com o card na hora) e enfileira a regravação do JSON.
 - `PdfRenderView` recebe `onAnnotateSelection` opcional; ao acionar o item, obtém o
   `SelectionMarkup` pelo controller de seleção e repassa ao `PdfViewerPage`.
 - `PdfViewerPage._handleAnnotateSelection` descobre caminho/nome atuais e chama o
-  callback do app. O app abre o `AnnotationNameDialog`, que valida nome não vazio
-  (máximo 80 caracteres), mostra prévia do trecho e página, e devolve o nome aparado.
+  callback do app. O app abre o `AnnotationNameDialog`, que valida título não vazio
+  (máximo 80 caracteres), aceita descrição, cor e mostra prévia do trecho e página,
+  devolvendo um `AnnotationDraft`. O mesmo diálogo, em modo edição, é aberto pelo
+  ícone de lápis do card.
 - Depois de salvar a anotação,
   `AnnotationsMarkingsOrchestrator.annotateSelection` desconta só as áreas de
   outras anotações, cria a marcação `MarkingMode.annotation` e chama
@@ -182,7 +191,7 @@ some com o card na hora) e enfileira a regravação do JSON.
 
 | Arquivo | Cobertura |
 |---|---|
-| `test/annotations_controller_test.dart` | Modelo/JSON inválido, carga, normalização, ordenação, filtro por documento, remoção, persistência e criação durante carga |
+| `test/annotations_controller_test.dart` | Modelo/JSON inválido e legado, carga, normalização, ordenação, filtro por documento, atualização, remoção, persistência e criação durante carga |
 | `test/json_annotations_repository_test.dart` | Caminho `annotations/annotations.json`, conteúdo versionado, persistência entre instâncias, tolerância a itens/arquivo inválidos |
 | `test/annotations_widget_test.dart` | Card (toque e lixeira sem abrir), painel (filtro, remoção persistida, vazio, toque), diálogo (validação e retorno), lápis ativando/desativando a camada abaixo da AppBar e injeção via `DetiumApp` |
 | `test/annotations_markings_orchestrator_test.dart` | Criação de anotação com marcação vinculada, remoção em cascata e alternância de marcação livre |
@@ -191,9 +200,9 @@ some com o card na hora) e enfileira a regravação do JSON.
 
 ## Como estender
 
-- **Editar pelo painel:** crie um método no controller que substitua o registro e
-  persista; o `ListenableBuilder` do painel já reage às mudanças. A exclusão já é
-  feita pelo botão de lixeira do `AnnotationCard` chamando `controller.remove`.
+- **Editar pelo painel:** o `AnnotationCard` já expõe o botão de lápis e o
+  `AnnotationsList` abre o diálogo de edição; o app sincroniza a cor com as
+  marcações vinculadas via `updateAnnotation`.
 - **Outras plataformas/armazenamento:** implemente `AnnotationsRepository` (por
   exemplo `shared_preferences`/arquivo no mobile) e ajuste
   `createAnnotationsRepository`. O controller e a UI não mudam.

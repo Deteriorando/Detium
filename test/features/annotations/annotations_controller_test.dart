@@ -6,6 +6,7 @@ import 'package:detium/features/annotations/data/in_memory_annotations_repositor
 import 'package:detium/features/annotations/domain/annotation.dart';
 import 'package:detium/features/annotations/domain/annotations_controller.dart';
 import 'package:detium/features/annotations/domain/annotations_repository.dart';
+import 'package:detium/features/markings/domain/marking.dart';
 
 class _DelayedLoadRepository implements AnnotationsRepository {
   _DelayedLoadRepository(this.initial);
@@ -35,6 +36,8 @@ void main() {
         documentPath: '/livros/estudo.pdf',
         documentName: 'estudo.pdf',
         name: 'Definição de entropia',
+        description: 'Capítulo 3, segunda lei.',
+        color: MarkingColor.blue,
         text: 'A entropia mede a desordem do sistema.',
         page: 12,
         createdAt: DateTime(2026, 12, 19, 14, 30),
@@ -43,7 +46,25 @@ void main() {
       final json = annotation.toJson();
       expect(json['createdAt'], annotation.createdAt.toIso8601String());
       expect(json['page'], 12);
+      expect(json['description'], 'Capítulo 3, segunda lei.');
+      expect(json['color'], 'blue');
       expect(Annotation.fromJson(json), annotation);
+    });
+
+    test('fromJson aceita anotações antigas sem descrição e cor', () {
+      final annotation = Annotation.fromJson({
+        'id': 'antiga',
+        'documentPath': '/a.pdf',
+        'documentName': 'a.pdf',
+        'name': 'Nota antiga',
+        'text': 'Trecho',
+        'page': 2,
+        'createdAt': '2026-12-19T14:30:00.000',
+      });
+
+      expect(annotation.description, '');
+      expect(annotation.color, MarkingColor.yellow);
+      expect(annotation.name, 'Nota antiga');
     });
 
     test('fromJson rejeita campos ausentes ou inválidos', () {
@@ -105,16 +126,60 @@ void main() {
         documentPath: '/livros/estudo.pdf',
         documentName: 'estudo.pdf',
         name: '  Definição  ',
+        description: '  Observação importante  ',
+        color: MarkingColor.pink,
         text: '  Texto selecionado\ncom duas linhas  ',
         page: 0,
       );
 
       expect(annotation.name, 'Definição');
+      expect(annotation.description, 'Observação importante');
+      expect(annotation.color, MarkingColor.pink);
       expect(annotation.text, 'Texto selecionado\ncom duas linhas');
       expect(annotation.page, 1);
       expect(annotation.createdAt, now);
       expect(controller.annotations, [annotation]);
       expect(await repository.loadAll(), [annotation]);
+    });
+
+    test('atualiza título, descrição e cor e persiste', () async {
+      await controller.load();
+      final annotation = await controller.add(
+        documentPath: '/a.pdf',
+        documentName: 'a.pdf',
+        name: 'Título antigo',
+        description: 'Descrição antiga',
+        color: MarkingColor.yellow,
+        text: 'Trecho original',
+        page: 3,
+      );
+
+      final updated = await controller.update(
+        annotation.id,
+        name: '  Título novo  ',
+        description: '  Nova descrição  ',
+        color: MarkingColor.green,
+      );
+
+      expect(updated, isNotNull);
+      expect(updated!.id, annotation.id);
+      expect(updated.name, 'Título novo');
+      expect(updated.description, 'Nova descrição');
+      expect(updated.color, MarkingColor.green);
+      expect(updated.text, annotation.text);
+      expect(updated.page, annotation.page);
+      expect(updated.createdAt, annotation.createdAt);
+      expect(controller.annotations, [updated]);
+      expect(await repository.loadAll(), [updated]);
+      expect(
+        await controller.update(
+          'inexistente',
+          name: 'X',
+          description: '',
+          color: MarkingColor.yellow,
+        ),
+        isNull,
+      );
     });
 
     test('ordena mais recentes primeiro, filtra e remove', () async {

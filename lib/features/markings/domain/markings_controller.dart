@@ -285,6 +285,44 @@ class MarkingsController extends ChangeNotifier {
     await _persist();
   }
 
+  /// Atualiza a cor das marcações vinculadas a uma anotação.
+  ///
+  /// Mantém a pintura no PDF sincronizada quando a anotação muda de cor.
+  Future<void> updateColorForAnnotation(
+    String annotationId,
+    MarkingColor color,
+  ) async {
+    var changed = false;
+    for (var index = 0; index < _entries.length; index++) {
+      final entry = _entries[index];
+      final marking = entry.marking;
+      if (marking == null ||
+          marking.mode != MarkingMode.annotation ||
+          marking.annotationId != annotationId ||
+          marking.color == color) {
+        continue;
+      }
+      final updated = Marking(
+        id: marking.id,
+        documentPath: marking.documentPath,
+        documentName: marking.documentName,
+        mode: marking.mode,
+        annotationId: marking.annotationId,
+        text: marking.text,
+        page: marking.page,
+        color: color,
+        spans: marking.spans,
+        createdAt: marking.createdAt,
+      );
+      _entries[index] = MarkingEntry.fromMarking(updated, key: entry.key);
+      changed = true;
+    }
+    if (!changed) return;
+    _notify();
+    await (_loadFuture ?? Future<void>.value());
+    await _persist();
+  }
+
   /// Remove todas as marcações vinculadas a uma anotação.
   ///
   /// Usado quando a anotação é excluída pelo painel, evitando marcações órfãs.

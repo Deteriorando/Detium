@@ -67,6 +67,7 @@ class AnnotationsMarkingsOrchestrator {
             documentPath: documentPath,
             onOpenAnnotation: (annotation) => onGoToPage(annotation.page),
             onRemove: removeAnnotation,
+            onEdit: updateAnnotation,
             opacity: opacity,
             blur: blur,
           );
@@ -76,6 +77,7 @@ class AnnotationsMarkingsOrchestrator {
           documentPath: documentPath,
           onOpenAnnotation: (annotation) => onGoToPage(annotation.page),
           onRemove: removeAnnotation,
+          onEdit: updateAnnotation,
           opacity: opacity,
           blur: blur,
         );
@@ -115,26 +117,30 @@ class AnnotationsMarkingsOrchestrator {
     return markingCoordinator.buildOverlay(documentPath);
   }
 
-  /// Pede o nome e salva o trecho selecionado como anotação, criando também a
-  /// marcação vinculada apenas nas áreas ainda não marcadas.
+  /// Pede título, descrição e cor e salva o trecho selecionado como anotação,
+  /// criando também a marcação vinculada apenas nas áreas ainda não marcadas.
   Future<void> annotateSelection(
     BuildContext context,
     String documentPath,
     String documentName,
     SelectionMarkup selection,
   ) async {
-    final name = await showDialog<String>(
+    final defaultColor = markingCoordinator.highlightColor();
+    final draft = await showDialog<AnnotationDraft>(
       context: context,
       builder: (_) => AnnotationNameDialog(
         selectedText: selection.text,
         pageNumber: selection.page,
+        initialColor: defaultColor,
       ),
     );
-    if (name == null || !context.mounted) return;
+    if (draft == null || !context.mounted) return;
     final annotation = await annotations.add(
       documentPath: documentPath,
       documentName: documentName,
-      name: name,
+      name: draft.name,
+      description: draft.description,
+      color: draft.color,
       text: selection.text,
       page: selection.page,
     );
@@ -155,7 +161,7 @@ class AnnotationsMarkingsOrchestrator {
         annotationId: annotation.id,
         text: selection.text,
         page: selection.page,
-        color: markingCoordinator.highlightColor(),
+        color: draft.color,
         spans: unmarked,
       );
       await markings.takeOverFreeAreas(linked);
@@ -259,6 +265,24 @@ class AnnotationsMarkingsOrchestrator {
       color: color,
       spans: unmarked,
     );
+  }
+
+  /// Atualiza título, descrição e cor da anotação.
+  ///
+  /// Quando a cor muda, sincroniza a marcação vinculada para o PDF refletir a
+  /// nova cor.
+  Future<void> updateAnnotation(
+    Annotation annotation,
+    AnnotationDraft draft,
+  ) async {
+    final updated = await annotations.update(
+      annotation.id,
+      name: draft.name,
+      description: draft.description,
+      color: draft.color,
+    );
+    if (updated == null || updated.color == annotation.color) return;
+    await markings.updateColorForAnnotation(updated.id, updated.color);
   }
 
   /// Remove a anotação e todas as marcações vinculadas a ela.
