@@ -67,6 +67,21 @@ void main() {
     expect(() => Marking.fromJson(invalidMode), throwsFormatException);
   });
 
+  test('Marking expõe vermelho, cinza e ciano com serialização estável', () {
+    const expected = {
+      MarkingColor.red: 'Vermelho',
+      MarkingColor.gray: 'Cinza',
+      MarkingColor.cyan: 'Ciano',
+    };
+    for (final entry in expected.entries) {
+      expect(entry.key.label, entry.value);
+      expect(MarkingColor.fromJson(entry.key.name), entry.key);
+      final json = Map<String, dynamic>.from(_marking().toJson())
+        ..['color'] = entry.key.name;
+      expect(Marking.fromJson(json).color, entry.key);
+    }
+  });
+
   test(
     'Marking verifica caractere a caractere se a seleção já está marcada',
     () {

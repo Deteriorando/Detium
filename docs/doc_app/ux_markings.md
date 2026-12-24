@@ -63,7 +63,8 @@ marcar este trecho."**.
 
 ## Aparência
 
-- As cores disponíveis são amarelo (padrão), verde, azul e rosa, aplicadas com
+- As cores disponíveis são amarelo (padrão), verde, azul, rosa, vermelho,
+  cinza e ciano, aplicadas com
   transparência sobre o texto. A cor padrão fica em **Configurações →
   Visualizador → Marca-texto**.
 - Com **Escolher cor antes de marcar** **desligada**, todas as marcações livres,

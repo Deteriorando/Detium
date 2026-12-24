@@ -65,7 +65,10 @@ enum MarkingColor {
   yellow(0x66FFEB3B),
   green(0x6634A853),
   blue(0x663B82F6),
-  pink(0x66EC4899);
+  pink(0x66EC4899),
+  red(0x66EF4444),
+  gray(0x666B7280),
+  cyan(0x6606B6D4);
 }
 ```
 
@@ -73,7 +76,8 @@ enum MarkingColor {
 amarelo. A cor das novas marcações vem da preferência `viewerHighlightColor` das
 configurações do app (convertida para `MarkingColor` no callback `highlightColor`
 entregue pelo `lib/app/app.dart`), que
-já suporta amarelo, verde, azul e rosa sem migração de dados.
+já suporta amarelo, verde, azul, rosa, vermelho, cinza e ciano sem migração de
+dados.
 
 ### `MarkingRect` e `MarkingSpan`
 

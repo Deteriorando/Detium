@@ -1,5 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 
+import 'package:detium/features/markings/domain/marking.dart';
 import 'package:detium/features/settings/domain/app_settings.dart';
 
 void main() {
@@ -308,8 +309,32 @@ void main() {
     expect(AppThemeMode.system.label, 'Sistema');
     expect(AppThemeMode.dark.label, 'Escuro');
     expect(AppAccentColor.green.label, 'Verde');
+    expect(AppAccentColor.red.label, 'Vermelho');
+    expect(AppAccentColor.gray.label, 'Cinza');
+    expect(AppAccentColor.cyan.label, 'Ciano');
     expect(ViewerHighlightColor.pink.label, 'Rosa');
+    expect(ViewerHighlightColor.red.label, 'Vermelho');
+    expect(ViewerHighlightColor.gray.label, 'Cinza');
+    expect(ViewerHighlightColor.cyan.label, 'Ciano');
     expect(ViewerContextMenuPosition.followsPdf.label, 'Segue o PDF');
     expect(ViewerContextMenuPosition.fixedOnScreen.label, 'Fixo na tela');
+  });
+
+  test('novas cores persistem no JSON e cobrem a paleta de marcações', () {
+    const settings = AppSettings(
+      accentColor: AppAccentColor.red,
+      viewerHighlightColor: ViewerHighlightColor.cyan,
+    );
+    final json = settings.toJson();
+    expect(json['accentColor'], 'red');
+    expect(json['viewerHighlightColor'], 'cyan');
+    expect(AppSettings.fromJson(json), settings);
+    expect(AppAccentColor.fromJson('gray'), AppAccentColor.gray);
+    expect(ViewerHighlightColor.fromJson('gray'), ViewerHighlightColor.gray);
+
+    final markingNames = MarkingColor.values.map((color) => color.name).toSet();
+    for (final color in ViewerHighlightColor.values) {
+      expect(markingNames, contains(color.name));
+    }
   });
 }

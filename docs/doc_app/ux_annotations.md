@@ -105,7 +105,7 @@ em `data/` e todas as interfaces em `presentation/widgets/`.
 | `documentName` | Nome do documento exibido no leitor |
 | `name` | Título da anotação informado pelo usuário |
 | `description` | Descrição opcional (vazia em anotações antigas) |
-| `color` | Cor da marcação vinculada (`yellow`, `green`, `blue` ou `pink`) |
+| `color` | Cor da marcação vinculada (`yellow`, `green`, `blue`, `pink`, `red`, `gray` ou `cyan`) |
 | `text` | Texto selecionado no PDF no momento da anotação |
 | `page` | Página salva (1-based) |
 | `createdAt` | Data/hora ISO 8601 da criação, exibida de forma estática |

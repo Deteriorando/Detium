@@ -21,16 +21,15 @@ enum MarkingMode {
   }
 }
 
-/// Cores previstas para o marca-texto.
-///
-/// A interface ainda não oferece escolha de cor: todas as marcações novas usam
-/// [MarkingColor.yellow]. O campo já existe no modelo e no JSON para que a
-/// seleção de cores possa ser adicionada sem migração de dados.
+/// Cores disponíveis para o marca-texto e para as anotações.
 enum MarkingColor {
   yellow(0x66FFEB3B),
   green(0x6634A853),
   blue(0x663B82F6),
-  pink(0x66EC4899);
+  pink(0x66EC4899),
+  red(0x66EF4444),
+  gray(0x666B7280),
+  cyan(0x6606B6D4);
 
   const MarkingColor(this.argb);
 
@@ -43,6 +42,9 @@ enum MarkingColor {
     MarkingColor.green => 'Verde',
     MarkingColor.blue => 'Azul',
     MarkingColor.pink => 'Rosa',
+    MarkingColor.red => 'Vermelho',
+    MarkingColor.gray => 'Cinza',
+    MarkingColor.cyan => 'Ciano',
   };
 
   /// Reconstrói a cor salva no JSON; valores desconhecidos caem no amarelo.

@@ -29,7 +29,10 @@ enum AppAccentColor {
   green(0xFF2E7D32, 'Verde'),
   purple(0xFF6A1B9A, 'Roxo'),
   orange(0xFFEF6C00, 'Laranja'),
-  teal(0xFF00796B, 'Verde-água');
+  teal(0xFF00796B, 'Verde-água'),
+  red(0xFFD32F2F, 'Vermelho'),
+  gray(0xFF616161, 'Cinza'),
+  cyan(0xFF0097A7, 'Ciano');
 
   const AppAccentColor(this.argb, this.label);
 
@@ -56,7 +59,10 @@ enum ViewerHighlightColor {
   yellow(0xFFFFEB3B, 'Amarelo'),
   green(0xFF81C784, 'Verde'),
   blue(0xFF64B5F6, 'Azul'),
-  pink(0xFFF48FB1, 'Rosa');
+  pink(0xFFF48FB1, 'Rosa'),
+  red(0xFFEF9A9A, 'Vermelho'),
+  gray(0xFFBDBDBD, 'Cinza'),
+  cyan(0xFF4DD0E1, 'Ciano');
 
   const ViewerHighlightColor(this.argb, this.label);
 

@@ -21,7 +21,8 @@ Preferências gerais do aplicativo:
 
 - **Aparência → Tema:** `Sistema`, `Claro` ou `Escuro`, usando o `ThemeMode` do
   Material. O modo `Sistema` acompanha a configuração do sistema operacional.
-- **Aparência → Cor de destaque:** azul, verde, roxo, laranja ou verde-água. A
+- **Aparência → Cor de destaque:** azul, verde, roxo, laranja, verde-água,
+  vermelho, cinza ou ciano. A
   cor é usada como semente do `ColorScheme` do Material e tinge botões, chips,
   AppBars e demais componentes.
 - **Aparência → Arredondamento dos cartões de PDF:** slider de 0 a 24 px (padrão
@@ -58,7 +59,8 @@ funcionais são:
   sobre o padrão do pdfrx, então o padrão de 40% é cerca de 6 vezes mais rápido
   que o padrão do pdfrx e 100% chega a 15×. A alteração vale na hora para o
   leitor aberto e fica persistida.
-- **Cor do marca-texto:** amarelo, verde, azul ou rosa. É a cor padrão das novas
+- **Cor do marca-texto:** amarelo, verde, azul, rosa, vermelho, cinza ou ciano. É
+  a cor padrão das novas
   marcações livres e das criadas junto com anotações.
 - **Escolher cor antes de marcar:** desligada, todas as marcações livres usam a
   cor padrão atual, inclusive as antigas. Ligada, o app pede a cor a cada nova
