@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:material_ui/material_ui.dart';
 
+import '../../../../mobile/annotations/mobile_panel_sheet.dart';
 import '../../../viewer/presentation/widgets/overlay_blur.dart';
 import '../../../viewer/presentation/widgets/panel_category_bar.dart';
 import '../../domain/marking.dart';
@@ -59,7 +60,9 @@ class MarkingsManagementPanel extends StatelessWidget {
       elevation: mobile ? 0 : 8,
       shadowColor: Colors.black.withValues(alpha: 0.3),
       clipBehavior: Clip.antiAlias,
+      borderRadius: mobile ? MobilePanelHandle.borderRadius : null,
       child: OverlayBlur(
+        borderRadius: mobile ? MobilePanelHandle.borderRadius : null,
         blur: blur,
         child: DecoratedBox(
           decoration: BoxDecoration(
@@ -96,6 +99,7 @@ class MarkingsManagementPanel extends StatelessWidget {
                 return Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
+                    if (mobile) const MobilePanelHandle(),
                     if (categories != null)
                       Padding(
                         padding: EdgeInsets.only(top: mobile ? 0 : 8),

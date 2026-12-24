@@ -16,7 +16,7 @@ import '../support/memory_markings_repository.dart';
 void main() {
   tearDown(() => setDebugAppPlatformFamily(null));
 
-  testWidgets('no celular as duas categorias usam a mesma folha opaca', (
+  testWidgets('no celular as duas categorias usam a mesma folha', (
     tester,
   ) async {
     setDebugAppPlatformFamily(AppPlatformFamily.mobile);
@@ -52,17 +52,45 @@ void main() {
       const ValueKey('mobile-annotations-sheet'),
     );
     final rect = tester.getRect(annotationsSheet);
-    final color = tester.widget<Material>(annotationsSheet).color;
 
     await tester.tap(find.text('ir para marcações'));
     await tester.pumpAndSettle();
     final markingsSheet = find.byKey(const ValueKey('mobile-markings-sheet'));
     expect(tester.getRect(markingsSheet), rect);
-    expect(tester.widget<Material>(markingsSheet).color, color);
-    expect(color!.a, 1.0);
 
     await tester.pumpWidget(const SizedBox());
     await tester.pump();
+  });
+
+  testWidgets('no celular o painel usa a transparência e o desfoque', (
+    tester,
+  ) async {
+    setDebugAppPlatformFamily(AppPlatformFamily.mobile);
+    final markings = MarkingsController(
+      repository: MemoryMarkingsRepository(),
+    );
+    addTearDown(markings.dispose);
+    await markings.load();
+
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: MarkingsManagementPanel(
+            controller: markings,
+            documentPath: '/doc/a.pdf',
+            mobile: true,
+            opacity: 0.5,
+            blur: 8,
+          ),
+        ),
+      ),
+    );
+
+    final material = tester.widget<Material>(
+      find.byKey(const ValueKey('markings-management-panel')),
+    );
+    expect(material.color!.a, closeTo(0.5, 0.01));
+    expect(find.byType(BackdropFilter), findsOneWidget);
   });
 
   testWidgets('os botões do topo alternam a categoria do painel', (

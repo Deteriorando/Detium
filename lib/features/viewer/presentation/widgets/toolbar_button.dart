@@ -81,14 +81,18 @@ class _ToolbarButtonState extends State<ToolbarButton>
   Widget build(BuildContext context) {
     final bool enabled = widget.onPressed != null;
 
+    // Só o destaque da ferramenta selecionada segue a cor do app; a barra
+    // continua preta.
+    final colors = Theme.of(context).colorScheme;
+
     final Color background = widget.selected
-        ? Colors.blue.withValues(alpha: 0.9)
+        ? colors.primary
         : Colors.transparent;
 
     final Color foreground = !enabled
         ? Colors.white.withValues(alpha: 0.3)
         : widget.selected
-        ? Colors.white
+        ? colors.onPrimary
         : Colors.white.withValues(alpha: 0.85);
 
     final button = AnimatedContainer(

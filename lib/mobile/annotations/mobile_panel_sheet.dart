@@ -2,7 +2,8 @@ import 'package:material_ui/material_ui.dart';
 
 /// Folha inferior do painel no celular, igual nas anotações e nas marcações.
 ///
-/// O fundo é sempre opaco e tocar fora fecha o painel.
+/// Não pinta fundo: a transparência e o desfoque são os do painel. Tocar fora
+/// fecha a folha.
 class MobilePanelSheet extends StatelessWidget {
   const MobilePanelSheet({
     super.key,
@@ -21,8 +22,6 @@ class MobilePanelSheet extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-
     return LayoutBuilder(
       builder: (context, constraints) {
         return Stack(
@@ -42,39 +41,38 @@ class MobilePanelSheet extends StatelessWidget {
               height: constraints.maxHeight * heightFactor,
               child: Material(
                 key: sheetKey,
-                elevation: 16,
-                color: theme.colorScheme.surface,
-                borderRadius: const BorderRadius.vertical(
-                  top: Radius.circular(20),
-                ),
-                clipBehavior: Clip.antiAlias,
-                child: SafeArea(
-                  top: false,
-                  child: Column(
-                    children: [
-                      SizedBox(
-                        width: double.infinity,
-                        height: 28,
-                        child: Center(
-                          child: Container(
-                            width: 40,
-                            height: 4,
-                            decoration: BoxDecoration(
-                              color: theme.colorScheme.outlineVariant,
-                              borderRadius: BorderRadius.circular(2),
-                            ),
-                          ),
-                        ),
-                      ),
-                      Expanded(child: child),
-                    ],
-                  ),
-                ),
+                type: MaterialType.transparency,
+                child: child,
               ),
             ),
           ],
         );
       },
+    );
+  }
+}
+
+/// Puxador no topo do painel, desenhado sobre o fundo dele.
+class MobilePanelHandle extends StatelessWidget {
+  const MobilePanelHandle({super.key});
+
+  static const borderRadius = BorderRadius.vertical(top: Radius.circular(20));
+
+  @override
+  Widget build(BuildContext context) {
+    return SizedBox(
+      width: double.infinity,
+      height: 28,
+      child: Center(
+        child: Container(
+          width: 40,
+          height: 4,
+          decoration: BoxDecoration(
+            color: Theme.of(context).colorScheme.outlineVariant,
+            borderRadius: BorderRadius.circular(2),
+          ),
+        ),
+      ),
     );
   }
 }
