@@ -226,16 +226,63 @@ class MarkingsController extends ChangeNotifier {
     return removed;
   }
 
-  /// Remove do documento atual todos os registros persistidos, inclusive os
-  /// problemáticos, preservando os demais documentos.
+  /// Remove do documento atual as marcações livres e os registros
+  /// problemáticos. Destaques de anotações e outros documentos são preservados.
   Future<int> removeForDocument(String documentPath) async {
     final before = _entries.length;
-    _entries.removeWhere((entry) => entry.documentPath == documentPath);
+    _entries.removeWhere(
+      (entry) =>
+          entry.documentPath == documentPath &&
+          entry.marking?.mode != MarkingMode.annotation,
+    );
     final removed = before - _entries.length;
     if (removed > 0) _notify();
     await (_loadFuture ?? Future<void>.value());
     await _persist();
     return removed;
+  }
+
+  /// Retira das marcações livres a área coberta por [linked], a marcação de
+  /// uma anotação. A livre totalmente coberta é removida; a parcialmente
+  /// coberta mantém apenas o que sobrou.
+  Future<void> takeOverFreeAreas(Marking linked) async {
+    var changed = false;
+    for (var index = _entries.length - 1; index >= 0; index--) {
+      final free = _entries[index].marking;
+      if (free == null ||
+          free.mode != MarkingMode.free ||
+          free.documentPath != linked.documentPath) {
+        continue;
+      }
+      final remaining = subtractMarkedAreas(
+        selection: free.spans,
+        existing: [linked],
+      );
+      if (listEquals(remaining, free.spans)) continue;
+      changed = true;
+      if (remaining.isEmpty) {
+        _entries.removeAt(index);
+        continue;
+      }
+      _entries[index] = MarkingEntry.fromMarking(
+        Marking(
+          id: free.id,
+          documentPath: free.documentPath,
+          documentName: free.documentName,
+          mode: free.mode,
+          text: free.text,
+          page: remaining.first.page,
+          color: free.color,
+          spans: remaining,
+          createdAt: free.createdAt,
+        ),
+        key: _entries[index].key,
+      );
+    }
+    if (!changed) return;
+    _notify();
+    await (_loadFuture ?? Future<void>.value());
+    await _persist();
   }
 
   /// Remove todas as marcações vinculadas a uma anotação.

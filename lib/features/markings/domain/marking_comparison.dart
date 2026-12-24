@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:flutter/foundation.dart' show listEquals;
 
 import 'marking.dart';
@@ -52,6 +54,25 @@ Marking? findMatchingMarking({
     if (_geometryCovered(spans, marking.spans)) return marking;
   }
   return null;
+}
+
+/// True quando a seleção cai sobre a [marking]: mesma página, alguma largura
+/// em comum e mais da metade da altura da linha, para não pegar a vizinha.
+bool selectionTouchesMarking(List<MarkingSpan> spans, Marking marking) {
+  for (final span in spans) {
+    for (final marked in marking.spans) {
+      if (marked.page != span.page) continue;
+      for (final a in span.rects) {
+        for (final b in marked.rects) {
+          final width = math.min(a.right, b.right) - math.max(a.left, b.left);
+          final height = math.min(a.top, b.top) - math.max(a.bottom, b.bottom);
+          final line = math.min(a.top - a.bottom, b.top - b.bottom);
+          if (width > _markingCoverTolerance && height > line / 2) return true;
+        }
+      }
+    }
+  }
+  return false;
 }
 
 List<int> _charactersWithoutWhitespace(String text) {

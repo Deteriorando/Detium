@@ -4,6 +4,7 @@ import '../../domain/annotation.dart';
 import '../../domain/annotations_controller.dart';
 import '../../../viewer/presentation/widgets/overlay_blur.dart';
 import 'annotations_list.dart';
+import 'clear_annotations_button.dart';
 
 /// Painel lateral direito com as anotações do documento aberto.
 ///
@@ -72,6 +73,11 @@ class AnnotationsPanel extends StatelessWidget {
                             fontWeight: FontWeight.w600,
                           ),
                         ),
+                      ),
+                      ClearAnnotationsButton(
+                        controller: controller,
+                        documentPath: documentPath,
+                        onRemove: onRemove,
                       ),
                     ],
                   ),

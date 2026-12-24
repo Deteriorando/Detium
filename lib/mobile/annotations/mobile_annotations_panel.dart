@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../features/annotations/domain/annotation.dart';
 import '../../features/annotations/domain/annotations_controller.dart';
 import '../../features/annotations/presentation/widgets/annotations_list.dart';
+import '../../features/annotations/presentation/widgets/clear_annotations_button.dart';
 import '../../features/viewer/presentation/widgets/overlay_blur.dart';
 
 /// Painel de anotações específico para celular.
@@ -56,6 +57,11 @@ class MobileAnnotationsPanel extends StatelessWidget {
                         fontWeight: FontWeight.w600,
                       ),
                     ),
+                  ),
+                  ClearAnnotationsButton(
+                    controller: controller,
+                    documentPath: documentPath,
+                    onRemove: onRemove,
                   ),
                 ],
               ),
