@@ -5,6 +5,7 @@ import '../../features/annotations/domain/annotations_controller.dart';
 import '../../features/annotations/presentation/widgets/annotations_list.dart';
 import '../../features/annotations/presentation/widgets/clear_annotations_button.dart';
 import '../../features/viewer/presentation/widgets/overlay_blur.dart';
+import '../../features/viewer/presentation/widgets/panel_category_bar.dart';
 
 /// Painel de anotações específico para celular.
 ///
@@ -35,6 +36,12 @@ class MobileAnnotationsPanel extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final categories = PanelCategoryScope.maybeOf(context);
+    final clearButton = ClearAnnotationsButton(
+      controller: controller,
+      documentPath: documentPath,
+      onRemove: onRemove,
+    );
 
     return Material(
       key: const ValueKey('annotations-panel'),
@@ -44,29 +51,33 @@ class MobileAnnotationsPanel extends StatelessWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            Padding(
-              padding: const EdgeInsets.fromLTRB(16, 4, 16, 10),
-              child: Row(
-                children: [
-                  Icon(Icons.edit_note, color: theme.colorScheme.primary),
-                  const SizedBox(width: 8),
-                  Expanded(
-                    child: Text(
-                      'Anotações',
-                      style: theme.textTheme.titleMedium?.copyWith(
-                        fontWeight: FontWeight.w600,
+            if (categories != null)
+              PanelCategoryBar(
+                selected: PanelCategory.annotations,
+                onSelect: categories.onSelect,
+              )
+            else
+              Padding(
+                padding: const EdgeInsets.fromLTRB(16, 4, 16, 10),
+                child: Row(
+                  children: [
+                    Icon(Icons.edit_note, color: theme.colorScheme.primary),
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: Text(
+                        'Anotações',
+                        style: theme.textTheme.titleMedium?.copyWith(
+                          fontWeight: FontWeight.w600,
+                        ),
                       ),
                     ),
-                  ),
-                  ClearAnnotationsButton(
-                    controller: controller,
-                    documentPath: documentPath,
-                    onRemove: onRemove,
-                  ),
-                ],
+                    clearButton,
+                  ],
+                ),
               ),
-            ),
             const Divider(height: 1),
+            if (categories != null)
+              Align(alignment: Alignment.centerRight, child: clearButton),
             Expanded(
               child: AnnotationsList(
                 controller: controller,

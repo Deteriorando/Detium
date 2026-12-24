@@ -13,10 +13,12 @@ class ViewerPerformanceOverlay extends StatelessWidget {
     required this.hasAnnotationsPanel,
     required this.overlayAppearance,
     required this.annotationsPanelWidth,
+    this.isMarkingsOpen,
   });
 
   final PerformanceMonitor metrics;
   final ValueListenable<bool> isAnnotationsOpen;
+  final ValueListenable<bool>? isMarkingsOpen;
   final bool hasAnnotationsPanel;
   final ValueListenable<ViewerOverlayAppearance> overlayAppearance;
   final double annotationsPanelWidth;
@@ -24,10 +26,13 @@ class ViewerPerformanceOverlay extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Positioned.fill(
-      child: ValueListenableBuilder<bool>(
-        valueListenable: isAnnotationsOpen,
-        builder: (context, annotationsOpen, _) {
-          final panelVisible = annotationsOpen && hasAnnotationsPanel;
+      child: ListenableBuilder(
+        listenable: Listenable.merge([isAnnotationsOpen, isMarkingsOpen]),
+        builder: (context, _) {
+          // As duas categorias ocupam o mesmo lugar na lateral.
+          final panelVisible =
+              (isAnnotationsOpen.value && hasAnnotationsPanel) ||
+              (isMarkingsOpen?.value ?? false);
 
           return ValueListenableBuilder<ViewerOverlayAppearance>(
             valueListenable: overlayAppearance,

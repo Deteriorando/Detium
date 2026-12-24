@@ -351,20 +351,26 @@ class _PdfViewerPageState extends State<PdfViewerPage> {
     );
   }
 
+  /// Botão da AppBar: fecha o painel em qualquer categoria, ou o abre nas
+  /// anotações.
   void _toggleAnnotations() {
-    final next = !_isAnnotationsOpen.value;
-    _isAnnotationsOpen.value = next;
-    if (next) _isMarkingsOpen.value = false;
+    final isOpen = _isAnnotationsOpen.value || _isMarkingsOpen.value;
+    _isMarkingsOpen.value = false;
+    _isAnnotationsOpen.value = !isOpen;
+  }
+
+  void _showAnnotations() {
+    _isMarkingsOpen.value = false;
+    _isAnnotationsOpen.value = true;
   }
 
   void _closeAnnotations() {
     _isAnnotationsOpen.value = false;
   }
 
-  void _toggleMarkings() {
-    final next = !_isMarkingsOpen.value;
-    _isMarkingsOpen.value = next;
-    if (next) _isAnnotationsOpen.value = false;
+  void _showMarkings() {
+    _isAnnotationsOpen.value = false;
+    _isMarkingsOpen.value = true;
   }
 
   void _closeMarkings() {
@@ -419,9 +425,10 @@ class _PdfViewerPageState extends State<PdfViewerPage> {
       annotationsPanelBuilder: widget.annotationsPanelBuilder,
       onToggleAnnotations: _toggleAnnotations,
       onCloseAnnotations: _closeAnnotations,
-      onToggleMarkings: widget.markingsManagementPanelBuilder == null
+      onShowAnnotations: _showAnnotations,
+      onShowMarkings: widget.markingsManagementPanelBuilder == null
           ? null
-          : _toggleMarkings,
+          : _showMarkings,
       onCloseMarkings: _closeMarkings,
       onGoToMarking: _goToMarking,
       onGoToAnnotationPage: _goToAnnotationPage,

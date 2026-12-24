@@ -2,6 +2,7 @@ import 'package:flutter/foundation.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../../core/platform/app_platform.dart';
+import '../../../../mobile/annotations/mobile_panel_sheet.dart';
 import '../../../markings/domain/marking.dart';
 import '../../domain/pdf_engine.dart';
 
@@ -72,38 +73,16 @@ class MarkingsManagementOverlay extends StatelessWidget {
           return const Positioned.fill(child: SizedBox.shrink());
         }
         return Positioned.fill(
-          child: LayoutBuilder(
-            builder: (context, constraints) {
-              final sheetHeight = constraints.maxHeight * mobileHeightFactor;
-              return Stack(
-                children: [
-                  Positioned.fill(
-                    child: GestureDetector(
-                      key: const ValueKey('mobile-markings-barrier'),
-                      behavior: HitTestBehavior.opaque,
-                      onTap: onClose,
-                      child: ColoredBox(
-                        color: Colors.black.withValues(alpha: 0.25),
-                      ),
-                    ),
-                  ),
-                  Positioned(
-                    left: 0,
-                    right: 0,
-                    bottom: 0,
-                    height: sheetHeight,
-                    child: KeyedSubtree(
-                      key: const ValueKey('mobile-markings-sheet'),
-                      child: ListenableBuilder(
-                        listenable: engine,
-                        builder: (context, _) =>
-                            builder(context, documentPath(), onGoToMarking),
-                      ),
-                    ),
-                  ),
-                ],
-              );
-            },
+          child: MobilePanelSheet(
+            barrierKey: const ValueKey('mobile-markings-barrier'),
+            sheetKey: const ValueKey('mobile-markings-sheet'),
+            heightFactor: mobileHeightFactor,
+            onClose: onClose,
+            child: ListenableBuilder(
+              listenable: engine,
+              builder: (context, _) =>
+                  builder(context, documentPath(), onGoToMarking),
+            ),
           ),
         );
       },

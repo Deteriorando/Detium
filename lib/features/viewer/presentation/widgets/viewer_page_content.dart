@@ -19,6 +19,7 @@ import '../render/pdf_render_view.dart';
 import '../selection/pdf_selection_controller.dart';
 import 'annotations_overlay.dart';
 import 'markings_management_overlay.dart';
+import 'panel_category_bar.dart';
 import 'toolbar_overlay.dart';
 import 'viewer_app_bar.dart';
 import 'viewer_performance_overlay.dart';
@@ -38,7 +39,8 @@ class ViewerPageContent extends StatelessWidget {
     required this.annotationsPanelBuilder,
     required this.onToggleAnnotations,
     required this.onCloseAnnotations,
-    this.onToggleMarkings,
+    this.onShowAnnotations,
+    this.onShowMarkings,
     this.onCloseMarkings,
     required this.onGoToMarking,
     required this.onGoToAnnotationPage,
@@ -68,7 +70,9 @@ class ViewerPageContent extends StatelessWidget {
   final AnnotationsPanelBuilder? annotationsPanelBuilder;
   final VoidCallback onToggleAnnotations;
   final VoidCallback onCloseAnnotations;
-  final VoidCallback? onToggleMarkings;
+  /// Troca a categoria do painel aberto.
+  final VoidCallback? onShowAnnotations;
+  final VoidCallback? onShowMarkings;
   final VoidCallback? onCloseMarkings;
   final ValueChanged<Marking> onGoToMarking;
   final ValueChanged<int> onGoToAnnotationPage;
@@ -85,6 +89,29 @@ class ViewerPageContent extends StatelessWidget {
   final VoidCallback? onOpenSettings;
 
   String? _currentDocumentId() => engine.pdfFile?.path;
+
+  /// Une anotações e marcações em um só painel quando as duas existem.
+  Widget _withPanelCategories(Widget child) {
+    final showAnnotations = onShowAnnotations;
+    final showMarkings = onShowMarkings;
+    if (annotationsPanelBuilder == null ||
+        markingsManagementPanelBuilder == null ||
+        markingsOpen == null ||
+        showAnnotations == null ||
+        showMarkings == null) {
+      return child;
+    }
+    return PanelCategoryScope(
+      onSelect: (category) {
+        if (category == PanelCategory.annotations) {
+          showAnnotations();
+        } else {
+          showMarkings();
+        }
+      },
+      child: child,
+    );
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -119,12 +146,11 @@ class ViewerPageContent extends StatelessWidget {
                       annotationsOpen: annotationsOpen,
                       markingsOpen: markingsOpen,
                       onToggleAnnotations: onToggleAnnotations,
-                      onToggleMarkings: onToggleMarkings,
                       onOpenSettings: onOpenSettings,
                     ),
                     body: SafeArea(
                       top: false,
-                      child: Stack(
+                      child: _withPanelCategories(Stack(
                         children: [
                           Positioned.fill(
                             child: RepaintBoundary(
@@ -173,6 +199,7 @@ class ViewerPageContent extends StatelessWidget {
                             ViewerPerformanceOverlay(
                               metrics: performanceMonitor!,
                               isAnnotationsOpen: annotationsOpen,
+                              isMarkingsOpen: markingsOpen,
                               hasAnnotationsPanel:
                                   annotationsPanelBuilder != null,
                               overlayAppearance: resolvedOverlayAppearance,
@@ -199,7 +226,7 @@ class ViewerPageContent extends StatelessWidget {
                               width: _annotationsPanelWidth,
                             ),
                         ],
-                      ),
+                      )),
                     ),
                   ),
                 ),

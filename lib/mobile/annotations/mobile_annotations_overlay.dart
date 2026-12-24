@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../features/viewer/domain/pdf_engine.dart';
 import '../../features/viewer/presentation/widgets/annotations_overlay.dart';
+import 'mobile_panel_sheet.dart';
 
 /// Camada de anotações específica para celular.
 ///
@@ -39,74 +40,18 @@ class MobileAnnotationsOverlay extends StatelessWidget {
           return const Positioned.fill(child: SizedBox.shrink());
         }
 
-        final theme = Theme.of(context);
         return Positioned.fill(
-          child: LayoutBuilder(
-            builder: (context, constraints) {
-              final sheetHeight = constraints.maxHeight * heightFactor;
-              return Stack(
-                children: [
-                  Positioned.fill(
-                    child: GestureDetector(
-                      key: const ValueKey('mobile-annotations-barrier'),
-                      behavior: HitTestBehavior.opaque,
-                      onTap: onClose,
-                      child: ColoredBox(
-                        color: Colors.black.withValues(alpha: 0.25),
-                      ),
-                    ),
-                  ),
-                  Positioned(
-                    left: 0,
-                    right: 0,
-                    bottom: 0,
-                    height: sheetHeight,
-                    child: Material(
-                      key: const ValueKey('mobile-annotations-sheet'),
-                      elevation: 16,
-                      color: theme.colorScheme.surface,
-                      borderRadius: const BorderRadius.vertical(
-                        top: Radius.circular(20),
-                      ),
-                      clipBehavior: Clip.antiAlias,
-                      child: SafeArea(
-                        top: false,
-                        child: Column(
-                          children: [
-                            SizedBox(
-                              width: double.infinity,
-                              height: 28,
-                              child: Center(
-                                child: Container(
-                                  width: 40,
-                                  height: 4,
-                                  decoration: BoxDecoration(
-                                    color: theme.colorScheme.outlineVariant,
-                                    borderRadius: BorderRadius.circular(2),
-                                  ),
-                                ),
-                              ),
-                            ),
-                            Expanded(
-                              child: ListenableBuilder(
-                                listenable: engine,
-                                builder: (context, _) {
-                                  return builder(
-                                    context,
-                                    documentPath(),
-                                    onGoToPage,
-                                  );
-                                },
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                    ),
-                  ),
-                ],
-              );
-            },
+          child: MobilePanelSheet(
+            barrierKey: const ValueKey('mobile-annotations-barrier'),
+            sheetKey: const ValueKey('mobile-annotations-sheet'),
+            heightFactor: heightFactor,
+            onClose: onClose,
+            child: ListenableBuilder(
+              listenable: engine,
+              builder: (context, _) {
+                return builder(context, documentPath(), onGoToPage);
+              },
+            ),
           ),
         );
       },

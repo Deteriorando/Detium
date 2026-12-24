@@ -9,7 +9,6 @@ class ViewerAppBar extends StatelessWidget implements PreferredSizeWidget {
   final ValueNotifier<bool> annotationsOpen;
   final ValueNotifier<bool>? markingsOpen;
   final VoidCallback? onToggleAnnotations;
-  final VoidCallback? onToggleMarkings;
 
   /// Abre a tela separada de configurações do visualizador.
   final VoidCallback? onOpenSettings;
@@ -20,7 +19,6 @@ class ViewerAppBar extends StatelessWidget implements PreferredSizeWidget {
     required this.annotationsOpen,
     this.markingsOpen,
     this.onToggleAnnotations,
-    this.onToggleMarkings,
     this.onOpenSettings,
   });
 
@@ -39,8 +37,9 @@ class ViewerAppBar extends StatelessWidget implements PreferredSizeWidget {
         return ListenableBuilder(
           listenable: openNotifier,
           builder: (context, _) {
-            final isAnnotationsOpen = annotationsOpen.value;
-            final isMarkingsOpen = markingsOpen?.value ?? false;
+            // Um só botão: fica marcado em qualquer categoria do painel.
+            final isPanelOpen =
+                annotationsOpen.value || (markingsOpen?.value ?? false);
             final colorScheme = Theme.of(context).colorScheme;
 
             return AppBar(
@@ -49,10 +48,8 @@ class ViewerAppBar extends StatelessWidget implements PreferredSizeWidget {
               foregroundColor: colorScheme.onPrimary,
               actions: [
                 ViewerAppBarActions(
-                  isAnnotationsOpen: isAnnotationsOpen,
-                  isMarkingsOpen: isMarkingsOpen,
+                  isAnnotationsOpen: isPanelOpen,
                   onToggleAnnotations: onToggleAnnotations,
-                  onToggleMarkings: onToggleMarkings,
                   onOpenSettings: onOpenSettings,
                 ),
               ],

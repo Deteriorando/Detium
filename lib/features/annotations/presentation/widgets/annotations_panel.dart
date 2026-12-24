@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../domain/annotation.dart';
 import '../../domain/annotations_controller.dart';
 import '../../../viewer/presentation/widgets/overlay_blur.dart';
+import '../../../viewer/presentation/widgets/panel_category_bar.dart';
 import 'annotations_list.dart';
 import 'clear_annotations_button.dart';
 
@@ -40,6 +41,7 @@ class AnnotationsPanel extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final categories = PanelCategoryScope.maybeOf(context);
 
     return Material(
       key: const ValueKey('annotations-panel'),
@@ -60,28 +62,32 @@ class AnnotationsPanel extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                Padding(
-                  padding: const EdgeInsets.fromLTRB(20, 14, 20, 12),
-                  child: Row(
-                    children: [
-                      Icon(Icons.edit_note, color: theme.colorScheme.primary),
-                      const SizedBox(width: 10),
-                      Expanded(
-                        child: Text(
-                          'Anotações',
-                          style: theme.textTheme.titleLarge?.copyWith(
-                            fontWeight: FontWeight.w600,
+                if (categories != null)
+                  Padding(
+                    padding: const EdgeInsets.only(top: 8),
+                    child: PanelCategoryBar(
+                      selected: PanelCategory.annotations,
+                      onSelect: categories.onSelect,
+                    ),
+                  )
+                else
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(20, 14, 20, 12),
+                    child: Row(
+                      children: [
+                        Icon(Icons.edit_note, color: theme.colorScheme.primary),
+                        const SizedBox(width: 10),
+                        Expanded(
+                          child: Text(
+                            'Anotações',
+                            style: theme.textTheme.titleLarge?.copyWith(
+                              fontWeight: FontWeight.w600,
+                            ),
                           ),
                         ),
-                      ),
-                      ClearAnnotationsButton(
-                        controller: controller,
-                        documentPath: documentPath,
-                        onRemove: onRemove,
-                      ),
-                    ],
+                      ],
+                    ),
                   ),
-                ),
                 const Divider(height: 1),
                 Expanded(
                   child: AnnotationsList(
@@ -89,6 +95,18 @@ class AnnotationsPanel extends StatelessWidget {
                     documentPath: documentPath,
                     onOpenAnnotation: onOpenAnnotation,
                     onRemove: onRemove,
+                  ),
+                ),
+                const Divider(height: 1),
+                Padding(
+                  padding: const EdgeInsets.all(12),
+                  child: Align(
+                    alignment: Alignment.centerRight,
+                    child: ClearAnnotationsButton(
+                      controller: controller,
+                      documentPath: documentPath,
+                      onRemove: onRemove,
+                    ),
                   ),
                 ),
               ],

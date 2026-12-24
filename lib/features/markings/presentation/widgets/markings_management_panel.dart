@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../viewer/presentation/widgets/overlay_blur.dart';
+import '../../../viewer/presentation/widgets/panel_category_bar.dart';
 import '../../domain/marking.dart';
 import '../../domain/marking_entry.dart';
 import '../../domain/markings_controller.dart';
@@ -50,18 +51,16 @@ class MarkingsManagementPanel extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final radius = mobile ? const BorderRadius.vertical(top: Radius.circular(20)) : BorderRadius.zero;
+    final categories = PanelCategoryScope.maybeOf(context);
 
     return Material(
       key: const ValueKey('markings-management-panel'),
       color: theme.colorScheme.surface.withValues(alpha: opacity),
       elevation: mobile ? 0 : 8,
       shadowColor: Colors.black.withValues(alpha: 0.3),
-      borderRadius: mobile ? radius : null,
       clipBehavior: Clip.antiAlias,
       child: OverlayBlur(
         blur: blur,
-        borderRadius: radius,
         child: DecoratedBox(
           decoration: BoxDecoration(
             border: mobile
@@ -86,64 +85,72 @@ class MarkingsManagementPanel extends StatelessWidget {
                           if (entry.marking?.mode != MarkingMode.annotation)
                             entry,
                       ];
+                final clearButton = TextButton.icon(
+                  key: const ValueKey('clear-document-markings'),
+                  onPressed: path == null || entries.isEmpty
+                      ? null
+                      : () => unawaited(_confirmAndClear(context, path)),
+                  icon: const Icon(Icons.delete_sweep_outlined, size: 18),
+                  label: const Text('Limpar todas'),
+                );
                 return Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
-                    if (mobile)
-                      SizedBox(
-                        width: double.infinity,
-                        height: 28,
-                        child: Center(
-                          child: Container(
-                            width: 40,
-                            height: 4,
-                            decoration: BoxDecoration(
-                              color: theme.colorScheme.outlineVariant,
-                              borderRadius: BorderRadius.circular(2),
+                    if (categories != null)
+                      Padding(
+                        padding: EdgeInsets.only(top: mobile ? 0 : 8),
+                        child: PanelCategoryBar(
+                          selected: PanelCategory.markings,
+                          onSelect: categories.onSelect,
+                        ),
+                      )
+                    else
+                      Padding(
+                        padding: mobile
+                            ? const EdgeInsets.fromLTRB(16, 4, 16, 10)
+                            : const EdgeInsets.fromLTRB(20, 14, 16, 12),
+                        child: Row(
+                          children: [
+                            Icon(
+                              Icons.highlight_alt_rounded,
+                              color: theme.colorScheme.primary,
                             ),
-                          ),
+                            const SizedBox(width: 10),
+                            Expanded(
+                              child: Text(
+                                'Marcações',
+                                style: mobile
+                                    ? theme.textTheme.titleMedium?.copyWith(
+                                        fontWeight: FontWeight.w600,
+                                      )
+                                    : theme.textTheme.titleLarge?.copyWith(
+                                        fontWeight: FontWeight.w600,
+                                      ),
+                              ),
+                            ),
+                            if (mobile) clearButton,
+                          ],
                         ),
                       ),
-                    Padding(
-                      padding: mobile
-                          ? const EdgeInsets.fromLTRB(16, 4, 16, 10)
-                          : const EdgeInsets.fromLTRB(20, 14, 16, 12),
-                      child: Row(
-                        children: [
-                          Icon(
-                            Icons.highlight_alt_rounded,
-                            color: theme.colorScheme.primary,
-                          ),
-                          const SizedBox(width: 10),
-                          Expanded(
-                            child: Text(
-                              'Marcações',
-                              style: mobile
-                                  ? theme.textTheme.titleMedium?.copyWith(
-                                      fontWeight: FontWeight.w600,
-                                    )
-                                  : theme.textTheme.titleLarge?.copyWith(
-                                      fontWeight: FontWeight.w600,
-                                    ),
-                            ),
-                          ),
-                          TextButton.icon(
-                            key: const ValueKey('clear-document-markings'),
-                            onPressed: path == null || entries.isEmpty
-                                ? null
-                                : () => unawaited(
-                                    _confirmAndClear(context, path),
-                                  ),
-                            icon: const Icon(Icons.delete_sweep_outlined, size: 18),
-                            label: const Text('Limpar todas'),
-                          ),
-                        ],
-                      ),
-                    ),
                     const Divider(height: 1),
+                    if (mobile && categories != null)
+                      Align(
+                        alignment: Alignment.centerRight,
+                        child: clearButton,
+                      ),
                     Expanded(
                       child: _buildBody(context, path, entries),
                     ),
+                    if (!mobile) ...[
+                      const Divider(height: 1),
+                      Padding(
+                        padding: const EdgeInsets.all(12),
+                        child: Align(
+                          alignment: Alignment.centerRight,
+                          child: clearButton,
+                        ),
+                      ),
+                    ],
                   ],
                 );
               },
