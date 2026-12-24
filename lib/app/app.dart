@@ -302,10 +302,15 @@ class _DetiumAppState extends State<DetiumApp> {
   }
 
   ThemeData _buildTheme(Brightness brightness) {
+    final accent = _settingsController.settings.accentColor;
     return ThemeData(
       colorScheme: ColorScheme.fromSeed(
-        seedColor: Color(_settingsController.settings.accentColor.argb),
+        seedColor: Color(accent.argb),
         brightness: brightness,
+        // O tonalSpot padrão força croma mínimo e transforma o cinza em ciano.
+        dynamicSchemeVariant: accent == AppAccentColor.gray
+            ? DynamicSchemeVariant.fidelity
+            : DynamicSchemeVariant.tonalSpot,
       ),
     );
   }

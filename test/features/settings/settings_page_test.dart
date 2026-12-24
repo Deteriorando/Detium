@@ -494,4 +494,31 @@ void main() {
     await tester.pumpAndSettle();
     expect(controller.settings.discoveryDirectories.single.path, '/via-config');
   });
+
+  testWidgets('cor cinza gera tema neutro em claro e escuro', (tester) async {
+    final repository = _MemorySettingsRepository()
+      ..stored = const AppSettings(accentColor: AppAccentColor.gray);
+    final controller = SettingsController(repository: repository);
+    addTearDown(controller.dispose);
+    await controller.load();
+    final history = ReadingHistory(
+      repository: InMemoryReadingHistoryRepository(),
+    );
+    addTearDown(history.dispose);
+    await history.load();
+
+    await tester.pumpWidget(DetiumApp(history: history, settings: controller));
+    await tester.pumpAndSettle();
+
+    final app = tester.widget<MaterialApp>(find.byType(MaterialApp));
+    for (final scheme in [app.theme!.colorScheme, app.darkTheme!.colorScheme]) {
+      final primary = scheme.primary.toARGB32();
+      final red = (primary >> 16) & 0xFF;
+      final green = (primary >> 8) & 0xFF;
+      final blue = primary & 0xFF;
+      final maxChannel = [red, green, blue].reduce((a, b) => a > b ? a : b);
+      final minChannel = [red, green, blue].reduce((a, b) => a < b ? a : b);
+      expect(maxChannel - minChannel, lessThanOrEqualTo(8));
+    }
+  });
 }

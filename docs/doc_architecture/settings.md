@@ -167,7 +167,9 @@ mudanças do controlador. A Home expõe o botão `open-settings` na AppBar, e o
 `DetiumApp` cria (ou recebe por injeção) o `SettingsController` e:
 
 - envolve o `MaterialApp` em `ListenableBuilder`, aplicando
-  `ColorScheme.fromSeed` claro/escuro e `themeMode`;
+  `ColorScheme.fromSeed` claro/escuro e `themeMode`; a cor destaque Cinza usa
+  `DynamicSchemeVariant.fidelity` para manter a paleta neutra (o `tonalSpot`
+  padrão força croma e transformaria o cinza em ciano);
 - passa `viewerStartWithSelection` e `viewerOpenAnnotationsOnStart` ao
   `PdfViewerPage`, além de `onOpenViewerSettings` para abrir a tela separada
   pelo botão do leitor;
