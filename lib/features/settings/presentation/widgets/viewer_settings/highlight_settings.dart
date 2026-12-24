@@ -15,10 +15,12 @@ class HighlightSettings extends StatelessWidget {
     final settings = controller.settings;
     return SettingsSection(
       title: 'Marca-texto',
-      description: 'Cor usada nas novas marcações livres feitas no leitor.',
+      description:
+          'Cor padrão das marcações. Ative a escolha manual para definir '
+          'a cor antes de concluir cada marcação feita a partir da seleção.',
       children: [
         Padding(
-          padding: const EdgeInsets.all(16),
+          padding: const EdgeInsets.fromLTRB(16, 16, 16, 8),
           child: Wrap(
             spacing: 8,
             runSpacing: 8,
@@ -35,6 +37,17 @@ class HighlightSettings extends StatelessWidget {
                 ),
             ],
           ),
+        ),
+        SwitchListTile(
+          key: const ValueKey('viewer-choose-color-before-marking'),
+          title: const Text('Escolher cor antes de marcar'),
+          subtitle: const Text(
+            'Apresenta as opções de cores antes de concluir cada marcação.',
+          ),
+          value: settings.viewerChooseColorBeforeMarking,
+          onChanged: (value) {
+            unawaited(controller.setViewerChooseColorBeforeMarking(value));
+          },
         ),
       ],
     );

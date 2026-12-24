@@ -16,6 +16,7 @@ class AppSettings {
     this.viewerStartWithSelection = false,
     this.viewerOpenAnnotationsOnStart = false,
     this.viewerHighlightColor = ViewerHighlightColor.yellow,
+    this.viewerChooseColorBeforeMarking = false,
     this.viewerMouseScrollAmount = defaultViewerMouseScrollAmount,
     this.viewerContextMenuPosition = ViewerContextMenuPosition.fixedOnScreen,
     this.transparencyUseGlobal = true,
@@ -93,6 +94,9 @@ class AppSettings {
   /// Cor padrão das marcações livres.
   final ViewerHighlightColor viewerHighlightColor;
 
+  /// Apresenta a escolha de cor antes de concluir marcações convencionais.
+  final bool viewerChooseColorBeforeMarking;
+
   /// Fator aplicado ao delta da roda do mouse no visualizador.
   final double viewerMouseScrollAmount;
 
@@ -169,6 +173,7 @@ class AppSettings {
     bool? viewerStartWithSelection,
     bool? viewerOpenAnnotationsOnStart,
     ViewerHighlightColor? viewerHighlightColor,
+    bool? viewerChooseColorBeforeMarking,
     double? viewerMouseScrollAmount,
     ViewerContextMenuPosition? viewerContextMenuPosition,
     bool? transparencyUseGlobal,
@@ -196,6 +201,9 @@ class AppSettings {
       viewerOpenAnnotationsOnStart:
           viewerOpenAnnotationsOnStart ?? this.viewerOpenAnnotationsOnStart,
       viewerHighlightColor: viewerHighlightColor ?? this.viewerHighlightColor,
+      viewerChooseColorBeforeMarking:
+          viewerChooseColorBeforeMarking ??
+          this.viewerChooseColorBeforeMarking,
       viewerMouseScrollAmount:
           viewerMouseScrollAmount ?? this.viewerMouseScrollAmount,
       viewerContextMenuPosition:
@@ -230,6 +238,7 @@ class AppSettings {
       'viewerStartWithSelection': viewerStartWithSelection,
       'viewerOpenAnnotationsOnStart': viewerOpenAnnotationsOnStart,
       'viewerHighlightColor': viewerHighlightColor.name,
+      'viewerChooseColorBeforeMarking': viewerChooseColorBeforeMarking,
       'viewerMouseScrollAmount': viewerMouseScrollAmount,
       'viewerContextMenuPosition': viewerContextMenuPosition.name,
       'transparencyUseGlobal': transparencyUseGlobal,
@@ -256,6 +265,7 @@ class AppSettings {
   factory AppSettings.fromJson(Map<String, dynamic> json) {
     final startWithSelection = json['viewerStartWithSelection'];
     final openAnnotations = json['viewerOpenAnnotationsOnStart'];
+    final chooseColorBeforeMarking = json['viewerChooseColorBeforeMarking'];
     final useGlobal = json['transparencyUseGlobal'];
     final blurUseGlobal = json['blurUseGlobal'];
     final debugEnabled = json['debugEnabled'];
@@ -283,6 +293,9 @@ class AppSettings {
       viewerHighlightColor: ViewerHighlightColor.fromJson(
         json['viewerHighlightColor'],
       ),
+      viewerChooseColorBeforeMarking: chooseColorBeforeMarking is bool
+          ? chooseColorBeforeMarking
+          : false,
       viewerMouseScrollAmount: _parseMouseScrollAmount(
         json['viewerMouseScrollAmount'],
       ),
@@ -417,6 +430,8 @@ class AppSettings {
             other.viewerOpenAnnotationsOnStart ==
                 viewerOpenAnnotationsOnStart &&
             other.viewerHighlightColor == viewerHighlightColor &&
+            other.viewerChooseColorBeforeMarking ==
+                viewerChooseColorBeforeMarking &&
             other.viewerMouseScrollAmount == viewerMouseScrollAmount &&
             other.viewerContextMenuPosition == viewerContextMenuPosition &&
             other.transparencyUseGlobal == transparencyUseGlobal &&
@@ -447,6 +462,7 @@ class AppSettings {
     viewerStartWithSelection,
     viewerOpenAnnotationsOnStart,
     viewerHighlightColor,
+    viewerChooseColorBeforeMarking,
     viewerMouseScrollAmount,
     viewerContextMenuPosition,
     transparencyUseGlobal,

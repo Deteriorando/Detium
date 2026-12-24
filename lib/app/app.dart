@@ -87,6 +87,7 @@ class _DetiumAppState extends State<DetiumApp> {
   late final ValueNotifier<PerformanceMetricsConfig> _performanceConfig;
   late final ValueNotifier<double> _mouseScrollAmount;
   late final ValueNotifier<bool> _contextMenuFollowsPdf;
+  late final ValueNotifier<bool> _chooseColorBeforeMarking;
   late final ValueNotifier<ViewerOverlayAppearance> _overlayAppearance;
   late final ValueNotifier<PdfSelectionHandleShape> _selectionHandleShape;
   late final ReadingHistoryRecorder _historyRecorder;
@@ -149,11 +150,13 @@ class _DetiumAppState extends State<DetiumApp> {
     _performanceConfig = ValueNotifier(_readPerformanceConfig());
     _mouseScrollAmount = ValueNotifier(_readMouseScrollAmount());
     _contextMenuFollowsPdf = ValueNotifier(_readContextMenuFollowsPdf());
+    _chooseColorBeforeMarking = ValueNotifier(_readChooseColorBeforeMarking());
     _overlayAppearance = ValueNotifier(_readOverlayAppearance());
     _selectionHandleShape = ValueNotifier(_readSelectionHandleShape());
     _settingsController.addListener(_syncPerformanceConfig);
     _settingsController.addListener(_syncMouseScrollAmount);
     _settingsController.addListener(_syncContextMenuFollowsPdf);
+    _settingsController.addListener(_syncChooseColorBeforeMarking);
     _settingsController.addListener(_syncOverlayAppearance);
     _settingsController.addListener(_syncSelectionHandleShape);
     unawaited(_settingsController.load());
@@ -180,6 +183,7 @@ class _DetiumAppState extends State<DetiumApp> {
       performanceConfig: _performanceConfig,
       mouseScrollAmount: _mouseScrollAmount,
       contextMenuFollowsPdf: _contextMenuFollowsPdf,
+      chooseColorBeforeMarking: _chooseColorBeforeMarking,
       overlayAppearance: _overlayAppearance,
       selectionHandleShape: _selectionHandleShape,
       pickDirectory: _pickDirectory,
@@ -223,6 +227,16 @@ class _DetiumAppState extends State<DetiumApp> {
     final next = _readContextMenuFollowsPdf();
     if (next == _contextMenuFollowsPdf.value) return;
     _contextMenuFollowsPdf.value = next;
+  }
+
+  bool _readChooseColorBeforeMarking() {
+    return _settingsController.settings.viewerChooseColorBeforeMarking;
+  }
+
+  void _syncChooseColorBeforeMarking() {
+    final next = _readChooseColorBeforeMarking();
+    if (next == _chooseColorBeforeMarking.value) return;
+    _chooseColorBeforeMarking.value = next;
   }
 
   ViewerOverlayAppearance _readOverlayAppearance() {
@@ -274,11 +288,13 @@ class _DetiumAppState extends State<DetiumApp> {
     _settingsController.removeListener(_syncPerformanceConfig);
     _settingsController.removeListener(_syncMouseScrollAmount);
     _settingsController.removeListener(_syncContextMenuFollowsPdf);
+    _settingsController.removeListener(_syncChooseColorBeforeMarking);
     _settingsController.removeListener(_syncOverlayAppearance);
     _settingsController.removeListener(_syncSelectionHandleShape);
     _performanceConfig.dispose();
     _mouseScrollAmount.dispose();
     _contextMenuFollowsPdf.dispose();
+    _chooseColorBeforeMarking.dispose();
     _overlayAppearance.dispose();
     _selectionHandleShape.dispose();
     if (_ownsSettings) _settingsController.dispose();

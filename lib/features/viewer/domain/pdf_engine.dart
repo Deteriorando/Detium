@@ -1,5 +1,7 @@
 import 'dart:async';
 import 'dart:io';
+import 'dart:math' as math;
+import 'dart:ui' show Offset, Rect;
 
 import 'package:flutter/foundation.dart';
 import 'package:pdfrx/pdfrx.dart';
@@ -169,6 +171,50 @@ class PdfEngine with ChangeNotifier {
   void goToPage(int page) {
     if (!hasDocument || _pageCount < 1) return;
     _goToPage(page.clamp(1, _pageCount));
+  }
+
+  /// Navega até o início de um trecho da página, mantendo o zoom atual.
+  ///
+  /// [area] é o primeiro retângulo do trecho, em coordenadas do PDF. Usado
+  /// pelos cards de marcação.
+  void goToArea(int page, PdfRect area) {
+    if (!hasDocument || _pageCount < 1 || page < 1 || page > _pageCount) return;
+    final controller = _pdfViewerController;
+    if (!controller.isReady) {
+      _goToPage(page);
+      return;
+    }
+    final layouts = controller.layout.pageLayouts;
+    if (page > layouts.length) return;
+    final pageRect = layouts[page - 1];
+    final rect = area
+        .toRect(
+          page: controller.document.pages[page - 1],
+          scaledPageSize: pageRect.size,
+        )
+        .shift(pageRect.topLeft);
+    final target = controller.calcMatrixFor(
+      areaFocusPoint(rect, controller.visibleRect.width),
+      zoom: _baseZoom * _zoomLevel,
+    );
+    if (_pageNumber != page) {
+      _pageNumber = page;
+      _notifyLater();
+    }
+    unawaited(
+      controller.goTo(target, duration: const Duration(milliseconds: 150)),
+    );
+  }
+
+  /// Ponto a centralizar para mostrar [area]. Com zoom alto, um trecho mais
+  /// largo que a tela é alinhado pelo começo, para que o primeiro caractere
+  /// continue visível.
+  @visibleForTesting
+  static Offset areaFocusPoint(Rect area, double visibleWidth) {
+    return Offset(
+      math.min(area.center.dx, area.left + visibleWidth * 0.4),
+      area.center.dy,
+    );
   }
 
   /// Navega mantendo o zoom atual: o `goToPage` do pdfrx reduz o zoom para

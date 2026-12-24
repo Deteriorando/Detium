@@ -46,11 +46,16 @@ List<PdfViewerPagePaintCallback>? buildMarkingPaintCallbacks({
 
 /// Parâmetros do `PdfViewer`: orçamento de cache, seleção de texto, atalhos,
 /// menu de contexto, pintura das marcações e ciclo de vida do documento.
+///
+/// O menu de contexto do próprio pdfrx fica desativado (`buildContextMenu`
+/// devolve `null`): a caixa é montada pela sobreposição do app
+/// ([viewerOverlayBuilder]) para seguir a regra
+/// `hasActiveSelection && !isSelecting` e aparecer após arraste/duplo clique.
 PdfViewerParams buildPdfViewerParams({
   required PdfEngine engine,
   required PdfSelectionController selection,
   required PdfViewerKeyHandler keyHandler,
-  required PdfViewerContextMenuBuilder buildContextMenu,
+  PdfViewerOverlaysBuilder? viewerOverlayBuilder,
   List<PdfViewerPagePaintCallback>? pagePaintCallbacks,
   double? mouseScrollAmount,
   PdfSelectionHandleShape? selectionHandleShape,
@@ -75,13 +80,17 @@ PdfViewerParams buildPdfViewerParams({
               state,
               selectionHandleShape,
             ),
+      onTextSelectionChange: selection.handleTextSelectionChange,
+      onSelectionHandlePanStart: selection.handleSelectionHandlePanStart,
+      onSelectionHandlePanEnd: selection.handleSelectionHandlePanEnd,
     ),
     keyHandlerParams: const PdfViewerKeyHandlerParams(autofocus: true),
     onKey: (_, key, isRealKeyPress) =>
         keyHandler.handleKey(key, isRealKeyPress),
     onGeneralTap: (_, controller, details) =>
         selection.handleGeneralTap(controller, details),
-    buildContextMenu: buildContextMenu,
+    buildContextMenu: (_, _) => null,
+    viewerOverlayBuilder: viewerOverlayBuilder,
     pagePaintCallbacks: pagePaintCallbacks,
     onViewerReady: (document, _) =>
         engine.onDocumentLoaded(document.pages.length),

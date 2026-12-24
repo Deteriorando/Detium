@@ -6,6 +6,7 @@ import '../../../../core/platform/app_platform.dart';
 import '../../../../core/widgets/blocking_wait_overlay.dart';
 import '../../../../core/widgets/waiting_messages.dart';
 import '../../../../mobile/annotations/mobile_annotations_overlay.dart';
+import '../../../markings/domain/marking.dart';
 import '../../../markings/domain/marking_overlay.dart';
 import '../../domain/overlay_appearance.dart';
 import '../../domain/pdf_engine.dart';
@@ -17,6 +18,7 @@ import '../performance/performance_monitor.dart';
 import '../render/pdf_render_view.dart';
 import '../selection/pdf_selection_controller.dart';
 import 'annotations_overlay.dart';
+import 'markings_management_overlay.dart';
 import 'toolbar_overlay.dart';
 import 'viewer_app_bar.dart';
 import 'viewer_performance_overlay.dart';
@@ -29,16 +31,22 @@ class ViewerPageContent extends StatelessWidget {
     required this.selectionController,
     required this.isSelectingPdf,
     required this.annotationsOpen,
+    this.markingsOpen,
+    this.markingsManagementPanelBuilder,
     required this.performanceMonitor,
     required this.overlayAppearance,
     required this.annotationsPanelBuilder,
     required this.onToggleAnnotations,
     required this.onCloseAnnotations,
+    this.onToggleMarkings,
+    this.onCloseMarkings,
+    required this.onGoToMarking,
     required this.onGoToAnnotationPage,
     required this.onSelectPdf,
     required this.onAnnotateSelection,
     required this.onFreeMarking,
-    required this.onMarkSelection,
+    this.onConventionalMarking,
+    this.chooseColorBeforeMarking,
     required this.markingsListenable,
     required this.markingsOverlayBuilder,
     required this.mouseScrollAmount,
@@ -53,16 +61,22 @@ class ViewerPageContent extends StatelessWidget {
   final PdfSelectionController selectionController;
   final bool isSelectingPdf;
   final ValueNotifier<bool> annotationsOpen;
+  final ValueNotifier<bool>? markingsOpen;
+  final MarkingsManagementPanelBuilder? markingsManagementPanelBuilder;
   final PerformanceMonitor? performanceMonitor;
   final ValueListenable<ViewerOverlayAppearance>? overlayAppearance;
   final AnnotationsPanelBuilder? annotationsPanelBuilder;
   final VoidCallback onToggleAnnotations;
   final VoidCallback onCloseAnnotations;
+  final VoidCallback? onToggleMarkings;
+  final VoidCallback? onCloseMarkings;
+  final ValueChanged<Marking> onGoToMarking;
   final ValueChanged<int> onGoToAnnotationPage;
   final VoidCallback onSelectPdf;
   final Future<void> Function(SelectionMarkup selection)? onAnnotateSelection;
   final CreateMarkingCallback? onFreeMarking;
-  final VoidCallback? onMarkSelection;
+  final CreateConventionalMarkingCallback? onConventionalMarking;
+  final ValueListenable<bool>? chooseColorBeforeMarking;
   final Listenable? markingsListenable;
   final MarkingOverlayBuilder? markingsOverlayBuilder;
   final ValueListenable<double>? mouseScrollAmount;
@@ -103,7 +117,9 @@ class ViewerPageContent extends StatelessWidget {
                     appBar: ViewerAppBar(
                       engine: engine,
                       annotationsOpen: annotationsOpen,
+                      markingsOpen: markingsOpen,
                       onToggleAnnotations: onToggleAnnotations,
+                      onToggleMarkings: onToggleMarkings,
                       onOpenSettings: onOpenSettings,
                     ),
                     body: SafeArea(
@@ -118,6 +134,9 @@ class ViewerPageContent extends StatelessWidget {
                                 selectionController: selectionController,
                                 onAnnotateSelection: onAnnotateSelection,
                                 onFreeMarking: onFreeMarking,
+                                onConventionalMarking: onConventionalMarking,
+                                chooseColorBeforeMarking:
+                                    chooseColorBeforeMarking,
                                 markingsListenable: markingsListenable,
                                 markingsOverlayBuilder: markingsOverlayBuilder,
                                 mouseScrollAmount: mouseScrollAmount,
@@ -136,10 +155,20 @@ class ViewerPageContent extends StatelessWidget {
                                         engine: engine,
                                         opacity: appearance.toolbarOpacity,
                                         blur: appearance.toolbarBlur,
-                                        onMarkSelection: onMarkSelection,
                                       ),
                                 ),
                           ),
+                          if (markingsOpen != null &&
+                              markingsManagementPanelBuilder != null)
+                            MarkingsManagementOverlay(
+                              engine: engine,
+                              isOpen: markingsOpen!,
+                              panelBuilder: markingsManagementPanelBuilder,
+                              documentPath: _currentDocumentId,
+                              onClose: onCloseMarkings ?? () {},
+                              width: _annotationsPanelWidth,
+                              onGoToMarking: onGoToMarking,
+                            ),
                           if (performanceMonitor != null)
                             ViewerPerformanceOverlay(
                               metrics: performanceMonitor!,

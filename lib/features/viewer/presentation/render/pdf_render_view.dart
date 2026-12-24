@@ -1,6 +1,8 @@
 import 'dart:async';
 
+import 'package:detium/features/markings/domain/marking.dart';
 import 'package:detium/features/markings/domain/marking_overlay.dart';
+import 'package:detium/features/markings/presentation/widgets/marking_color_dialog.dart';
 import 'package:flutter/foundation.dart' show ValueListenable;
 import 'package:material_ui/material_ui.dart';
 import 'package:pdfrx/pdfrx.dart';
@@ -23,6 +25,13 @@ typedef CreateMarkingCallback = Future<void> Function(
   SelectionMarkup selection,
 );
 
+/// Alterna uma marcação convencional. [pickColor] só é chamado quando há algo
+/// novo a marcar; se devolver nulo, a marcação é cancelada.
+typedef CreateConventionalMarkingCallback = Future<void> Function(
+  SelectionMarkup selection, {
+  Future<MarkingColor?> Function()? pickColor,
+});
+
 /// Renderiza o documento aberto na [PdfEngine] usando pdfrx/PDFium.
 ///
 /// Escuta a engine, mas só reconstrói quando algo estrutural muda (documento,
@@ -37,9 +46,15 @@ class PdfRenderView extends StatefulWidget {
   /// "Anotar" no menu de contexto. Nulo desativa o item.
   final Future<void> Function(SelectionMarkup selection)? onAnnotateSelection;
 
-  /// Chamado quando o usuário escolhe "Marcar" no menu de contexto ou usa o
-  /// botão de marcação da barra flutuante. Nulo desativa o item.
+  /// Chamado quando o usuário escolhe a marcação livre no menu de contexto.
   final CreateMarkingCallback? onFreeMarking;
+
+  /// Chamado quando o usuário escolhe "Marcar". Quando a escolha de cor está
+  /// ativada, recebe a cor selecionada antes de concluir a marcação.
+  final CreateConventionalMarkingCallback? onConventionalMarking;
+
+  /// Ativa a escolha manual de cor antes de concluir uma marcação.
+  final ValueListenable<bool>? chooseColorBeforeMarking;
 
   /// Notifica quando as marcações persistidas mudam para repintar o PDF.
   final Listenable? markingsListenable;
@@ -69,6 +84,8 @@ class PdfRenderView extends StatefulWidget {
     required this.selectionController,
     this.onAnnotateSelection,
     this.onFreeMarking,
+    this.onConventionalMarking,
+    this.chooseColorBeforeMarking,
     this.markingsListenable,
     this.markingsOverlayBuilder,
     this.mouseScrollAmount,
@@ -189,31 +206,59 @@ class _PdfRenderViewState extends State<PdfRenderView> {
     showFloatingMessage(context, message);
   }
 
-  Widget? _buildContextMenu(
-    BuildContext context,
-    PdfViewerContextMenuBuilderParams params,
+  Widget _buildSelectionContextOverlay(
+    BuildContext overlayContext,
+    Size viewSize,
   ) {
-    return buildPdfSelectionContextMenu(
-      context,
-      params,
-      onCopy: () => unawaited(_selection.copySelection()),
-      onSelectAll: _selection.selectAll,
-      onAnnotate: widget.onAnnotateSelection == null
-          ? null
-          : () => unawaited(_annotateSelection()),
-      onMark: widget.onFreeMarking == null
-          ? null
-          : () => unawaited(_markSelection()),
-      onPointerDown: _selection.notePointerOnContextMenu,
-      sessionId: _selection.contextMenuSessionId,
-      followPdf: widget.contextMenuFollowsPdf?.value ?? false,
-      mobile: isMobilePlatform,
-      opacity:
-          widget.overlayAppearance?.value.selectionMenuOpacity ??
-          ViewerOverlayAppearance.defaultSelectionMenuOpacity,
-      blur:
-          widget.overlayAppearance?.value.selectionMenuBlur ??
-          ViewerOverlayAppearance.defaultSelectionMenuBlur,
+    return ListenableBuilder(
+      listenable: _selection,
+      builder: (context, _) {
+        if (!_selection.shouldShowContextMenu) {
+          return const SizedBox.shrink();
+        }
+        final viewerController = _engine.pdfViewerController;
+        if (!viewerController.isReady) return const SizedBox.shrink();
+        final anchors = _selection.contextMenuAnchors(
+          overlayContext,
+          viewerController,
+          mobile: isMobilePlatform,
+        );
+        final params = PdfViewerContextMenuBuilderParams(
+          isTextSelectionEnabled: _engine.isSelection,
+          anchorA: anchors.anchorA,
+          anchorB: anchors.anchorB,
+          textSelectionDelegate: viewerController.textSelectionDelegate,
+          dismissContextMenu: _selection.dismissContextMenu,
+          contextMenuFor: _selection.hasActiveSelection
+              ? PdfViewerPart.selectedText
+              : PdfViewerPart.background,
+        );
+        return buildPdfSelectionContextMenu(
+              overlayContext,
+              params,
+              onCopy: () => unawaited(_selection.copySelection()),
+              onSelectAll: _selection.selectAll,
+              onAnnotate: widget.onAnnotateSelection == null
+                  ? null
+                  : () => unawaited(_annotateSelection()),
+              onMark: widget.onConventionalMarking != null
+                  ? () => unawaited(_markSelection())
+                  : widget.onFreeMarking == null
+                  ? null
+                  : () => unawaited(_freeMarkSelection()),
+              onPointerDown: _selection.notePointerOnContextMenu,
+              sessionId: _selection.contextMenuSessionId,
+              followPdf: widget.contextMenuFollowsPdf?.value ?? false,
+              mobile: isMobilePlatform,
+              opacity:
+                  widget.overlayAppearance?.value.selectionMenuOpacity ??
+                  ViewerOverlayAppearance.defaultSelectionMenuOpacity,
+              blur:
+                  widget.overlayAppearance?.value.selectionMenuBlur ??
+                  ViewerOverlayAppearance.defaultSelectionMenuBlur,
+            ) ??
+            const SizedBox.shrink();
+      },
     );
   }
 
@@ -234,6 +279,28 @@ class _PdfRenderViewState extends State<PdfRenderView> {
   }
 
   Future<void> _markSelection() async {
+    final conventional = widget.onConventionalMarking;
+    final free = widget.onFreeMarking;
+    if (conventional == null && free == null) return;
+    final markup = await _getSelectionMarkup();
+    if (markup == null) {
+      _showMessage('Selecione um texto para marcar.');
+      return;
+    }
+    if (conventional == null) {
+      await free!(markup);
+      return;
+    }
+    final chooseColor = widget.chooseColorBeforeMarking?.value ?? false;
+    await conventional(
+      markup,
+      pickColor: chooseColor
+          ? () async => mounted ? await showMarkingColorDialog(context) : null
+          : null,
+    );
+  }
+
+  Future<void> _freeMarkSelection() async {
     final callback = widget.onFreeMarking;
     if (callback == null) return;
     final markup = await _getSelectionMarkup();
@@ -251,7 +318,9 @@ class _PdfRenderViewState extends State<PdfRenderView> {
       engine: _engine,
       selection: _selection,
       keyHandler: _keyHandler,
-      buildContextMenu: _buildContextMenu,
+      viewerOverlayBuilder: (context, viewSize, handleLinkTap) => [
+        _buildSelectionContextOverlay(context, viewSize),
+      ],
       mouseScrollAmount: widget.mouseScrollAmount?.value,
       selectionHandleShape: isMobilePlatform
           ? widget.selectionHandleShape?.value

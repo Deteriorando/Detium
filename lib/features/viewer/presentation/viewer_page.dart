@@ -3,8 +3,10 @@ import 'dart:async';
 import 'package:flutter/foundation.dart' show ValueListenable;
 import 'package:material_ui/material_ui.dart';
 import 'package:path/path.dart' as p;
+import 'package:pdfrx/pdfrx.dart' show PdfRect;
 
 import '../../../core/widgets/floating_message.dart';
+import '../../markings/domain/marking.dart';
 import '../../markings/domain/marking_overlay.dart';
 import '../data/pdf_file_picker.dart';
 import '../domain/overlay_appearance.dart';
@@ -16,6 +18,7 @@ import '../domain/selection/selection_markup.dart';
 import '../domain/selection_handle_shape.dart';
 import 'performance/performance_monitor.dart';
 import 'selection/pdf_selection_controller.dart';
+import 'widgets/markings_management_overlay.dart';
 import 'widgets/viewer_page_content.dart';
 
 typedef DocumentOpenedCallback = void Function(
@@ -57,6 +60,17 @@ typedef FreeMarkingCallback = Future<void> Function(
   SelectionMarkup selection,
 );
 
+/// Pede ao app para alternar uma marcação convencional da seleção atual.
+///
+/// Sem [pickColor], usa a cor padrão configurada no visualizador.
+typedef ConventionalMarkingCallback = Future<void> Function(
+  BuildContext context,
+  String documentPath,
+  String documentName,
+  SelectionMarkup selection, {
+  Future<MarkingColor?> Function()? pickColor,
+});
+
 class PdfViewerPage extends StatefulWidget {
   const PdfViewerPage({
     super.key,
@@ -66,10 +80,13 @@ class PdfViewerPage extends StatefulWidget {
     this.onDocumentOpened,
     this.onProgressChanged,
     this.annotationsPanelBuilder,
+    this.markingsManagementPanelBuilder,
     this.onAnnotateSelection,
     this.markingsListenable,
     this.markingsOverlayBuilder,
     this.onFreeMarking,
+    this.onConventionalMarking,
+    this.chooseColorBeforeMarking,
     this.startWithSelection = false,
     this.openAnnotationsOnStart = false,
     this.onOpenViewerSettings,
@@ -96,6 +113,9 @@ class PdfViewerPage extends StatefulWidget {
   /// Constrói o painel lateral direito de anotações (injetado pelo app).
   final AnnotationsPanelBuilder? annotationsPanelBuilder;
 
+  /// Constrói o painel de gerenciamento das marcações do documento atual.
+  final MarkingsManagementPanelBuilder? markingsManagementPanelBuilder;
+
   /// Salva uma anotação a partir do texto selecionado (injetado pelo app).
   final AnnotateSelectionCallback? onAnnotateSelection;
 
@@ -107,6 +127,12 @@ class PdfViewerPage extends StatefulWidget {
 
   /// Salva uma marcação livre a partir da seleção (injetado pelo app).
   final FreeMarkingCallback? onFreeMarking;
+
+  /// Salva uma marcação convencional, com cor escolhida quando habilitado.
+  final ConventionalMarkingCallback? onConventionalMarking;
+
+  /// Quando verdadeiro, apresenta as opções de cor antes de marcar.
+  final ValueListenable<bool>? chooseColorBeforeMarking;
 
   /// Abre o documento com a ferramenta de seleção de texto ativa.
   final bool startWithSelection;
@@ -145,6 +171,7 @@ class _PdfViewerPageState extends State<PdfViewerPage> {
 
   final PdfEngine _pdfEngine = PdfEngine();
   final ValueNotifier<bool> _isAnnotationsOpen = ValueNotifier<bool>(false);
+  final ValueNotifier<bool> _isMarkingsOpen = ValueNotifier<bool>(false);
   late final PdfSelectionController _selectionController;
   PerformanceMonitor? _performanceMonitor;
   PerformanceMetricsConfig? _activePerformanceConfig;
@@ -307,29 +334,62 @@ class _PdfViewerPageState extends State<PdfViewerPage> {
     );
   }
 
-  /// Aciona o botão de marcação da barra flutuante sobre a seleção atual.
-  Future<void> _markSelectionFromToolbar() async {
-    final selection = _selectionController;
-    final markup = await selection.selectedMarkup();
-    if (!mounted) return;
-    if (markup == null) {
-      _showMessage('Selecione um texto para marcar.');
-      return;
-    }
-    await _handleFreeMarking(markup);
+  Future<void> _handleConventionalMarking(
+    SelectionMarkup selection, {
+    Future<MarkingColor?> Function()? pickColor,
+  }) async {
+    final callback = widget.onConventionalMarking;
+    if (callback == null) return;
+    final documentPath = _currentDocumentId();
+    if (documentPath == null) return;
+    await callback(
+      context,
+      documentPath,
+      _currentDocumentName(documentPath),
+      selection,
+      pickColor: pickColor,
+    );
   }
 
   void _toggleAnnotations() {
-    _isAnnotationsOpen.value = !_isAnnotationsOpen.value;
+    final next = !_isAnnotationsOpen.value;
+    _isAnnotationsOpen.value = next;
+    if (next) _isMarkingsOpen.value = false;
   }
 
   void _closeAnnotations() {
     _isAnnotationsOpen.value = false;
   }
 
+  void _toggleMarkings() {
+    final next = !_isMarkingsOpen.value;
+    _isMarkingsOpen.value = next;
+    if (next) _isAnnotationsOpen.value = false;
+  }
+
+  void _closeMarkings() {
+    _isMarkingsOpen.value = false;
+  }
+
   void _goToAnnotationPage(int page) {
     _closeAnnotations();
     _pdfEngine.goToPage(page);
+  }
+
+  /// Fecha o painel e leva o leitor ao começo do trecho marcado. Sem
+  /// geometria salva, vai apenas até a página.
+  void _goToMarking(Marking marking) {
+    _closeMarkings();
+    for (final span in marking.spans) {
+      if (span.rects.isEmpty) continue;
+      final rect = span.rects.first;
+      _pdfEngine.goToArea(
+        span.page,
+        PdfRect(rect.left, rect.top, rect.right, rect.bottom),
+      );
+      return;
+    }
+    _pdfEngine.goToPage(marking.page);
   }
 
   @override
@@ -338,6 +398,7 @@ class _PdfViewerPageState extends State<PdfViewerPage> {
     widget.performanceConfig?.removeListener(_onPerformanceConfigChanged);
     _performanceMonitor?.dispose();
     _isAnnotationsOpen.dispose();
+    _isMarkingsOpen.dispose();
     _pdfEngine.removeListener(_onEngineChanged);
     _selectionController.dispose();
     _pdfEngine.dispose();
@@ -351,11 +412,18 @@ class _PdfViewerPageState extends State<PdfViewerPage> {
       selectionController: _selectionController,
       isSelectingPdf: _isSelectingPdf,
       annotationsOpen: _isAnnotationsOpen,
+      markingsOpen: _isMarkingsOpen,
+      markingsManagementPanelBuilder: widget.markingsManagementPanelBuilder,
       performanceMonitor: _performanceMonitor,
       overlayAppearance: widget.overlayAppearance,
       annotationsPanelBuilder: widget.annotationsPanelBuilder,
       onToggleAnnotations: _toggleAnnotations,
       onCloseAnnotations: _closeAnnotations,
+      onToggleMarkings: widget.markingsManagementPanelBuilder == null
+          ? null
+          : _toggleMarkings,
+      onCloseMarkings: _closeMarkings,
+      onGoToMarking: _goToMarking,
       onGoToAnnotationPage: _goToAnnotationPage,
       onSelectPdf: () {
         unawaited(_pickAnotherDocument());
@@ -364,9 +432,10 @@ class _PdfViewerPageState extends State<PdfViewerPage> {
           ? null
           : _handleAnnotateSelection,
       onFreeMarking: widget.onFreeMarking == null ? null : _handleFreeMarking,
-      onMarkSelection: widget.onFreeMarking == null
+      onConventionalMarking: widget.onConventionalMarking == null
           ? null
-          : () => unawaited(_markSelectionFromToolbar()),
+          : _handleConventionalMarking,
+      chooseColorBeforeMarking: widget.chooseColorBeforeMarking,
       markingsListenable: widget.markingsListenable,
       markingsOverlayBuilder: widget.markingsOverlayBuilder,
       mouseScrollAmount: widget.mouseScrollAmount,

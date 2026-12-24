@@ -113,32 +113,7 @@ void main() {
     expect(find.byTooltip('Fechar PDF'), findsNothing);
   });
 
-  testWidgets('Barra flutuante aciona a marcação livre', (
-    WidgetTester tester,
-  ) async {
-    final engine = PdfEngine();
-    addTearDown(engine.dispose);
-    var marks = 0;
-
-    await tester.pumpWidget(
-      MaterialApp(
-        home: Scaffold(
-          body: PdfEngineProvider(
-            engine: engine,
-            child: FloatingToolbar(onMarkSelection: () => marks++),
-          ),
-        ),
-      ),
-    );
-
-    expect(find.byTooltip('Marcar seleção'), findsOneWidget);
-    await tester.tap(find.byKey(const ValueKey('create-free-marking')));
-    await tester.pump();
-
-    expect(marks, 1);
-  });
-
-  testWidgets('Botão de marcar pulsa visualmente ao ser clicado', (
+  testWidgets('Barra flutuante não oferece mais marcação livre', (
     WidgetTester tester,
   ) async {
     final engine = PdfEngine();
@@ -149,35 +124,16 @@ void main() {
         home: Scaffold(
           body: PdfEngineProvider(
             engine: engine,
-            child: FloatingToolbar(onMarkSelection: () {}),
+            child: const FloatingToolbar(),
           ),
         ),
       ),
     );
 
-    final markButton = find.byKey(const ValueKey('create-free-marking'));
-    final transform = find.descendant(
-      of: markButton,
-      matching: find.byKey(const ValueKey('toolbar-button-pulse')),
-    );
-    expect(
-      tester.widget<Transform>(transform).transform.getMaxScaleOnAxis(),
-      closeTo(1.0, 0.001),
-    );
-
-    await tester.tap(markButton);
-    await tester.pump();
-    await tester.pump(const Duration(milliseconds: 80));
-    expect(
-      tester.widget<Transform>(transform).transform.getMaxScaleOnAxis(),
-      greaterThan(1.0),
-    );
-
-    await tester.pumpAndSettle();
-    expect(
-      tester.widget<Transform>(transform).transform.getMaxScaleOnAxis(),
-      closeTo(1.0, 0.001),
-    );
+    expect(find.byTooltip('Marcar seleção'), findsNothing);
+    expect(find.byKey(const ValueKey('create-free-marking')), findsNothing);
+    expect(find.byIcon(Icons.brush_rounded), findsNothing);
+    expect(find.byTooltip('Selecionar texto'), findsOneWidget);
   });
 
   testWidgets('Indicador de página abre card e valida a página escolhida', (

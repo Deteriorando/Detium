@@ -7,14 +7,12 @@ import 'floating_toolbar.dart';
 /// Mostra a barra flutuante somente quando há documento aberto.
 class ToolbarOverlay extends StatelessWidget {
   final PdfEngine engine;
-  final VoidCallback? onMarkSelection;
   final double opacity;
   final double blur;
 
   const ToolbarOverlay({
     super.key,
     required this.engine,
-    this.onMarkSelection,
     this.opacity = ViewerOverlayAppearance.defaultToolbarOpacity,
     this.blur = ViewerOverlayAppearance.defaultToolbarBlur,
   });
@@ -31,7 +29,6 @@ class ToolbarOverlay extends StatelessWidget {
             child: Padding(
               padding: const EdgeInsets.fromLTRB(16, 0, 16, 24),
               child: FloatingToolbar(
-                onMarkSelection: onMarkSelection,
                 opacity: opacity,
                 blur: blur,
               ),

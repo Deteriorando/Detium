@@ -7,9 +7,12 @@ import '../../features/annotations/domain/annotations_controller.dart';
 import '../../features/annotations/presentation/widgets/annotation_name_dialog.dart';
 import '../../features/annotations/presentation/widgets/annotations_panel.dart';
 import '../../features/markings/domain/marking.dart';
+import '../../features/markings/domain/marking_comparison.dart';
 import '../../features/markings/domain/marking_coordinator.dart';
+import '../../features/markings/domain/marking_geometry.dart';
 import '../../features/markings/domain/marking_overlay.dart';
 import '../../features/markings/domain/markings_controller.dart';
+import '../../features/markings/presentation/widgets/markings_management_panel.dart';
 import '../../features/settings/domain/app_settings.dart';
 import '../../features/settings/domain/settings_controller.dart';
 import '../../features/viewer/domain/selection/selection_markup.dart';
@@ -29,12 +32,20 @@ class AnnotationsMarkingsOrchestrator {
   }) : markingCoordinator = MarkingCoordinator(
          controller: markings,
          highlightColor: highlightColor,
+         keepsOwnColors: () =>
+             settingsController.settings.viewerChooseColorBeforeMarking,
        );
 
   final AnnotationsController annotations;
   final MarkingsController markings;
   final SettingsController settingsController;
   final MarkingCoordinator markingCoordinator;
+
+  /// Avisa o leitor para repintar quando mudam as marcações ou as cores.
+  late final Listenable markingsAppearance = Listenable.merge([
+    markings,
+    settingsController,
+  ]);
 
   /// Monta o painel lateral com a aparência configurada.
   Widget buildAnnotationsPanel(
@@ -72,6 +83,33 @@ class AnnotationsMarkingsOrchestrator {
     );
   }
 
+  /// Monta o painel de gerenciamento das marcações do documento atual.
+  Widget buildMarkingsManagementPanel(
+    BuildContext context,
+    String? documentPath,
+    ValueChanged<Marking> onGoToMarking,
+  ) {
+    return ListenableBuilder(
+      listenable: settingsController,
+      builder: (context, _) {
+        final settings = settingsController.settings;
+        final opacity = settings.opacityOf(
+          TransparentComponent.annotationsPanel,
+        );
+        final blur = settings.blurOf(TransparentComponent.annotationsPanel);
+        return MarkingsManagementPanel(
+          controller: markings,
+          documentPath: documentPath,
+          mobile: isMobilePlatform,
+          opacity: opacity,
+          blur: blur,
+          onOpenMarking: onGoToMarking,
+          sharedFreeColor: markingCoordinator.sharedFreeColor,
+        );
+      },
+    );
+  }
+
   /// Converte as marcações do documento para o formato de pintura do leitor.
   List<MarkingOverlaySpan> buildMarkingOverlay(String documentPath) {
     return markingCoordinator.buildOverlay(documentPath);
@@ -101,15 +139,16 @@ class AnnotationsMarkingsOrchestrator {
       page: selection.page,
     );
     // Toda anotação nasce com uma marcação vinculada, usando o mesmo trecho.
-    // Quadrados já marcados são ignorados: só as áreas novas são salvas; se
-    // nada sobrar, a marcação existente é mantida sem duplicar.
-    final spans = markingCoordinator.toMarkingSpans(selection);
-    final unmarked = markings.unmarkedSpans(
-      documentPath: documentPath,
-      spans: spans,
+    // Ela assume o que estava marcado como livre; só as áreas que já pertencem
+    // a outra anotação são ignoradas.
+    final unmarked = subtractMarkedAreas(
+      selection: markingCoordinator.toMarkingSpans(selection),
+      existing: markings
+          .forDocument(documentPath)
+          .where((marking) => marking.mode == MarkingMode.annotation),
     );
     if (unmarked.isNotEmpty) {
-      await markings.add(
+      final linked = await markings.add(
         documentPath: documentPath,
         documentName: documentName,
         mode: MarkingMode.annotation,
@@ -119,19 +158,47 @@ class AnnotationsMarkingsOrchestrator {
         color: markingCoordinator.highlightColor(),
         spans: unmarked,
       );
+      await markings.takeOverFreeAreas(linked);
     }
     if (!context.mounted) return;
     showFloatingMessage(context, 'Anotação salva.');
   }
 
-  /// Salva uma marcação livre ou remove a existente ao clicar de novo no mesmo
-  /// trecho. Marcações vinculadas a anotações não são removidas por aqui.
+  /// Alterna uma marcação livre usando a cor padrão configurada.
   Future<void> freeMarking(
     BuildContext context,
     String documentPath,
     String documentName,
     SelectionMarkup selection,
-  ) async {
+  ) {
+    return _toggleFreeMarking(context, documentPath, documentName, selection);
+  }
+
+  /// Alterna uma marcação convencional. A cor só é pedida por [pickColor]
+  /// quando há algo novo a marcar; sem ele, usa a cor padrão.
+  Future<void> conventionalMarking(
+    BuildContext context,
+    String documentPath,
+    String documentName,
+    SelectionMarkup selection, {
+    Future<MarkingColor?> Function()? pickColor,
+  }) {
+    return _toggleFreeMarking(
+      context,
+      documentPath,
+      documentName,
+      selection,
+      pickColor: pickColor,
+    );
+  }
+
+  Future<void> _toggleFreeMarking(
+    BuildContext context,
+    String documentPath,
+    String documentName,
+    SelectionMarkup selection, {
+    Future<MarkingColor?> Function()? pickColor,
+  }) async {
     final spans = markingCoordinator.toMarkingSpans(selection);
     if (!context.mounted) return;
     if (spans.isEmpty) {
@@ -139,9 +206,7 @@ class AnnotationsMarkingsOrchestrator {
       showFloatingMessage(context, 'Não foi possível marcar este trecho.');
       return;
     }
-    // Clicar de novo no mesmo trecho de uma marcação livre remove o destaque.
-    // Marcações vinculadas a anotações só saem quando a anotação é excluída
-    // pelo botão do painel de anotações.
+    // Mesmo trecho de uma marcação livre: remove o destaque.
     if (await markings.removeMatchingFreeMarking(
       documentPath: documentPath,
       text: selection.text,
@@ -150,23 +215,40 @@ class AnnotationsMarkingsOrchestrator {
       return;
     }
     if (!context.mounted) return;
-    if (markings.isAlreadyMarked(
-      documentPath: documentPath,
-      text: selection.text,
-      spans: spans,
-    )) {
-      showFloatingMessage(context, 'esta parte do texto já está marcada.');
-      return;
-    }
-    // Se a seleção mistura trecho novo com trecho já marcado, salva apenas as
-    // áreas ainda não cobertas; os quadrados já marcados são ignorados.
+    // Se a seleção mistura trecho novo com trecho já marcado, só as áreas
+    // ainda não cobertas são salvas.
     final unmarked = markings.unmarkedSpans(
       documentPath: documentPath,
       spans: spans,
     );
-    if (unmarked.isEmpty) {
-      showFloatingMessage(context, 'esta parte do texto já está marcada.');
+    if (unmarked.isEmpty ||
+        markings.isAlreadyMarked(
+          documentPath: documentPath,
+          text: selection.text,
+          spans: spans,
+        )) {
+      // Tudo já marcado: remove as marcações livres sob a seleção. Destaques
+      // de anotações só saem pelo painel de anotações.
+      final touched = [
+        for (final marking in markings.forDocument(documentPath))
+          if (marking.mode == MarkingMode.free &&
+              selectionTouchesMarking(spans, marking))
+            marking,
+      ];
+      if (touched.isEmpty) {
+        showFloatingMessage(context, 'esta parte do texto já está marcada.');
+        return;
+      }
+      for (final marking in touched) {
+        await markings.remove(marking.id);
+      }
       return;
+    }
+    var color = markingCoordinator.highlightColor();
+    if (pickColor != null) {
+      final picked = await pickColor();
+      if (picked == null) return;
+      color = picked;
     }
     await markings.add(
       documentPath: documentPath,
@@ -174,7 +256,7 @@ class AnnotationsMarkingsOrchestrator {
       mode: MarkingMode.free,
       text: selection.text,
       page: selection.page,
-      color: markingCoordinator.highlightColor(),
+      color: color,
       spans: unmarked,
     );
   }

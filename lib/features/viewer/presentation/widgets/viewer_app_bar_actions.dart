@@ -4,12 +4,16 @@ class ViewerAppBarActions extends StatelessWidget {
   const ViewerAppBarActions({
     super.key,
     required this.isAnnotationsOpen,
+    this.isMarkingsOpen = false,
     this.onToggleAnnotations,
+    this.onToggleMarkings,
     this.onOpenSettings,
   });
 
   final bool isAnnotationsOpen;
+  final bool isMarkingsOpen;
   final VoidCallback? onToggleAnnotations;
+  final VoidCallback? onToggleMarkings;
   final VoidCallback? onOpenSettings;
 
   /// Estilo comum dos botões do canto direito: quadrados com cantos suaves.
@@ -43,6 +47,18 @@ class ViewerAppBarActions extends StatelessWidget {
               icon: const Icon(Icons.settings_outlined),
               style: _actionStyle(context),
               onPressed: onOpenSettings,
+            ),
+          ),
+        if (onToggleMarkings != null)
+          Padding(
+            padding: const EdgeInsets.only(right: 4),
+            child: IconButton(
+              key: const ValueKey('toggle-markings'),
+              tooltip: 'Gerenciar marcações',
+              icon: const Icon(Icons.highlight_alt_rounded),
+              isSelected: isMarkingsOpen,
+              style: _actionStyle(context, selected: isMarkingsOpen),
+              onPressed: onToggleMarkings,
             ),
           ),
         Padding(

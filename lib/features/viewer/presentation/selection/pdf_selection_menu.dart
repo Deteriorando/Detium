@@ -151,7 +151,10 @@ Widget? buildPdfSelectionContextMenu(
     );
   }
 
-  final annotationItems = <_ContextMenuAction>[?markAction, ?annotateAction];
+  final annotationItems = <_ContextMenuAction>[
+    ?markAction,
+    ?annotateAction,
+  ];
   final clipboardItems = <_ContextMenuAction>[?copyAction, ?selectAllAction];
   final groups = [
     if (annotationItems.isNotEmpty) annotationItems,

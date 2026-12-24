@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:ui' show Offset;
 
+import 'package:flutter/foundation.dart' show ChangeNotifier;
 import 'package:flutter/gestures.dart'
     show
         PointerCancelEvent,
@@ -13,6 +14,7 @@ import 'package:flutter/gestures.dart'
         kSecondaryButton,
         kTouchSlop;
 import 'package:flutter/services.dart' show Clipboard, ClipboardData;
+import 'package:flutter/widgets.dart' show BuildContext, Rect;
 import 'package:pdfrx/pdfrx.dart';
 
 import '../../domain/selection/click_sequence.dart';
@@ -27,7 +29,7 @@ typedef SelectionClipboardWriter = Future<void> Function(String text);
 ///
 /// Concentra a contagem de cliques (palavra/linha/parágrafo), a limpeza no
 /// clique simples, a cópia para a área de transferência e a seleção total.
-class PdfSelectionController {
+class PdfSelectionController extends ChangeNotifier {
   PdfSelectionController({
     required this.engine,
     required this.onMessage,
@@ -46,21 +48,83 @@ class PdfSelectionController {
   final DateTime Function() _now;
   final ClickSequenceTracker _clickTracker = ClickSequenceTracker();
   final Set<int> _contextMenuPointers = <int>{};
+  final Set<int> _selectingPointers = <int>{};
   _TapSuppression? _pendingTapSuppression;
   _PendingClick? _pendingClick;
   int _contextMenuSessionId = 0;
+  bool _isHandlePanning = false;
+  bool _contextMenuDismissed = false;
+  bool _contextMenuRequested = false;
+  Offset? _contextMenuDocumentPosition;
   bool _disposed = false;
 
   /// Identifica uma nova abertura do menu de contexto; usado para fixar a
   /// posição do menu na tela sem que ele acompanhe o documento ao rolar.
   int get contextMenuSessionId => _contextMenuSessionId;
 
+  /// True enquanto uma seleção contínua/arraste de texto está em andamento.
+  bool get isSelecting => _selectingPointers.isNotEmpty || _isHandlePanning;
+
+  /// True quando há um trecho selecionado e o menu ainda não foi dispensado.
+  bool get hasActiveSelection {
+    if (_disposed) return false;
+    final controller = engine.pdfViewerController;
+    if (!controller.isReady) return false;
+    final delegate = controller.textSelectionDelegate;
+    return delegate.isTextSelectionEnabled && delegate.hasSelectedText;
+  }
+
+  /// Regra de exibição da caixa de contexto: seleção ativa (ou menu pedido
+  /// explicitamente com botão direito/long press) e sem interação contínua de
+  /// seleção em andamento.
+  bool get shouldShowContextMenu =>
+      !_disposed &&
+      engine.isSelection &&
+      !_contextMenuDismissed &&
+      !isSelecting &&
+      (hasActiveSelection || _contextMenuRequested);
+
+  /// Fecha a caixa de contexto atual sem remover a seleção.
+  void dismissContextMenu() {
+    if (_disposed || _contextMenuDismissed) return;
+    _contextMenuDismissed = true;
+    _notifyChanged();
+  }
+
+  /// Notifica ouvintes quando a seleção pode ter mudado por ação externa.
+  void handleTextSelectionChange(PdfTextSelection selection) {
+    if (_disposed) return;
+    _notifyChanged();
+  }
+
+  void handleSelectionHandlePanStart(PdfTextSelectionAnchor anchor) {
+    if (_disposed) return;
+    _isHandlePanning = true;
+    _contextMenuDismissed = false;
+    _notifyChanged();
+  }
+
+  void handleSelectionHandlePanEnd(PdfTextSelectionAnchor anchor) {
+    if (_disposed) return;
+    _isHandlePanning = false;
+    _notifyChanged();
+  }
+
+  /// Atualiza o estado observável após alterações externas (ex.: testes).
+  void refreshSelectionState() {
+    if (_disposed) return;
+    _notifyChanged();
+  }
+
+  @override
   void dispose() {
     _disposed = true;
     _clickTracker.reset();
     _contextMenuPointers.clear();
+    _selectingPointers.clear();
     _pendingTapSuppression = null;
     _pendingClick = null;
+    super.dispose();
   }
 
   /// Marca um ponteiro que começou sobre o menu de contexto, para que o
@@ -79,6 +143,8 @@ class PdfSelectionController {
         !startedOnContextMenu &&
         engine.isSelection) {
       _contextMenuSessionId++;
+      _contextMenuDismissed = false;
+      _notifyChanged();
     }
     if ((event.buttons & kPrimaryButton) == 0 || !engine.isSelection) {
       _resetClickTracking();
@@ -88,6 +154,11 @@ class PdfSelectionController {
       _pendingClick = null;
       return;
     }
+    _selectingPointers.add(event.pointer);
+    _contextMenuDismissed = false;
+    _contextMenuRequested = false;
+    _contextMenuDocumentPosition = null;
+    _notifyChanged();
     final controller = engine.pdfViewerController;
     if (!controller.isReady) {
       _pendingClick = null;
@@ -123,11 +194,18 @@ class PdfSelectionController {
     }
   }
 
+  void _releaseSelectingPointer(int pointer) {
+    final removed = _selectingPointers.remove(pointer);
+    if (_selectingPointers.isEmpty) _isHandlePanning = false;
+    if (removed) _notifyChanged();
+  }
+
   /// Limpa a seleção no fim de um clique simples, sem esperar o timeout do
   /// duplo clique do `GestureDetector` do pdfrx (~300 ms).
   void handlePointerUp(PointerUpEvent event) {
     if (_disposed) return;
     _contextMenuPointers.remove(event.pointer);
+    _releaseSelectingPointer(event.pointer);
     final pending = _pendingClick;
     if (pending == null || pending.pointer != event.pointer) return;
     _pendingClick = null;
@@ -144,12 +222,19 @@ class PdfSelectionController {
     }
     final delegate = controller.textSelectionDelegate;
     if (!delegate.hasSelectedText) return;
-    unawaited(delegate.clearTextSelection());
+    _clearSelection(delegate);
+  }
+
+  void _clearSelection(PdfTextSelectionDelegate delegate) {
+    final future = delegate.clearTextSelection();
+    _notifyChanged();
+    unawaited(future.then((_) => _notifyChanged()));
   }
 
   void handlePointerCancel(PointerCancelEvent event) {
     if (_disposed) return;
     _contextMenuPointers.remove(event.pointer);
+    _releaseSelectingPointer(event.pointer);
     if (_pendingClick?.pointer == event.pointer) {
       _clickTracker.reset();
       _pendingClick = null;
@@ -175,7 +260,16 @@ class PdfSelectionController {
       if (details.type == PdfViewerGeneralTapType.longPress) {
         _contextMenuSessionId++;
       }
+      _contextMenuDismissed = false;
+      _contextMenuDocumentPosition = details.documentPosition;
+      // No long press sobre texto ainda não selecionado o pdfrx seleciona a
+      // palavra; o menu aparece pela seleção. Nos demais casos o menu é pedido
+      // explicitamente (ex.: botão direito em área vazia -> "Selecionar tudo").
+      _contextMenuRequested =
+          details.type == PdfViewerGeneralTapType.secondaryTap ||
+          details.tapOn != PdfViewerPart.nonSelectedText;
       _resetClickTracking();
+      _notifyChanged();
       return false;
     }
     if (details.type == PdfViewerGeneralTapType.tap) {
@@ -195,16 +289,31 @@ class PdfSelectionController {
     // A partir do 3º clique a seleção por linha/parágrafo já foi aplicada no
     // pointer down; impede que o duplo clique do pdfrx troque por uma palavra.
     if (_clickTracker.count >= 3) return true;
-    unawaited(
-      controller.textSelectionDelegate.selectWord(details.documentPosition),
-    );
+    _contextMenuDismissed = false;
+    _contextMenuRequested = false;
+    _contextMenuDocumentPosition = null;
+    unawaited(_selectWordAndRefresh(controller, details.documentPosition));
     return true;
+  }
+
+  Future<void> _selectWordAndRefresh(
+    PdfViewerController controller,
+    Offset documentPosition,
+  ) async {
+    await controller.textSelectionDelegate.selectWord(documentPosition);
+    if (_disposed) return;
+    _notifyChanged();
   }
 
   void selectAll() {
     final controller = engine.pdfViewerController;
     if (!controller.isReady) return;
-    unawaited(controller.textSelectionDelegate.selectAllText());
+    _contextMenuDismissed = false;
+    _contextMenuRequested = false;
+    _contextMenuDocumentPosition = null;
+    final future = controller.textSelectionDelegate.selectAllText();
+    _notifyChanged();
+    unawaited(future.then((_) => _notifyChanged()));
   }
 
   /// Limpa a seleção atual; retorna `true` quando havia algo selecionado.
@@ -213,7 +322,9 @@ class PdfSelectionController {
     if (!controller.isReady) return false;
     final delegate = controller.textSelectionDelegate;
     if (!delegate.hasSelectedText) return false;
-    unawaited(delegate.clearTextSelection());
+    _contextMenuRequested = false;
+    _contextMenuDocumentPosition = null;
+    _clearSelection(delegate);
     return true;
   }
 
@@ -281,6 +392,94 @@ class PdfSelectionController {
     );
   }
 
+  /// Calcula as âncoras locais do menu a partir dos pontos da seleção atual.
+  ///
+  /// No desktop devolve a âncora principal logo abaixo do início do trecho.
+  /// No mobile devolve os dois cantos da seleção para o painel se posicionar
+  /// acima, abaixo ou no centro da área visível.
+  ({Offset anchorA, Offset? anchorB}) contextMenuAnchors(
+    BuildContext context,
+    PdfViewerController controller, {
+    bool mobile = false,
+  }) {
+    const fallback = (anchorA: Offset(16, 16), anchorB: null);
+    if (!controller.isReady) return fallback;
+    final delegate = controller.textSelectionDelegate;
+    if (!hasActiveSelection) {
+      final position = _contextMenuDocumentPosition;
+      if (position != null) {
+        try {
+          final local = delegate.doc2local.offsetToLocal(context, position);
+          if (local != null) return (anchorA: local, anchorB: null);
+        } catch (_) {}
+      }
+      return fallback;
+    }
+    PdfTextSelectionRange? range;
+    try {
+      range = delegate.textSelectionPointRange;
+    } catch (_) {
+      range = null;
+    }
+    if (range == null) return fallback;
+
+    Rect? startRect;
+    Rect? endRect;
+    try {
+      startRect = _localSelectionPointRect(
+        context,
+        controller,
+        delegate,
+        range.start,
+      );
+      endRect = _localSelectionPointRect(
+        context,
+        controller,
+        delegate,
+        range.end,
+      );
+    } catch (_) {
+      startRect = null;
+      endRect = null;
+    }
+    if (startRect == null && endRect == null) return fallback;
+    final start = startRect ?? endRect!;
+    final end = endRect ?? start;
+
+    if (mobile) {
+      return (
+        anchorA: Offset(start.left, start.top),
+        anchorB: Offset(end.right, end.bottom),
+      );
+    }
+    return (
+      anchorA: Offset(start.left, start.bottom + 6),
+      anchorB: null,
+    );
+  }
+
+  Rect? _localSelectionPointRect(
+    BuildContext context,
+    PdfViewerController controller,
+    PdfTextSelectionDelegate delegate,
+    PdfTextSelectionPoint point,
+  ) {
+    final pageNumber = point.text.pageNumber;
+    if (pageNumber < 1 ||
+        pageNumber > controller.pages.length ||
+        pageNumber > controller.layout.pageLayouts.length) {
+      return null;
+    }
+    final charRects = point.text.charRects;
+    if (charRects.isEmpty) return null;
+    final index = point.index.clamp(0, charRects.length - 1);
+    final rect = charRects[index].toRectInDocument(
+      page: controller.pages[pageNumber - 1],
+      pageRect: controller.layout.pageLayouts[pageNumber - 1],
+    );
+    return delegate.doc2local.rectToLocal(context, rect);
+  }
+
   Future<void> _selectTextUnitAtPosition(
     PdfViewerController controller,
     Offset documentPosition, {
@@ -327,6 +526,11 @@ class PdfSelectionController {
     _clickTracker.reset();
     _pendingTapSuppression = null;
     _pendingClick = null;
+  }
+
+  void _notifyChanged() {
+    if (_disposed) return;
+    notifyListeners();
   }
 }
 

@@ -648,6 +648,62 @@ void main() {
     },
   );
 
+  for (final mobile in [false, true]) {
+    testWidgets(
+      'menu de contexto tem só um botão de marcar (mobile: $mobile)',
+      (tester) async {
+        final delegate = _FakeSelectionDelegate();
+        var marks = 0;
+
+        await tester.pumpWidget(
+          MaterialApp(
+            home: Scaffold(
+              body: Builder(
+                builder: (context) =>
+                    buildPdfSelectionContextMenu(
+                      context,
+                      PdfViewerContextMenuBuilderParams(
+                        isTextSelectionEnabled: true,
+                        anchorA: const Offset(300, 400),
+                        anchorB: const Offset(500, 500),
+                        textSelectionDelegate: delegate,
+                        dismissContextMenu: () {},
+                        contextMenuFor: PdfViewerPart.selectedText,
+                      ),
+                      onCopy: () {},
+                      onSelectAll: () {},
+                      onAnnotate: () {},
+                      onMark: () => marks++,
+                      mobile: mobile,
+                    ) ??
+                    const SizedBox.shrink(),
+              ),
+            ),
+          ),
+        );
+
+        if (mobile) {
+          await tester.tap(
+            find.byKey(const ValueKey('selection-context-menu-Mais')),
+          );
+          await tester.pump();
+        }
+
+        expect(find.byIcon(Icons.brush_rounded), findsNothing);
+        expect(
+          find.byKey(const ValueKey('selection-context-menu-Marcar livre')),
+          findsNothing,
+        );
+
+        await tester.tap(
+          find.byKey(const ValueKey('selection-context-menu-Marcar')),
+        );
+        await tester.pump();
+        expect(marks, 1);
+      },
+    );
+  }
+
   testWidgets(
     'menu de contexto mobile fica acima, desce sem espaço e centraliza em seleções grandes',
     (tester) async {

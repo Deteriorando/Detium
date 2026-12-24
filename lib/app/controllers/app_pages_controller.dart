@@ -32,6 +32,7 @@ class AppPagesController {
     required this.performanceConfig,
     required this.mouseScrollAmount,
     required this.contextMenuFollowsPdf,
+    this.chooseColorBeforeMarking,
     required this.overlayAppearance,
     this.selectionHandleShape,
     this.pickDirectory,
@@ -45,6 +46,7 @@ class AppPagesController {
   final ValueListenable<PerformanceMetricsConfig> performanceConfig;
   final ValueListenable<double> mouseScrollAmount;
   final ValueListenable<bool> contextMenuFollowsPdf;
+  final ValueListenable<bool>? chooseColorBeforeMarking;
   final ValueListenable<ViewerOverlayAppearance> overlayAppearance;
   final ValueListenable<PdfSelectionHandleShape>? selectionHandleShape;
   final PickDirectoryCallback? pickDirectory;
@@ -160,10 +162,14 @@ class AppPagesController {
       onDocumentOpened: historyRecorder.recordOpened,
       onProgressChanged: historyRecorder.updateProgress,
       annotationsPanelBuilder: annotationsOrchestrator.buildAnnotationsPanel,
+      markingsManagementPanelBuilder:
+          annotationsOrchestrator.buildMarkingsManagementPanel,
       onAnnotateSelection: annotationsOrchestrator.annotateSelection,
-      markingsListenable: annotationsOrchestrator.markings,
+      markingsListenable: annotationsOrchestrator.markingsAppearance,
       markingsOverlayBuilder: annotationsOrchestrator.buildMarkingOverlay,
       onFreeMarking: annotationsOrchestrator.freeMarking,
+      onConventionalMarking: annotationsOrchestrator.conventionalMarking,
+      chooseColorBeforeMarking: chooseColorBeforeMarking,
       startWithSelection: settings.viewerStartWithSelection,
       openAnnotationsOnStart: settings.viewerOpenAnnotationsOnStart,
       onOpenViewerSettings: openViewerSettings,

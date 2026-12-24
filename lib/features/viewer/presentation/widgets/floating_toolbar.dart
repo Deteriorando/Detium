@@ -10,14 +10,9 @@ import 'overlay_blur.dart';
 class FloatingToolbar extends StatefulWidget {
   const FloatingToolbar({
     super.key,
-    this.onMarkSelection,
     this.opacity = ViewerOverlayAppearance.defaultToolbarOpacity,
     this.blur = ViewerOverlayAppearance.defaultToolbarBlur,
   });
-
-  /// Ação do botão de marcação livre. Nulo desativa o botão (ex.: testes ou
-  /// leitor sem a feature de marcações injetada).
-  final VoidCallback? onMarkSelection;
 
   /// Opacidade do fundo da barra (0.0 a 1.0).
   final double opacity;
@@ -73,7 +68,6 @@ class _FloatingToolbarState extends State<FloatingToolbar> {
           scrollDirection: Axis.horizontal,
           child: FloatingToolbarActions(
             engine: engine,
-            onMarkSelection: widget.onMarkSelection,
             pageJumpGroup: _pageJumpGroup,
             onTogglePageJump: _togglePageJump,
           ),

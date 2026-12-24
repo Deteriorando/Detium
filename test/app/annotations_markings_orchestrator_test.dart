@@ -113,6 +113,183 @@ void main() {
     },
   );
 
+  testWidgets('anotação assume o trecho marcado como livre', (tester) async {
+    final setup = await _createOrchestrator();
+    addTearDown(setup.annotations.dispose);
+    addTearDown(setup.markings.dispose);
+
+    // Coberta por inteiro pela seleção.
+    await setup.markings.add(
+      documentPath: '/livros/a.pdf',
+      documentName: 'a.pdf',
+      mode: MarkingMode.free,
+      text: 'Trecho',
+      page: 2,
+      spans: const [
+        MarkingSpan(
+          page: 2,
+          rects: [MarkingRect(left: 10, top: 100, right: 30, bottom: 90)],
+        ),
+      ],
+    );
+    // Só a metade esquerda está dentro da seleção.
+    final partial = await setup.markings.add(
+      documentPath: '/livros/a.pdf',
+      documentName: 'a.pdf',
+      mode: MarkingMode.free,
+      text: 'selecionado e mais',
+      page: 2,
+      spans: const [
+        MarkingSpan(
+          page: 2,
+          rects: [MarkingRect(left: 30, top: 100, right: 70, bottom: 90)],
+        ),
+      ],
+    );
+
+    late BuildContext context;
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: Builder(
+            builder: (ctx) {
+              context = ctx;
+              return const SizedBox();
+            },
+          ),
+        ),
+      ),
+    );
+    final saving = setup.orchestrator.annotateSelection(
+      context,
+      '/livros/a.pdf',
+      'a.pdf',
+      _selection,
+    );
+    await tester.pumpAndSettle();
+    await tester.enterText(
+      find.byKey(const ValueKey('annotation-name-field')),
+      'Minha nota',
+    );
+    await tester.tap(find.text('Salvar'));
+    await tester.pumpAndSettle();
+    await saving;
+
+    final saved = setup.markings.markings;
+    expect(saved, hasLength(2));
+    final linked = saved.singleWhere((m) => m.mode == MarkingMode.annotation);
+    expect(linked.spans.single.rects, const [
+      MarkingRect(left: 10, top: 100, right: 50, bottom: 90),
+    ]);
+    final rest = saved.singleWhere((m) => m.mode == MarkingMode.free);
+    expect(rest.id, partial.id);
+    expect(rest.spans.single.rects, const [
+      MarkingRect(left: 50, top: 100, right: 70, bottom: 90),
+    ]);
+
+    // Desmonta o overlay antes de encerrar o teste, cancelando timers.
+    await tester.pumpWidget(const SizedBox());
+  });
+
+  test('cor das marcações livres segue a configuração', () async {
+    final setup = await _createOrchestrator();
+    addTearDown(setup.annotations.dispose);
+    addTearDown(setup.markings.dispose);
+    final orchestrator = setup.orchestrator;
+
+    for (final mode in MarkingMode.values) {
+      await setup.markings.add(
+        documentPath: '/livros/a.pdf',
+        documentName: 'a.pdf',
+        mode: mode,
+        annotationId: mode == MarkingMode.annotation ? 'a1' : null,
+        text: mode.name,
+        page: 2,
+        color: MarkingColor.blue,
+        spans: const [
+          MarkingSpan(
+            page: 2,
+            rects: [MarkingRect(left: 10, top: 100, right: 50, bottom: 90)],
+          ),
+        ],
+      );
+    }
+    List<int> painted() => [
+      for (final span in orchestrator.buildMarkingOverlay('/livros/a.pdf'))
+        span.colorArgb,
+    ];
+
+    // Opção desligada: a livre usa a cor padrão (verde neste teste).
+    expect(
+      painted(),
+      unorderedEquals([MarkingColor.green.argb, MarkingColor.blue.argb]),
+    );
+
+    var notified = 0;
+    orchestrator.markingsAppearance.addListener(() => notified++);
+    await orchestrator.settingsController.setViewerChooseColorBeforeMarking(
+      true,
+    );
+
+    expect(notified, greaterThan(0));
+    expect(painted(), [MarkingColor.blue.argb, MarkingColor.blue.argb]);
+  });
+
+  testWidgets('remover trecho já marcado não pede cor', (tester) async {
+    final setup = await _createOrchestrator();
+    addTearDown(setup.annotations.dispose);
+    addTearDown(setup.markings.dispose);
+
+    late BuildContext context;
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: Builder(
+            builder: (ctx) {
+              context = ctx;
+              return const SizedBox();
+            },
+          ),
+        ),
+      ),
+    );
+
+    var asked = 0;
+    Future<void> mark(SelectionMarkup selection) {
+      return setup.orchestrator.conventionalMarking(
+        context,
+        '/livros/a.pdf',
+        'a.pdf',
+        selection,
+        pickColor: () async {
+          asked++;
+          return MarkingColor.blue;
+        },
+      );
+    }
+
+    const part = SelectionMarkup(
+      text: 'Trecho',
+      spans: [
+        SelectionSpan(page: 2, rects: [PdfRect(10, 100, 30, 90)]),
+      ],
+    );
+
+    // O mesmo trecho e depois só uma parte dele.
+    for (final again in [_selection, part]) {
+      asked = 0;
+      await mark(_selection);
+      expect(asked, 1);
+      expect(setup.markings.markings.single.color, MarkingColor.blue);
+
+      await mark(again);
+      expect(asked, 1);
+      expect(setup.markings.markings, isEmpty);
+    }
+
+    await tester.pumpWidget(const SizedBox());
+  });
+
   testWidgets('marcação livre alterna ao clicar duas vezes no mesmo trecho', (
     tester,
   ) async {

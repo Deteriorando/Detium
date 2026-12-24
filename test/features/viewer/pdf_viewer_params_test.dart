@@ -27,7 +27,6 @@ void main() {
         engine: engine,
         selection: selection,
         keyHandler: keyHandler,
-        buildContextMenu: (_, _) => null,
         mouseScrollAmount: 0.5,
       );
 
@@ -41,19 +40,18 @@ void main() {
         engine: engine,
         selection: selection,
         keyHandler: keyHandler,
-        buildContextMenu: (_, _) => null,
       );
       expect(
         defaults.scrollByMouseWheel,
         defaultMouseScrollAmount * mouseScrollSpeedScale,
       );
       expect(defaults.textSelectionParams!.buildSelectionHandle, isNull);
+      expect(defaults.buildContextMenu, isNotNull);
 
       final styled = buildPdfViewerParams(
         engine: engine,
         selection: selection,
         keyHandler: keyHandler,
-        buildContextMenu: (_, _) => null,
         selectionHandleShape: PdfSelectionHandleShape.circular,
       );
       expect(styled.textSelectionParams!.buildSelectionHandle, isNotNull);

@@ -10,11 +10,9 @@ class FloatingToolbarActions extends StatelessWidget {
     required this.engine,
     required this.pageJumpGroup,
     required this.onTogglePageJump,
-    this.onMarkSelection,
   });
 
   final PdfEngine engine;
-  final VoidCallback? onMarkSelection;
   final Object pageJumpGroup;
   final VoidCallback onTogglePageJump;
 
@@ -38,13 +36,6 @@ class FloatingToolbarActions extends StatelessWidget {
             tooltip: 'Selecionar texto',
             selected: selectionActive,
             onPressed: () => engine.setTool(PdfTool.selection),
-          ),
-          ToolbarButton(
-            key: const ValueKey('create-free-marking'),
-            icon: Icons.highlight_alt,
-            tooltip: 'Marcar seleção',
-            pulseOnTap: true,
-            onPressed: onMarkSelection,
           ),
           const ToolbarDivider(),
           ToolbarButton(
