@@ -102,7 +102,13 @@ features.
     "componentBlur": {
       "floatingToolbar": 16.0,
       "annotationsPanel": 4.0
-    }
+    },
+    "debugEnabled": false,
+    "debugRefreshIntervalMs": 1000,
+    "debugShowFps": true,
+    "debugShowPageLoad": true,
+    "debugShowMemory": true,
+    "debugShowStorage": true
   }
 }
 ```
@@ -140,6 +146,17 @@ São duas telas independentes:
   com o mouse** são ocultas por serem específicas de desktop; a seção de alças
   de seleção só é exibida no celular.
 
+As seções ficam em `presentation/widgets/`:
+
+- `general_settings/`: `appearance_settings.dart`, `discovery_settings.dart`,
+  `viewer_entry_settings.dart`, `debug_settings.dart` e
+  `debug_metrics_settings.dart`.
+- `viewer_settings/`: `document_start_settings.dart`,
+  `context_menu_settings.dart`, `mouse_scroll_settings.dart`,
+  `highlight_settings.dart`, `mobile_selection_handle_settings.dart`,
+  `transparency_settings.dart`, `blur_settings.dart` e
+  `planned_options_settings.dart`.
+
 Cada tela envolve o conteúdo em um `ListenableBuilder` para refletir as
 mudanças do controlador. A Home expõe o botão `open-settings` na AppBar, e o
 `ViewerAppBar` expõe o botão `viewer-settings`; os dois callbacks são ligados no
@@ -169,8 +186,9 @@ mudanças do controlador. A Home expõe o botão `open-settings` na AppBar, e o
   em um `ValueNotifier` injetado no leitor; no `PdfRenderView`, o
   `buildSelectionHandle` só é preenchido quando `isMobilePlatform` é verdadeiro,
   mantendo o desktop com o desenho padrão (`buildSelectionHandle: null`);
-- converte `ViewerHighlightColor` para `MarkingColor` ao criar marcações livres
-  e vinculadas.
+- converte `ViewerHighlightColor` para `MarkingColor` ao criar marcações e, com
+  **Escolher cor antes de marcar** desligada, também ao pintar as marcações
+  livres.
 
 `PdfViewerPage` aplica as opções no `initState` (`PdfEngine.setTool` e
 `ValueNotifier<bool> _isAnnotationsOpen`). O `PdfRenderView` monta o

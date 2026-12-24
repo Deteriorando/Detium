@@ -1,14 +1,13 @@
 # Detium — Documentação
 
-Seja muito bem-vindo à documentação oficial do **Detium**! 🚀
-
-Este projeto tem como objetivo ser uma boa opção de leitura em PDF para desktop
-(Linux e Windows) e mobile, gratuito e de código aberto. Outra coisa que preciso
-deixar claro é que este projeto também tem a pretensão de ser um projeto de carreira.
+O **Detium** é um leitor de PDF gratuito e de código aberto para desktop (Linux
+e Windows) e mobile. É também um projeto de carreira.
 
 ## Visão geral
 
-Muitas pessoas vão falar que já existem ferramentas parecidas ou iguais a um leitor de PDF, porém, este projeto tem um diferencial: ele será focado em trazer ferramentas que melhorem a leitura de um usuário, além de trazer customização também para a interface do programa. Já pensamos em algumas ferramentas diferentes para trazer este projeto, além do básico, como desenhar, marcação, zoom, lupa, e etc.
+Já existem muitos leitores de PDF. O diferencial do Detium é o foco em
+ferramentas que melhoram a leitura e na personalização da interface. Além do
+básico, o projeto contempla ideias como desenho, marcação, zoom e lupa.
 
 > A versão web foi descontinuada: o escopo atual do projeto é desktop (Linux e
 > Windows) e mobile.
@@ -21,12 +20,12 @@ Muitas pessoas vão falar que já existem ferramentas parecidas ou iguais a um l
 - [Anotações de texto](doc_app/ux_annotations.md) — ✅ implementado (JSON local)
 - [Marcações de texto](doc_app/ux_markings.md) — ✅ marcação livre e vinculada (JSON local)
 - [Configurações](doc_app/ux_settings.md) — ✅ telas do app e do visualizador, incluindo cartões e alças mobile
-- [Concorrência e Isolates](doc_app/concurrency.md)
+- [Concorrência na interface](doc_app/concurrency.md)
 
 ### ⚙️ Renderização
 - [Renderizador de PDF](doc_render/renderer.md)
 - [Tratamento de Memória](doc_render/memory_manager.md)
-- [Concorrência e Isolates](doc_render/concurrency.md)
+- [Concorrência na renderização](doc_render/concurrency.md)
 
 ### 🪛 Arquitetura
 - [Feature-first](doc_architecture/feature_first.md)

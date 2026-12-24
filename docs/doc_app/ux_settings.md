@@ -58,8 +58,11 @@ funcionais são:
   sobre o padrão do pdfrx, então o padrão de 40% é cerca de 6 vezes mais rápido
   que o padrão do pdfrx e 100% chega a 15×. A alteração vale na hora para o
   leitor aberto e fica persistida.
-- **Cor do marca-texto:** amarelo, verde, azul ou rosa. A cor escolhida é usada
-  nas novas marcações livres e nas marcações criadas junto com anotações.
+- **Cor do marca-texto:** amarelo, verde, azul ou rosa. É a cor padrão das novas
+  marcações livres e das criadas junto com anotações.
+- **Escolher cor antes de marcar:** desligada, todas as marcações livres usam a
+  cor padrão atual, inclusive as antigas. Ligada, o app pede a cor a cada nova
+  marcação e cada uma mantém a própria. Remover uma marcação não pede cor.
 - **Alças de seleção de texto (somente mobile):** escolha entre **Circular**
   (padrão), **Triangular** e **Quadrada** para os indicadores de ajuste da
   seleção de texto no visualizador. A seção aparece apenas quando

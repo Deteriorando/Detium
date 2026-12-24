@@ -20,8 +20,9 @@ em `data/` e todas as interfaces em `presentation/widgets/`.
    página e pede um nome para a anotação.
 4. Ao salvar, a anotação entra na lista do documento e é gravada no arquivo JSON.
    O mesmo trecho também recebe uma **marcação vinculada** (marca-texto) no PDF,
-   ignorando áreas já marcadas; se tudo já estiver marcado, a marcação existente é
-   mantida. O leitor confirma com a mensagem "Anotação salva.".
+   que assume o que estava marcado como livre. Veja
+   [Marcações de texto](ux_markings.md). O leitor confirma com a mensagem
+   "Anotação salva.".
 5. Toque no **lápis** na AppBar do leitor: o painel lateral direito é ativado como
    uma camada abaixo da AppBar com os cards das anotações do documento atual. Um
    novo toque no lápis desativa o painel.
@@ -30,6 +31,10 @@ em `data/` e todas as interfaces em `presentation/widgets/`.
 7. Para excluir, toque no ícone de **lixeira** no canto do card: a anotação sai do
    painel na hora e é removida do arquivo JSON. As marcações vinculadas a ela também
    são removidas; marcações livres permanecem no PDF.
+
+8. Para excluir todas as anotações do documento, use **Limpar todas** no topo do
+   painel e confirme. Os destaques delas também são removidos; marcações livres e
+   outros documentos são preservados.
 
 ## Painel lateral direito
 
@@ -54,6 +59,7 @@ em `data/` e todas as interfaces em `presentation/widgets/`.
   - **horário de criação estático** (`dd/MM/aaaa HH:mm`), diferente do histórico
     da Home, que usa tempo relativo;
   - o trecho selecionado como prévia (limitado a três linhas).
+- O cabeçalho tem o botão **Limpar todas**, desativado quando não há anotações.
 - O card inteiro é clicável e leva à página correspondente.
 - O botão de lixeira (`Icons.delete_outline`, tooltip **Remover anotação**) no canto
   superior direito do card remove a anotação sem abrir a página, atualizando o painel
@@ -115,6 +121,7 @@ em `data/` e todas as interfaces em `presentation/widgets/`.
 | Fábrica | [`lib/features/annotations/data/annotations_repository_factory.dart`](../../lib/features/annotations/data/annotations_repository_factory.dart) | Cria o repositório JSON local |
 | Painel | [`lib/features/annotations/presentation/widgets/annotations_panel.dart`](../../lib/features/annotations/presentation/widgets/annotations_panel.dart) | Camada lateral direita (`AnnotationsPanel`) com loading, vazio, lista, opacidade do fundo (`opacity`) e desfoque de fundo (`blur`) |
 | Painel mobile | [`lib/mobile/annotations/`](../../lib/mobile/annotations/) | `MobileAnnotationsOverlay` (folha inferior com puxador/fechar) e `MobileAnnotationsPanel` (painel compacto) reutilizando `AnnotationsList` |
+| Limpar todas | [`clear_annotations_button.dart`](../../lib/features/annotations/presentation/widgets/clear_annotations_button.dart) | Botão dos painéis, com confirmação |
 | Card | [`lib/features/annotations/presentation/widgets/annotation_card.dart`](../../lib/features/annotations/presentation/widgets/annotation_card.dart) | Nome, página, horário estático, prévia, toque para abrir e botão de remover |
 | Diálogo | [`lib/features/annotations/presentation/widgets/annotation_name_dialog.dart`](../../lib/features/annotations/presentation/widgets/annotation_name_dialog.dart) | Nome da anotação e prévia do trecho selecionado |
 | Ligação com o app | [`lib/app/controllers/annotations_markings_orchestrator.dart`](../../lib/app/controllers/annotations_markings_orchestrator.dart) | Abre o diálogo, salva a anotação + marcação vinculada, alterna marcação livre, remove em cascata e injeta o painel/callbacks no leitor |

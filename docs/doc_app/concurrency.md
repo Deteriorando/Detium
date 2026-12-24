@@ -1,6 +1,6 @@
 [← Voltar ao índice](../README.md)
 
-# Concorrência e Isolates (Interface)
+# Concorrência na interface
 
 > **Status:** 📝 documenta o estado atual e o plano.
 

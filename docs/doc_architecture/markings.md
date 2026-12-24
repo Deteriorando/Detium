@@ -12,7 +12,7 @@ O sistema tem dois modos, definidos pelo enum `MarkingMode`:
 
 | Modo | Origem | Persistência |
 |---|---|---|
-| `MarkingMode.free` | Botão **Marcar seleção** da barra flutuante ou item **Marcar** do menu de contexto | JSON próprio, sem depender de anotação |
+| `MarkingMode.free` | Item **Marcar** do menu de contexto | JSON próprio, sem depender de anotação |
 | `MarkingMode.annotation` | Criado automaticamente quando uma anotação de texto é salva | JSON próprio, com `annotationId` apontando para a anotação |
 
 A marcação guarda a **geometria da seleção em coordenadas da página PDF**. Assim o
@@ -26,14 +26,20 @@ lib/features/markings/
 ├── data/
 │   ├── json_markings_repository.dart      # <suporte>/markings/markings.json
 │   └── markings_repository_factory.dart   # devolve JsonMarkingsRepository
-└── domain/
-    ├── marking.dart                       # modelo + enums + toJson/fromJson
-    ├── markings_controller.dart           # ChangeNotifier + fila de gravação
-    └── markings_repository.dart           # contrato de persistência
+├── domain/
+│   ├── marking.dart                       # modelo + enums + toJson/fromJson
+│   ├── marking_comparison.dart            # trecho repetido ou tocado
+│   ├── marking_coordinator.dart           # conversão, cor exibida e destaques
+│   ├── marking_entry.dart                 # registro persistido, mesmo inválido
+│   ├── marking_geometry.dart              # subtração de áreas
+│   ├── marking_overlay.dart               # contrato de pintura
+│   ├── markings_controller.dart           # ChangeNotifier + fila de gravação
+│   └── markings_repository.dart           # contrato de persistência
+└── presentation/widgets/                  # painel, card e diálogos
 ```
 
-A feature não tem tela própria: o botão e o item de menu vivem no `viewer`, que
-trabalha apenas com a seleção de texto. A composição com o armazenamento fica em
+O item de menu vive no `viewer`, que trabalha apenas com a seleção de texto. A
+composição com o armazenamento fica em
 `lib/app/controllers/annotations_markings_orchestrator.dart` (criado pelo
 `lib/app/app.dart`), seguindo o mesmo padrão das anotações.
 
@@ -153,6 +159,10 @@ Formato:
 - `remove(id)` remove uma marcação específica.
 - `removeByAnnotationId(annotationId)` remove todas as marcações de uma anotação;
   é usado quando a anotação é excluída pelo painel.
+- `removeForDocument(path)` remove as marcações livres e os registros inválidos,
+  preservando os destaques de anotações.
+- `takeOverFreeAreas(linked)` recorta das marcações livres a área de uma marcação
+  de anotação.
 - `_enqueue` encadeia as escritas para não gravar o mesmo arquivo em paralelo.
 - `flush()` aguarda as gravações pendentes (testes) e `close()` fecha o repositório.
 
@@ -177,31 +187,27 @@ O texto antigo (`selectedText()`) continua disponível para cópia e compatibili
 
 ### 2. Marcação livre
 
-Dois caminhos acionam o mesmo callback:
+O item **Marcar** (`onMark` em `buildPdfSelectionContextMenu`) aciona
+`onConventionalMarking`. Com **Escolher cor antes de marcar** ligada, o
+`PdfRenderView` passa um `pickColor`, que só é chamado quando há algo novo a
+salvar. O `PdfViewerPage` descobre caminho/nome do documento e repassa o
+`SelectionMarkup` a `AnnotationsMarkingsOrchestrator.conventionalMarking`, que
+segue esta ordem:
 
-- **Menu de contexto:** `buildPdfSelectionContextMenu` recebe `onMark` e mostra o
-  item **Marcar** quando há seleção e o app injetou o callback.
-- **Barra flutuante:** o `FloatingToolbar` recebe `onMarkSelection` e desenha o
-  botão `Icons.highlight_alt` com tooltip **Marcar seleção** (chave
-  `create-free-marking`). O `PdfRenderView` entrega o `PdfSelectionController` ao
-  `PdfViewerPage` por `onSelectionControllerCreated`, e o botão usa a seleção atual.
+1. seleção sem retângulos: mostra **"Não foi possível marcar este trecho."**;
+2. mesmo trecho de uma marcação livre: remove
+   (`removeMatchingFreeMarking`);
+3. trecho todo coberto: remove inteiras as marcações livres tocadas pela seleção
+   (`selectionTouchesMarking`); se só houver anotações, mostra **"esta parte do
+   texto já está marcada."**;
+4. caso contrário: pede a cor (se houver `pickColor`) e salva apenas as áreas
+   novas com `MarkingMode.free`.
 
-O `PdfViewerPage` descobre caminho/nome do documento e repassa o `SelectionMarkup` ao
-app. `AnnotationsMarkingsOrchestrator.freeMarking` converte os spans para `MarkingSpan`, consulta
-`MarkingsController.isAlreadyMarked` e:
-
-- se a seleção já estiver marcada, não grava nada e mostra
-  **"esta parte do texto já está marcada."**;
-- se a seleção não tiver retângulos, mostra
-  **"Não foi possível marcar este trecho."**;
-- caso contrário, chama `MarkingsController.add` com `MarkingMode.free` sem exibir
-  popup de sucesso.
-
-Se não houver seleção, o botão mostra **"Selecione um texto para marcar."**.
+`freeMarking` segue as mesmas regras, sempre com a cor padrão.
 
 #### Verificação de marcação repetida
 
-`isSelectionAlreadyMarked` (em `marking.dart`) compara a seleção com as marcações
+`isSelectionAlreadyMarked` (em `marking_comparison.dart`) compara a seleção com as marcações
 do mesmo documento em duas etapas:
 
 1. **Caractere a caractere:** o texto selecionado e o texto de cada marcação são
@@ -218,39 +224,29 @@ documento informado; quando ela detecta um trecho já coberto, o app mostra
 
 #### Alternância da marcação livre (remover ao marcar de novo)
 
-Quando a seleção tem **exatamente os mesmos caracteres** e a mesma geometria de
-uma marcação livre existente, `AnnotationsMarkingsOrchestrator.freeMarking` chama
-`MarkingsController.removeMatchingFreeMarking`. A marcação é removida do estado e
-do JSON, funcionando como alternância (clicar em **Marcar** sobre o mesmo trecho
-liga/desliga o destaque).
-
 `findMatchingMarking` compara os runas sem espaços para exigir igualdade exata dos
 caracteres e confere a cobertura geométrica. `removeMatchingFreeMarking` só age
-quando `marking.mode == MarkingMode.free`; uma marcação vinculada à anotação
-(`MarkingMode.annotation`) retorna `false`, o app mostra o aviso de trecho já
-marcado e a marcação permanece. Marcações vinculadas só são removidas por
-`AnnotationsMarkingsOrchestrator.removeAnnotation` (botão de lixeira do painel) via
-`removeByAnnotationId`.
+quando `marking.mode == MarkingMode.free`. Marcações vinculadas só são removidas
+junto com a anotação, via `removeByAnnotationId`.
+
+`selectionTouchesMarking` exige a mesma página, alguma largura em comum e mais da
+metade da altura da linha, para não atingir a linha vizinha.
 
 #### Remoção das áreas já marcadas
 
-Quando a seleção não é uma repetição exata, mas se sobrepõe a marcações existentes
-(por exemplo, o usuário marca um trecho já destacado e acrescenta caracteres),
-`subtractMarkedAreas` (também em `marking.dart`) subtrai os retângulos já marcados
-dos retângulos da seleção, página a página:
+Quando a seleção se sobrepõe a marcações existentes e traz texto novo,
+`subtractMarkedAreas` (em `marking_geometry.dart`) subtrai os retângulos já
+marcados dos retângulos da seleção, página a página:
 
 - cada retângulo da seleção é dividido em até quatro faixas disjuntas (esquerda,
   direita, baixo e cima) ao remover a interseção com cada retângulo existente;
 - retângulos residuais menores que 0,5 ponto do PDF são descartados para evitar
   fatias de arredondamento;
-- o resultado são apenas os "quadrados" ainda não marcados;
-- se nada sobrar, o app trata como trecho já marcado e mostra o popup sem gravar.
+- o resultado são apenas os "quadrados" ainda não marcados.
 
-`MarkingsController.unmarkedSpans` aplica a subtração somente com as marcações do
-documento atual. `AnnotationsMarkingsOrchestrator.freeMarking` e
-`AnnotationsMarkingsOrchestrator.annotateSelection` passam a salvar em `MarkingSpan`
-apenas essas áreas restantes, de modo que a mesma região nunca é pintada duas vezes
-e o destaque não fica mais escuro a cada marcação.
+Na marcação livre, a subtração considera todas as marcações do documento
+(`MarkingsController.unmarkedSpans`). Na anotação, considera só as de outras
+anotações.
 
 ### 3. Marcação vinculada à anotação
 
@@ -258,10 +254,9 @@ Ao salvar uma anotação, `AnnotationsMarkingsOrchestrator.annotateSelection`:
 
 1. abre o `AnnotationNameDialog` com o texto e a página do `SelectionMarkup`;
 2. chama `AnnotationsController.add` e recebe a anotação criada;
-3. subtrai as áreas já marcadas e, se restar algum quadrado novo, chama
-   `MarkingsController.add` com `MarkingMode.annotation`, `annotationId:
-   annotation.id` e a geometria restante. Se tudo já estiver marcado, mantém a
-   marcação existente sem duplicar.
+3. subtrai apenas as áreas de outras anotações e, se restar algo, salva a
+   marcação com `MarkingMode.annotation` e `annotationId`;
+4. chama `takeOverFreeAreas`, que remove ou recorta as marcações livres cobertas.
 
 Quando a anotação é removida pelo painel,
 `AnnotationsMarkingsOrchestrator.removeAnnotation` remove a anotação e chama
@@ -283,7 +278,10 @@ typedef MarkingOverlayBuilder =
 ```
 
 O app converte as marcações persistidas com
-`AnnotationsMarkingsOrchestrator.buildMarkingOverlay`. O
+`AnnotationsMarkingsOrchestrator.buildMarkingOverlay`, que delega ao
+`MarkingCoordinator`. A cor das marcações livres segue `sharedFreeColor`: a cor
+padrão quando **Escolher cor antes de marcar** está desligada, ou a cor salva de
+cada uma quando está ligada. O
 `PdfRenderView` registra um `pagePaintCallbacks` que, para cada página visível:
 
 1. pergunta ao builder as marcações do documento;
@@ -291,14 +289,20 @@ O app converte as marcações persistidas com
 3. converte cada `PdfRect` com
    `toRect(page: page, scaledPageSize: pageRect.size)` e desloca por
    `pageRect.topLeft`;
-4. pinta com a cor ARGB da marcação.
+4. pinta com a cor ARGB do destaque.
 
 Como o callback é recalculado a cada pintura, o desenho acompanha zoom, scroll e
 relayout sem armazenar a marcação na memória do renderizador.
 
-Quando uma marcação é criada ou removida, o `MarkingsController` notifica o
-`Listenable` passado ao `PdfRenderView`, que reconstrói o `PdfViewer` com os novos
-parâmetros de pintura.
+Quando mudam as marcações ou as configurações, `markingsAppearance`
+(`Listenable.merge` dos dois controllers) avisa o `PdfRenderView`, que reconstrói o
+`PdfViewer` com os novos parâmetros de pintura.
+
+### 5. Ir até a marcação
+
+O card da lista chama `PdfEngine.goToArea` com o primeiro retângulo da marcação.
+O zoom é mantido e, se a linha for mais larga que a tela, o começo do trecho
+continua visível. Sem retângulos, usa `goToPage`.
 
 ## Composição no app
 
@@ -307,9 +311,11 @@ bloquear a UI e libera no `dispose` quando é dono do controller. O
 `AnnotationsMarkingsOrchestrator` coordena o controller e o
 `AppPagesController` injeta no `PdfViewerPage`:
 
-- `markingsListenable: orchestrator.markings`;
+- `markingsListenable: orchestrator.markingsAppearance`;
 - `markingsOverlayBuilder: orchestrator.buildMarkingOverlay`;
-- `onFreeMarking: orchestrator.freeMarking`.
+- `onFreeMarking: orchestrator.freeMarking`;
+- `onConventionalMarking: orchestrator.conventionalMarking`;
+- `markingsManagementPanelBuilder: orchestrator.buildMarkingsManagementPanel`.
 
 O leitor continua conhecendo apenas `Listenable`, `MarkingOverlayBuilder`,
 `SelectionMarkup` e callbacks — sem importar `Marking`, repositório ou controller.
@@ -318,21 +324,18 @@ O leitor continua conhecendo apenas `Listenable`, `MarkingOverlayBuilder`,
 
 | Arquivo | Cobertura |
 |---|---|
-| `test/markings_controller_test.dart` | Serialização do modelo, enums, retângulos inválidos, ordenação, filtros por documento/anotação, remoção vinculada, persistência JSON, criação durante a carga, verificação caractere a caractere/geométrica de marcação repetida, subtração das áreas já marcadas e alternância/remoção apenas de marcação livre |
-| `test/json_markings_repository_test.dart` | Caminho `markings/markings.json`, conteúdo versionado, persistência entre instâncias, tolerância a itens/arquivo inválidos |
-| `test/widget_test.dart` | Botão **Marcar seleção** da barra flutuante |
-| `test/annotations_widget_test.dart` | Painel delegando a remoção ao callback do app (usado para remover marcações vinculadas) |
-| `test/annotations_markings_orchestrator_test.dart` | Criação de anotação com marcação vinculada, remoção em cascata e alternância de marcação livre |
-| `test/pdf_selection_controller_test.dart` | `selectedMarkup()` seguro sem documento |
+| `test/features/markings/markings_controller_test.dart` | Modelo, filtros, persistência, trecho repetido, subtração de áreas e remoção |
+| `test/features/markings/json_markings_repository_test.dart` | Caminho, conteúdo versionado e tolerância a arquivo inválido |
+| `test/features/markings/markings_management_panel_test.dart` | Clique no card, lixeira e ponto de foco ao navegar |
+| `test/app/annotations_markings_orchestrator_test.dart` | Marcação vinculada, anotação assumindo trecho livre, remoção sem pedir cor e sincronização de cores |
+| `test/app/clear_annotations_and_markings_test.dart` | **Limpar todas** nas marcações e nas anotações |
 
 ## Como estender
 
-- **Escolher cores:** o seletor já existe na tela **Configurações do
-  visualizador** e é aplicado no callback `highlightColor` do
-  `AnnotationsMarkingsOrchestrator` ao chamar `MarkingsController.add`. Novas cores
-  podem ser adicionadas aos dois enums mantendo os mesmos nomes.
-- **Remover/editar marcação:** crie uma lista de marcações ou um menu sobre o
-  retângulo e use `MarkingsController.remove(id)`. O `Listenable` já repinta o PDF.
+- **Novas cores:** adicione aos dois enums (`ViewerHighlightColor` e
+  `MarkingColor`) mantendo os mesmos nomes.
+- **Editar marcação:** a lista já permite localizar e remover; uma edição de cor
+  pode partir do card e do `MarkingsController`.
 - **Desenho livre/borracha:** o contrato `MarkingOverlaySpan` pode ser estendido com
   outros tipos de geometria, mantendo o `viewer` desacoplado do armazenamento.
 - **Novo armazenamento:** implemente `MarkingsRepository` e ajuste
@@ -340,7 +343,7 @@ O leitor continua conhecendo apenas `Listenable`, `MarkingOverlayBuilder`,
 
 ## Limitações atuais
 
-- Sem borracha e sem edição de marcações existentes (a cor é definida nas configurações).
+- Sem borracha e sem edição de marcações existentes.
 - A marcação cobre o texto selecionado; não há edição do trecho ou da geometria.
 - PDFs escaneados sem camada de texto não geram marcação de texto.
 - A geometria usa as coordenadas do PDF; mudanças de rotação da página não são

@@ -13,7 +13,7 @@ qualquer zoom.
 
 | Modo | Como é criado | O que acontece ao remover |
 |---|---|---|
-| **Livre** | Botão **Marcar seleção** na barra flutuante ou item **Marcar** no menu de contexto | Permanece no PDF; não depende de anotação |
+| **Livre** | Item **Marcar** no menu de contexto | Permanece no PDF; não depende de anotação |
 | **Vinculado à anotação** | Automaticamente ao salvar uma anotação de texto | É removido junto da anotação |
 
 O modo fica salvo no campo `mode` (`free`/`annotation`). No modo vinculado, o campo
@@ -23,35 +23,54 @@ O modo fica salvo no campo `mode` (`free`/`annotation`). No modo vinculado, o ca
 
 1. Abra um PDF e ative a ferramenta **Selecionar texto** na barra flutuante.
 2. Selecione um trecho.
-3. Para uma marcação livre:
-   - clique no botão de marca-texto (`Icons.highlight_alt`, tooltip
-     **Marcar seleção**) na barra flutuante; ou
-   - abra o menu de contexto e escolha **Marcar**.
-4. O destaque aparece imediatamente. Se a seleção incluir texto já marcado, os
-   quadrados já cobertos são ignorados e só as áreas novas são destacadas — não há
-   sobreposição nem escurecimento acumulado.
-   - Se a seleção corresponder exatamente a uma **marcação livre**, clicar em
-     **Marcar** de novo remove a marcação (alterna liga/desliga).
-   - Se a seleção já estiver toda coberta por outras marcações (por exemplo, só um
-     trecho de uma marcação livre maior ou uma marcação vinculada a anotação), o
-     app mostra **"esta parte do texto já está marcada."**.
-5. Para criar uma anotação já com marcação, escolha **Anotar** no menu de contexto,
-   dê um nome e salve. A anotação e o destaque são criados juntos; áreas já marcadas
-   são ignoradas e, se o trecho inteiro já estiver marcado, a anotação é salva e a
-   marcação existente é mantida. Marcações vinculadas a anotações não são removidas
-   ao marcar o trecho de novo: só saem quando a anotação é excluída pelo botão de
-   lixeira do painel.
+3. Para uma marcação livre, abra o menu de contexto e escolha **Marcar**. Com
+   **Escolher cor antes de marcar** ligada, o app pede a cor antes de salvar.
+4. O destaque aparece imediatamente. O mesmo item também remove:
+   - se a seleção corresponder a uma **marcação livre**, ela é removida;
+   - se o trecho já estiver todo marcado (por exemplo, só uma parte de uma
+     marcação maior), as marcações livres sob a seleção são removidas
+     **inteiras**;
+   - se o trecho pertencer só a anotações, o app mostra **"esta parte do texto já
+     está marcada."** e o destaque permanece;
+   - se a seleção misturar texto marcado e não marcado, apenas a parte nova é
+     destacada, sem sobreposição nem escurecimento acumulado.
 
-Se o botão for acionado sem seleção, o app mostra **"Selecione um texto para
-marcar."**. Se a seleção não tiver geometria utilizável, mostra **"Não foi possível
+   Para remover ou para mostrar o aviso, a cor nunca é pedida.
+5. Para criar uma anotação já com marcação, escolha **Anotar** no menu de contexto,
+   dê um nome e salve. A anotação e o destaque são criados juntos. A anotação
+   **assume** o que estava marcado como livre: a marcação livre totalmente coberta
+   é removida e a parcialmente coberta fica só com o que sobrou. Áreas de outra
+   anotação são ignoradas. Ao excluir a anotação, a marcação livre antiga não
+   volta.
+
+## Gerenciar marcações
+
+O botão **Gerenciar marcações** na AppBar do leitor abre a lista do documento
+atual (painel lateral no desktop, folha inferior no celular).
+
+- A lista mostra as marcações livres e os registros antigos ou inválidos. Os
+  destaques de anotações não aparecem nela.
+- Tocar em um card fecha o painel e leva ao começo do trecho, mantendo o zoom.
+  Registros inválidos não são clicáveis; sem geometria salva, o leitor vai apenas
+  até a página.
+- A lixeira do card remove só aquela marcação.
+- **Limpar todas** pede confirmação e remove as marcações livres e os registros
+  inválidos do documento. Destaques de anotações e outros documentos são
+  preservados.
+
+Se a seleção não tiver geometria utilizável, o app mostra **"Não foi possível
 marcar este trecho."**.
 
 ## Aparência
 
-- O destaque usa a cor escolhida em **Configurações → Visualizador → Marca-texto**
-  (amarelo por padrão), aplicada com transparência sobre o texto.
-- O modelo também prevê verde, azul e rosa; a escolha vale para as próximas
-  marcações livres e vinculadas.
+- As cores disponíveis são amarelo (padrão), verde, azul e rosa, aplicadas com
+  transparência sobre o texto. A cor padrão fica em **Configurações →
+  Visualizador → Marca-texto**.
+- Com **Escolher cor antes de marcar** **desligada**, todas as marcações livres,
+  inclusive as antigas, são exibidas na cor padrão atual.
+- Com a opção **ligada**, cada marcação livre é exibida na própria cor.
+- A cor salva no JSON não muda ao alternar a opção.
+- Destaques de anotações mantêm a cor com que foram criados.
 - Ainda não há borracha ou edição da marcação.
 
 ## Persistência
@@ -103,9 +122,10 @@ Exemplo de conteúdo:
 - A anotação continua sendo o registro nomeado com texto, página e horário no painel
   lateral.
 - A marcação é o destaque visual no PDF.
-- Ao excluir uma anotação pelo painel, as marcações vinculadas também são removidas.
-- Marcações livres não aparecem no painel de anotações; elas apenas permanecem
-  pintadas no documento.
+- Ao excluir anotações pelo painel (uma ou **Limpar todas**), as marcações
+  vinculadas também são removidas.
+- Marcações livres não aparecem no painel de anotações, e destaques de anotações
+  não aparecem na lista de marcações.
 
 ## Componentes e arquivos
 
@@ -119,17 +139,19 @@ Exemplo de conteúdo:
 | Seleção com geometria | [`lib/features/viewer/domain/selection/selection_markup.dart`](../../lib/features/viewer/domain/selection/selection_markup.dart) | `SelectionMarkup`/`SelectionSpan` com os retângulos da seleção |
 | Leitura da seleção | [`lib/features/viewer/presentation/selection/pdf_selection_controller.dart`](../../lib/features/viewer/presentation/selection/pdf_selection_controller.dart) | `selectedMarkup()` e ações de cópia/seleção |
 | Menu | [`lib/features/viewer/presentation/selection/pdf_selection_menu.dart`](../../lib/features/viewer/presentation/selection/pdf_selection_menu.dart) | Itens **Marcar**, **Anotar**, **Copiar** e **Selecionar tudo**; no mobile **Marcar** é um ícone da caixa compacta e **Anotar** fica nos três pontinhos |
-| Botão | [`lib/features/viewer/presentation/widgets/floating_toolbar.dart`](../../lib/features/viewer/presentation/widgets/floating_toolbar.dart) | Botão **Marcar seleção** (chave `create-free-marking`) |
+| Comparação e geometria | [`marking_comparison.dart`](../../lib/features/markings/domain/marking_comparison.dart) e [`marking_geometry.dart`](../../lib/features/markings/domain/marking_geometry.dart) | Trecho repetido ou tocado pela seleção e subtração de áreas |
+| Cor e destaques | [`marking_coordinator.dart`](../../lib/features/markings/domain/marking_coordinator.dart) | Converte a seleção, decide a cor exibida e monta os destaques |
+| Lista | [`lib/features/markings/presentation/widgets/`](../../lib/features/markings/presentation/widgets/) | Painel, card, diálogo de cor e confirmação de limpeza |
 | Pintura | [`lib/features/markings/domain/marking_overlay.dart`](../../lib/features/markings/domain/marking_overlay.dart) e [`render/pdf_render_view.dart`](../../lib/features/viewer/presentation/render/pdf_render_view.dart) | `MarkingOverlaySpan`, `MarkingOverlayBuilder` e `pagePaintCallbacks` |
 | Composição | [`lib/app/controllers/annotations_markings_orchestrator.dart`](../../lib/app/controllers/annotations_markings_orchestrator.dart) | Converte a seleção, salva marcação livre/vinculada, remove em cascata e injeta a pintura no leitor |
 
 ## Limitações atuais
 
-- Sem borracha ou edição da marcação; a cor é escolhida na tela de configurações.
+- Sem borracha ou edição da marcação (a cor não pode ser trocada pelo card).
+- Uma marcação livre recortada por uma anotação continua exibindo o texto
+  original inteiro no card.
 - PDFs escaneados sem camada de texto não permitem seleção (e, portanto, não geram
   marcação).
-- Não há lista/painel de marcações; a remoção de uma marcação livre ainda não tem
-  interface.
 - A marcação é vinculada ao caminho local do PDF; mover o arquivo faz o app tratá-lo
   como outro documento.
 

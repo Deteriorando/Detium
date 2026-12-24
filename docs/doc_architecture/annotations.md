@@ -171,11 +171,12 @@ some com o card na hora) e enfileira a regravação do JSON.
   callback do app. O app abre o `AnnotationNameDialog`, que valida nome não vazio
   (máximo 80 caracteres), mostra prévia do trecho e página, e devolve o nome aparado.
 - Depois de salvar a anotação,
-  `AnnotationsMarkingsOrchestrator.annotateSelection` chama
-  `MarkingsController.unmarkedSpans` para descontar as áreas já marcadas. Se restar
-  algum retângulo novo, chama `MarkingsController.add` com `MarkingMode.annotation` e
-  o id da anotação; se tudo já estiver marcado, mantém a marcação existente sem
-  duplicar. A remoção da anotação remove as marcações vinculadas.
+  `AnnotationsMarkingsOrchestrator.annotateSelection` desconta só as áreas de
+  outras anotações, cria a marcação `MarkingMode.annotation` e chama
+  `takeOverFreeAreas` para recortar as marcações livres. A remoção da anotação
+  remove as marcações vinculadas.
+- `ClearAnnotationsButton`, usado nos painéis desktop e mobile, pede confirmação e
+  remove as anotações do documento uma a uma pelo mesmo `onRemove` dos cards.
 
 ## Testes
 

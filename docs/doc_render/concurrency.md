@@ -1,6 +1,6 @@
 [← Voltar ao índice](../README.md)
 
-# Concorrência e Isolates (Renderização)
+# Concorrência na renderização
 
 > **Status:** 📝 estado atual + plano.
 

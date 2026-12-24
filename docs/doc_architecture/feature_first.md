@@ -128,7 +128,20 @@ lib/
     │           ├── settings_section.dart
     │           ├── viewer_settings_view.dart
     │           ├── general_settings/
+    │           │   ├── appearance_settings.dart
+    │           │   ├── debug_metrics_settings.dart
+    │           │   ├── debug_settings.dart
+    │           │   ├── discovery_settings.dart
+    │           │   └── viewer_entry_settings.dart
     │           └── viewer_settings/
+    │               ├── blur_settings.dart
+    │               ├── context_menu_settings.dart
+    │               ├── document_start_settings.dart
+    │               ├── highlight_settings.dart
+    │               ├── mobile_selection_handle_settings.dart
+    │               ├── mouse_scroll_settings.dart
+    │               ├── planned_options_settings.dart
+    │               └── transparency_settings.dart
     └── viewer/
         ├── data/
         │   └── pdf_file_picker.dart  # seletor + validações do PDF
