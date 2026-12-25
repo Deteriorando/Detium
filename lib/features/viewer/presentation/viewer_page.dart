@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:path/path.dart' as p;
 import 'package:pdfrx/pdfrx.dart' show PdfRect;
 
+import '../../drawing/domain/drawing_controller.dart';
 import '../../../core/widgets/floating_message.dart';
 import '../../markings/domain/marking.dart';
 import '../../markings/domain/marking_overlay.dart';
@@ -81,6 +82,7 @@ class PdfViewerPage extends StatefulWidget {
     this.onDocumentOpened,
     this.onProgressChanged,
     this.annotationsPanelBuilder,
+    this.drawingController,
     this.markingsManagementPanelBuilder,
     this.onAnnotateSelection,
     this.markingsListenable,
@@ -113,6 +115,9 @@ class PdfViewerPage extends StatefulWidget {
 
   /// Constrói o painel lateral direito de anotações (injetado pelo app).
   final AnnotationsPanelBuilder? annotationsPanelBuilder;
+
+  /// Desenho sobre o PDF; nulo esconde a ferramenta.
+  final DrawingController? drawingController;
 
   /// Constrói o painel de gerenciamento das marcações do documento atual.
   final MarkingsManagementPanelBuilder? markingsManagementPanelBuilder;
@@ -415,6 +420,7 @@ class _PdfViewerPageState extends State<PdfViewerPage> {
       performanceMonitor: _performanceMonitor,
       overlayAppearance: widget.overlayAppearance,
       annotationsPanelBuilder: widget.annotationsPanelBuilder,
+      drawingController: widget.drawingController,
       onToggleAnnotations: _toggleAnnotations,
       onCloseAnnotations: _closeAnnotations,
       onShowAnnotations: _showAnnotations,

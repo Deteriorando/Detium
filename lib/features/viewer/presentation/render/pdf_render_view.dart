@@ -11,6 +11,10 @@ import '../../../../core/platform/app_platform.dart';
 import '../../../../core/widgets/floating_message.dart';
 import '../../domain/overlay_appearance.dart';
 import '../../domain/pdf_engine.dart';
+import '../../domain/pdf_tool.dart';
+import '../../../drawing/presentation/drawing_input_layer.dart';
+import '../../../drawing/presentation/drawing_paint.dart';
+import '../../../drawing/presentation/drawing_scope.dart';
 import '../../domain/selection/selection_markup.dart';
 import '../../domain/selection_handle_shape.dart';
 import '../selection/pdf_selection_controller.dart';
@@ -110,7 +114,7 @@ class _PdfRenderViewState extends State<PdfRenderView> {
     return [
       _engine.isLoading,
       _engine.hasDocument,
-      _engine.isSelection,
+      _engine.tool,
       _engine.documentRevision,
       _engine.pdfFile?.path ?? '-',
     ].join('|');
@@ -314,6 +318,12 @@ class _PdfRenderViewState extends State<PdfRenderView> {
   /// Parâmetros comuns: orçamento de cache de páginas, seleção de texto e
   /// callbacks de ciclo de vida do documento.
   PdfViewerParams _params() {
+    final drawing = DrawingScope.maybeOf(context);
+    final path = _engine.pdfFile?.path;
+    final markingPaint = buildMarkingPaintCallbacks(
+      builder: widget.markingsOverlayBuilder,
+      documentPath: path,
+    );
     return buildPdfViewerParams(
       engine: _engine,
       selection: _selection,
@@ -325,10 +335,12 @@ class _PdfRenderViewState extends State<PdfRenderView> {
       selectionHandleShape: isMobilePlatform
           ? widget.selectionHandleShape?.value
           : null,
-      pagePaintCallbacks: buildMarkingPaintCallbacks(
-        builder: widget.markingsOverlayBuilder,
-        documentPath: _engine.pdfFile?.path,
-      ),
+      // O desenho vem por último para cobrir o marca-texto.
+      pagePaintCallbacks: [
+        ...?markingPaint,
+        if (drawing != null && path != null)
+          buildDrawingPaintCallback(drawing, path),
+      ],
     );
   }
 
@@ -376,13 +388,26 @@ class _PdfRenderViewState extends State<PdfRenderView> {
     }
     final revision = _engine.documentRevision;
 
+    final drawing = DrawingScope.maybeOf(context);
+
     return _withInteraction(
-      PdfViewer.file(
-        file.path,
-        key: ValueKey('file-$revision-${file.path}'),
-        controller: _engine.pdfViewerController,
-        params: _params(),
-        initialPageNumber: _engine.initialPage,
+      Stack(
+        fit: StackFit.expand,
+        children: [
+          PdfViewer.file(
+            file.path,
+            key: ValueKey('file-$revision-${file.path}'),
+            controller: _engine.pdfViewerController,
+            params: _params(),
+            initialPageNumber: _engine.initialPage,
+          ),
+          if (drawing != null && _engine.tool == PdfTool.draw)
+            DrawingInputLayer(
+              controller: drawing,
+              viewer: _engine.pdfViewerController,
+              documentPath: file.path,
+            ),
+        ],
       ),
     );
   }

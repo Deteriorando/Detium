@@ -12,6 +12,8 @@ import '../features/history/domain/reading_history.dart';
 import '../features/home/presentation/home_page.dart';
 import '../features/library/data/library_repository_factory.dart';
 import '../features/library/domain/library_controller.dart';
+import '../features/drawing/data/json_drawings_repository.dart';
+import '../features/drawing/domain/drawing_controller.dart';
 import '../features/markings/data/markings_repository_factory.dart';
 import '../features/markings/domain/marking.dart';
 import '../features/markings/domain/markings_controller.dart';
@@ -34,6 +36,7 @@ class DetiumApp extends StatefulWidget {
     this.pickPdf,
     this.annotations,
     this.markings,
+    this.drawings,
     this.settings,
     this.library,
     this.discoveryController,
@@ -53,6 +56,7 @@ class DetiumApp extends StatefulWidget {
   /// Controlador de marcações injetável (testes). Em produção usa JSON no
   /// diretório de suporte do app (desktop/mobile).
   final MarkingsController? markings;
+  final DrawingController? drawings;
 
   /// Controlador de preferências injetável (testes). Em produção usa JSON no
   /// diretório de suporte do app (desktop/mobile).
@@ -78,6 +82,7 @@ class _DetiumAppState extends State<DetiumApp> {
   late final bool _ownsAnnotations;
   late final MarkingsController _markings;
   late final bool _ownsMarkings;
+  late final DrawingController _drawings;
   late final SettingsController _settingsController;
   late final bool _ownsSettings;
   late final LibraryController _library;
@@ -119,6 +124,11 @@ class _DetiumAppState extends State<DetiumApp> {
         widget.markings ??
         MarkingsController(repository: createMarkingsRepository());
     unawaited(_markings.load());
+
+    _drawings =
+        widget.drawings ??
+        DrawingController(repository: JsonDrawingsRepository());
+    unawaited(_drawings.load());
 
     _ownsSettings = widget.settings == null;
     _settingsController =
@@ -187,6 +197,7 @@ class _DetiumAppState extends State<DetiumApp> {
       overlayAppearance: _overlayAppearance,
       selectionHandleShape: _selectionHandleShape,
       pickDirectory: _pickDirectory,
+      drawings: _drawings,
     );
   }
 
@@ -283,6 +294,7 @@ class _DetiumAppState extends State<DetiumApp> {
     if (_ownsHistory) _history.dispose();
     if (_ownsAnnotations) _annotations.dispose();
     if (_ownsMarkings) _markings.dispose();
+    if (widget.drawings == null) _drawings.dispose();
     if (_ownsLibrary) _library.dispose();
     if (_ownsDiscovery) _discoveryController?.dispose();
     _settingsController.removeListener(_syncPerformanceConfig);

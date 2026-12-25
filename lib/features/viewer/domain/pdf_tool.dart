@@ -1,2 +1,2 @@
 /// Ferramentas de interação do visualizador disponíveis na barra flutuante.
-enum PdfTool { pan, selection }
+enum PdfTool { pan, selection, draw }

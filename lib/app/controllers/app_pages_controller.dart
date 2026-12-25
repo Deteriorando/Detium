@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/foundation.dart' show ValueListenable;
 import 'package:material_ui/material_ui.dart';
 
+import '../../features/drawing/domain/drawing_controller.dart';
 import '../../features/discovery/data/directory_picker.dart';
 import '../../features/discovery/domain/pdf_discovery.dart';
 import '../../features/history/domain/reading_history_entry.dart';
@@ -36,6 +37,7 @@ class AppPagesController {
     required this.overlayAppearance,
     this.selectionHandleShape,
     this.pickDirectory,
+    this.drawings,
   });
 
   final GlobalKey<NavigatorState> navigatorKey = GlobalKey<NavigatorState>();
@@ -50,6 +52,7 @@ class AppPagesController {
   final ValueListenable<ViewerOverlayAppearance> overlayAppearance;
   final ValueListenable<PdfSelectionHandleShape>? selectionHandleShape;
   final PickDirectoryCallback? pickDirectory;
+  final DrawingController? drawings;
 
   /// Abre a tela geral de configurações.
   void openSettings() {
@@ -162,6 +165,7 @@ class AppPagesController {
       onDocumentOpened: historyRecorder.recordOpened,
       onProgressChanged: historyRecorder.updateProgress,
       annotationsPanelBuilder: annotationsOrchestrator.buildAnnotationsPanel,
+      drawingController: drawings,
       markingsManagementPanelBuilder:
           annotationsOrchestrator.buildMarkingsManagementPanel,
       onAnnotateSelection: annotationsOrchestrator.annotateSelection,

@@ -1,6 +1,9 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../../domain/overlay_appearance.dart';
+import '../../../drawing/presentation/drawing_bar.dart';
+import '../../../drawing/presentation/drawing_scope.dart';
+import '../../domain/pdf_tool.dart';
 import '../pdf_engine_provider.dart';
 import 'floating_toolbar_actions.dart';
 import 'page_jump_card.dart';
@@ -28,6 +31,7 @@ class _FloatingToolbarState extends State<FloatingToolbar> {
   static final Object _pageJumpGroup = Object();
 
   bool _pageJumpOpen = false;
+  bool _drawingBarOpen = false;
 
   void _togglePageJump() {
     setState(() => _pageJumpOpen = !_pageJumpOpen);
@@ -46,6 +50,7 @@ class _FloatingToolbarState extends State<FloatingToolbar> {
   @override
   Widget build(BuildContext context) {
     final engine = PdfEngineProvider.of(context);
+    final drawing = DrawingScope.maybeOf(context);
 
     final toolbar = OverlayBlur(
       blur: widget.blur,
@@ -70,32 +75,53 @@ class _FloatingToolbarState extends State<FloatingToolbar> {
             engine: engine,
             pageJumpGroup: _pageJumpGroup,
             onTogglePageJump: _togglePageJump,
+            drawingTool: drawing?.tool,
+            onToggleDrawingBar: () =>
+                setState(() => _drawingBarOpen = !_drawingBarOpen),
           ),
         ),
       ),
     );
 
     final showPageJump = _pageJumpOpen && engine.pageCount > 0;
-    if (!showPageJump) return toolbar;
+    final path = engine.pdfFile?.path;
 
+    // A estrutura é sempre a mesma e a barra de desenho é centralizada, então
+    // abrir qualquer cartão não desloca a toolbar.
     return Column(
       mainAxisSize: MainAxisSize.min,
-      crossAxisAlignment: CrossAxisAlignment.end,
       children: [
-        TapRegion(
-          groupId: _pageJumpGroup,
-          onTapOutside: (_) => _closePageJump(),
-          child: Padding(
+        if (_drawingBarOpen && drawing != null && path != null)
+          Padding(
             padding: const EdgeInsets.only(bottom: 8),
-            child: PageJumpCard(
-              currentPage: engine.pageNumber,
-              pageCount: engine.pageCount,
-              onJump: _jumpToPage,
-              onCancel: _closePageJump,
+            child: DrawingBar(
+              controller: drawing,
+              documentPath: path,
+              page: engine.pageNumber,
+              onToolChosen: () => engine.setTool(PdfTool.draw),
             ),
           ),
+        Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.end,
+          children: [
+            if (showPageJump)
+              TapRegion(
+                groupId: _pageJumpGroup,
+                onTapOutside: (_) => _closePageJump(),
+                child: Padding(
+                  padding: const EdgeInsets.only(bottom: 8),
+                  child: PageJumpCard(
+                    currentPage: engine.pageNumber,
+                    pageCount: engine.pageCount,
+                    onJump: _jumpToPage,
+                    onCancel: _closePageJump,
+                  ),
+                ),
+              ),
+            toolbar,
+          ],
         ),
-        toolbar,
       ],
     );
   }

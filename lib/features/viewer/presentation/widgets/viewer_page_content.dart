@@ -6,6 +6,8 @@ import '../../../../core/platform/app_platform.dart';
 import '../../../../core/widgets/blocking_wait_overlay.dart';
 import '../../../../core/widgets/waiting_messages.dart';
 import '../../../../mobile/annotations/mobile_annotations_overlay.dart';
+import '../../../drawing/domain/drawing_controller.dart';
+import '../../../drawing/presentation/drawing_scope.dart';
 import '../../../markings/domain/marking_overlay.dart';
 import '../../domain/overlay_appearance.dart';
 import '../../domain/pdf_engine.dart';
@@ -54,6 +56,7 @@ class ViewerPageContent extends StatelessWidget {
     required this.contextMenuFollowsPdf,
     required this.onOpenSettings,
     this.selectionHandleShape,
+    this.drawingController,
   });
 
   static const double _annotationsPanelWidth = 360;
@@ -85,6 +88,7 @@ class ViewerPageContent extends StatelessWidget {
   final ValueListenable<bool>? contextMenuFollowsPdf;
   final ValueListenable<PdfSelectionHandleShape>? selectionHandleShape;
   final VoidCallback? onOpenSettings;
+  final DrawingController? drawingController;
 
   String? _currentDocumentId() => engine.pdfFile?.path;
 
@@ -109,6 +113,12 @@ class ViewerPageContent extends StatelessWidget {
       },
       child: child,
     );
+  }
+
+  Widget _withDrawing(Widget child) {
+    final controller = drawingController;
+    if (controller == null) return child;
+    return DrawingScope(controller: controller, child: child);
   }
 
   @override
@@ -148,7 +158,7 @@ class ViewerPageContent extends StatelessWidget {
                     ),
                     body: SafeArea(
                       top: false,
-                      child: _withPanelCategories(Stack(
+                      child: _withDrawing(_withPanelCategories(Stack(
                         children: [
                           Positioned.fill(
                             child: RepaintBoundary(
@@ -224,7 +234,7 @@ class ViewerPageContent extends StatelessWidget {
                               width: _annotationsPanelWidth,
                             ),
                         ],
-                      )),
+                      ))),
                     ),
                   ),
                 ),
