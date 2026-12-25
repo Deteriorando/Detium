@@ -302,11 +302,15 @@ Quando mudam as marcações ou as configurações, `markingsAppearance`
 (`Listenable.merge` dos dois controllers) avisa o `PdfRenderView`, que reconstrói o
 `PdfViewer` com os novos parâmetros de pintura.
 
-### 5. Ir até a marcação
+### 5. Ir até a marcação ou anotação
 
-O card da lista chama `PdfEngine.goToArea` com o primeiro retângulo da marcação.
-O zoom é mantido e, se a linha for mais larga que a tela, o começo do trecho
-continua visível. Sem retângulos, usa `goToPage`.
+O clique em um card de marcação ou de anotação passa pelo mesmo caminho no
+`AnnotationsMarkingsOrchestrator`: ele resolve o destino e envia página + primeiro
+retângulo via `PdfNavigationCallback`. Para uma anotação, usa a marcação vinculada
+(`markings.forAnnotation`); sem marcação vinculada ou geometria, envia a página
+salva. No leitor, `_navigateTo` fecha o painel e chama `PdfEngine.goToArea` com o
+primeiro retângulo; o zoom é mantido e, se a linha for mais larga que a tela, o
+começo do trecho continua visível. Sem retângulos, usa `goToPage`.
 
 ## Composição no app
 
@@ -331,7 +335,7 @@ O leitor continua conhecendo apenas `Listenable`, `MarkingOverlayBuilder`,
 | `test/features/markings/markings_controller_test.dart` | Modelo, filtros, persistência, trecho repetido, subtração de áreas e remoção |
 | `test/features/markings/json_markings_repository_test.dart` | Caminho, conteúdo versionado e tolerância a arquivo inválido |
 | `test/features/markings/markings_management_panel_test.dart` | Clique no card, lixeira e ponto de foco ao navegar |
-| `test/app/annotations_markings_orchestrator_test.dart` | Marcação vinculada, anotação assumindo trecho livre, remoção sem pedir cor e sincronização de cores |
+| `test/app/annotations_markings_orchestrator_test.dart` | Marcação vinculada, anotação assumindo trecho livre, remoção sem pedir cor, sincronização de cores e navegação compartilhada de marcações/anotações ao trecho ou página |
 | `test/app/clear_annotations_and_markings_test.dart` | **Limpar todas** nas marcações e nas anotações |
 
 ## Como estender

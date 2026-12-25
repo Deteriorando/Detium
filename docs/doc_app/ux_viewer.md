@@ -22,7 +22,7 @@
 | Alças de seleção (mobile) | No celular, o formato das alças de seleção é configurável em **Configurações do visualizador → Alças de seleção de texto** (Circular padrão, Triangular ou Quadrada) via `PdfTextSelectionParams.buildSelectionHandle`. No desktop a configuração não aparece e o `buildSelectionHandle` permanece nulo (desenho padrão do pdfrx) |
 | Copiar texto | Menu de contexto (botão direito) e `Ctrl/Cmd+C` copiam a seleção mantendo-a ativa, com aviso "Texto copiado." em card flutuante com fade; `Ctrl/Cmd+A` seleciona tudo e `Esc` limpa; PDFs sem permissão de cópia mostram "Este PDF não permite copiar texto." |
 | Menu de contexto | Itens próprios em português ("Marcar", "Anotar", "Copiar" e "Selecionar tudo") via `buildContextMenu`. No **desktop**, painel amplo com ícones e rótulos, espaçamento entre botões, divisor entre anotações e ações de cópia/seleção e cores do tema claro/escuro; a posição é configurável em **Configurações do visualizador** para seguir o PDF (acompanhando o trecho ao rolar/arrastar, inclusive saindo da área visível sem grudar na toolbar) ou ficar fixa na tela. No **mobile**, caixa compacta somente com ícones de copiar, marcar, selecionar tudo e três pontinhos, com ações extras (como "Anotar") no menu dos três pontinhos; ela aparece acima da seleção, desce quando falta espaço em cima e centraliza na área visível em seleções grandes demais para caber acima ou abaixo, sumindo enquanto o usuário arrasta as alças de seleção. Em ambos os modos ignora arrastos e o menu só fecha com clique fora, ação escolhida ou `Esc` |
-| Anotações | Seleção de texto → **Anotar** no menu de contexto abre o diálogo de nome e salva em `<suporte>/annotations/annotations.json`; o lápis na AppBar abre o painel lateral direito no desktop ou uma folha inferior no celular (`MobileAnnotationsOverlay`/`MobileAnnotationsPanel`), com cards (nome, página e horário estático) que navegam à página salva. Cada anotação também cria uma marcação vinculada. Detalhes em [Anotações de texto](ux_annotations.md) |
+| Anotações | Seleção de texto → **Anotar** no menu de contexto abre o diálogo de nome e salva em `<suporte>/annotations/annotations.json`; o lápis na AppBar abre o painel lateral direito no desktop ou uma folha inferior no celular (`MobileAnnotationsOverlay`/`MobileAnnotationsPanel`), com cards (nome, página e horário estático) que navegam até o trecho da marcação vinculada (ou à página salva, sem geometria). Cada anotação também cria uma marcação vinculada. Detalhes em [Anotações de texto](ux_annotations.md) |
 | Marcações (marca-texto) | Seleção → **Marcar** no menu de contexto cria ou remove um destaque livre; a AppBar abre a lista de marcações; salvar uma anotação cria um destaque vinculado. A geometria é persistida em `<suporte>/markings/markings.json` e repintada sobre o PDF em qualquer zoom. Detalhes em [Marcações de texto](ux_markings.md) |
 | Zoom | Botões −/+ em passos de 25%, faixa de 100% a 300%; clicar no percentual volta a 100% |
 | Zoom pelo teclado | `Ctrl/Cmd +` (`=` ou `+` do teclado numérico) aumenta, `Ctrl/Cmd -` diminui e `Ctrl/Cmd 0` volta a 100%, usando os mesmos passos e limites da barra, com o viewer ou os botões focados |
@@ -36,7 +36,7 @@
 |---|---|---|
 | Página | [`lib/features/viewer/presentation/viewer_page.dart`](../../lib/features/viewer/presentation/viewer_page.dart) | Scaffold, AppBar com lápis que ativa/desativa as anotações, escolhe `AnnotationsOverlay` (desktop) ou `MobileAnnotationsOverlay` (celular) no `Stack` do corpo, composição do viewer + barra, bloqueio na troca de PDF, callbacks e debounce da página |
 | Painel mobile | [`lib/mobile/annotations/mobile_annotations_overlay.dart`](../../lib/mobile/annotations/mobile_annotations_overlay.dart) | Folha inferior de anotações do celular, com puxador visual e botão de fechar |
-| Estado | [`lib/features/viewer/domain/pdf_engine.dart`](../../lib/features/viewer/domain/pdf_engine.dart) | `PdfEngine` (`ChangeNotifier`): documento, `loadSelection`, página inicial, erro de abertura, ferramenta, zoom, página e `goToPage` para os cards de anotação |
+| Estado | [`lib/features/viewer/domain/pdf_engine.dart`](../../lib/features/viewer/domain/pdf_engine.dart) | `PdfEngine` (`ChangeNotifier`): documento, `loadSelection`, página inicial, erro de abertura, ferramenta, zoom, página, `goToPage` e `goToArea` usados pela navegação compartilhada de marcações e anotações |
 | Resultado da seleção | [`lib/features/viewer/domain/pdf_selection.dart`](../../lib/features/viewer/domain/pdf_selection.dart) | `PdfSelectionResult` (cancelado/falha/sucesso) e `PdfPicker` |
 | Seletor + validação | [`lib/features/viewer/data/pdf_file_picker.dart`](../../lib/features/viewer/data/pdf_file_picker.dart) | `pickValidatedPdf` e `validatePdfPath` (extensão, existência e não vazio) |
 | Overlay de bloqueio | [`lib/core/widgets/blocking_wait_overlay.dart`](../../lib/core/widgets/blocking_wait_overlay.dart) | `ModalBarrier` + progresso + mensagem |
@@ -112,8 +112,10 @@
    camada no `Stack` do corpo (abaixo da AppBar, sem deslocar o viewer). O
    `AnnotationsPanel` escuta o controller e mostra os cards do documento atual com
    nome, página, horário estático e prévia do trecho.
-4. Tocar em um card desativa o painel e chama `PdfEngine.goToPage(annotation.page)`,
-   que limita a página ao total do documento e mantém o zoom relativo atual.
+4. Tocar em um card desativa o painel e chama o mesmo destino de navegação das
+   marcações: localiza a marcação vinculada e foca o primeiro retângulo com
+   `PdfEngine.goToArea` (ou cai em `goToPage(annotation.page)` quando não há
+   geometria), mantendo o zoom relativo atual.
 5. Excluir pelo botão de lixeira remove a anotação e, pelo callback do app, as
    marcações vinculadas a ela.
 

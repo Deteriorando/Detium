@@ -394,4 +394,148 @@ void main() {
     // Desmonta o overlay antes de encerrar o teste, cancelando timers.
     await tester.pumpWidget(const SizedBox());
   });
+
+  testWidgets('clique na anotação foca o trecho da marcação vinculada', (
+    tester,
+  ) async {
+    final setup = await _createOrchestrator();
+    addTearDown(setup.annotations.dispose);
+    addTearDown(setup.markings.dispose);
+
+    final annotation = await setup.annotations.add(
+      documentPath: '/livros/a.pdf',
+      documentName: 'a.pdf',
+      name: 'Nota vinculada',
+      text: _selection.text,
+      page: _selection.page,
+    );
+    await setup.markings.add(
+      documentPath: '/livros/a.pdf',
+      documentName: 'a.pdf',
+      mode: MarkingMode.annotation,
+      annotationId: annotation.id,
+      text: _selection.text,
+      page: _selection.page,
+      spans: setup.orchestrator.markingCoordinator.toMarkingSpans(_selection),
+    );
+    final targets = <(int, PdfRect?)>[];
+    void onNavigate(int page, [PdfRect? area]) {
+      targets.add((page, area));
+    }
+
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: Builder(
+            builder: (context) => setup.orchestrator.buildAnnotationsPanel(
+              context,
+              '/livros/a.pdf',
+              onNavigate,
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.byKey(ValueKey('annotation-card-${annotation.id}')));
+    await tester.pumpAndSettle();
+
+    expect(targets, hasLength(1));
+    expect(targets.single.$1, _selection.page);
+    final area = targets.single.$2;
+    expect(area, isNotNull);
+    expect([area!.left, area.top, area.right, area.bottom], [10, 100, 50, 90]);
+  });
+
+  testWidgets('anotação sem marcação vinculada vai apenas para a página', (
+    tester,
+  ) async {
+    final setup = await _createOrchestrator();
+    addTearDown(setup.annotations.dispose);
+    addTearDown(setup.markings.dispose);
+
+    final annotation = await setup.annotations.add(
+      documentPath: '/livros/a.pdf',
+      documentName: 'a.pdf',
+      name: 'Nota antiga',
+      text: _selection.text,
+      page: 5,
+    );
+    final targets = <(int, PdfRect?)>[];
+    void onNavigate(int page, [PdfRect? area]) {
+      targets.add((page, area));
+    }
+
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: Builder(
+            builder: (context) => setup.orchestrator.buildAnnotationsPanel(
+              context,
+              '/livros/a.pdf',
+              onNavigate,
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.byKey(ValueKey('annotation-card-${annotation.id}')));
+    await tester.pumpAndSettle();
+
+    expect(targets, [(5, null)]);
+  });
+
+  testWidgets('clique na marcação usa o mesmo destino de navegação', (
+    tester,
+  ) async {
+    final setup = await _createOrchestrator();
+    addTearDown(setup.annotations.dispose);
+    addTearDown(setup.markings.dispose);
+
+    await setup.markings.add(
+      documentPath: '/livros/a.pdf',
+      documentName: 'a.pdf',
+      mode: MarkingMode.free,
+      text: 'Trecho livre',
+      page: 3,
+      spans: const [
+        MarkingSpan(
+          page: 3,
+          rects: [MarkingRect(left: 20, top: 200, right: 80, bottom: 180)],
+        ),
+      ],
+    );
+    final targets = <(int, PdfRect?)>[];
+    void onNavigate(int page, [PdfRect? area]) {
+      targets.add((page, area));
+    }
+
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: Builder(
+            builder: (context) =>
+                setup.orchestrator.buildMarkingsManagementPanel(
+                  context,
+                  '/livros/a.pdf',
+                  onNavigate,
+                ),
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('Trecho livre'));
+    await tester.pumpAndSettle();
+
+    expect(targets, hasLength(1));
+    expect(targets.single.$1, 3);
+    final area = targets.single.$2;
+    expect(area, isNotNull);
+    expect([area!.left, area.top, area.right, area.bottom], [20, 200, 80, 180]);
+  });
 }

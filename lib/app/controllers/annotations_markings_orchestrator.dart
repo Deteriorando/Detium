@@ -1,4 +1,5 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:pdfrx/pdfrx.dart' show PdfRect;
 
 import '../../core/platform/app_platform.dart';
 import '../../core/widgets/floating_message.dart';
@@ -15,6 +16,7 @@ import '../../features/markings/domain/markings_controller.dart';
 import '../../features/markings/presentation/widgets/markings_management_panel.dart';
 import '../../features/settings/domain/app_settings.dart';
 import '../../features/settings/domain/settings_controller.dart';
+import '../../features/viewer/domain/pdf_navigation_target.dart';
 import '../../features/viewer/domain/selection/selection_markup.dart';
 import '../../mobile/annotations/mobile_annotations_panel.dart';
 
@@ -51,7 +53,7 @@ class AnnotationsMarkingsOrchestrator {
   Widget buildAnnotationsPanel(
     BuildContext context,
     String? documentPath,
-    ValueChanged<int> onGoToPage,
+    PdfNavigationCallback onNavigate,
   ) {
     return ListenableBuilder(
       listenable: settingsController,
@@ -61,11 +63,15 @@ class AnnotationsMarkingsOrchestrator {
           TransparentComponent.annotationsPanel,
         );
         final blur = settings.blurOf(TransparentComponent.annotationsPanel);
+        void open(Annotation annotation) {
+          _navigateToAnnotation(annotation, onNavigate);
+        }
+
         if (isMobilePlatform) {
           return MobileAnnotationsPanel(
             controller: annotations,
             documentPath: documentPath,
-            onOpenAnnotation: (annotation) => onGoToPage(annotation.page),
+            onOpenAnnotation: open,
             onRemove: removeAnnotation,
             onEdit: updateAnnotation,
             opacity: opacity,
@@ -75,7 +81,7 @@ class AnnotationsMarkingsOrchestrator {
         return AnnotationsPanel(
           controller: annotations,
           documentPath: documentPath,
-          onOpenAnnotation: (annotation) => onGoToPage(annotation.page),
+          onOpenAnnotation: open,
           onRemove: removeAnnotation,
           onEdit: updateAnnotation,
           opacity: opacity,
@@ -89,7 +95,7 @@ class AnnotationsMarkingsOrchestrator {
   Widget buildMarkingsManagementPanel(
     BuildContext context,
     String? documentPath,
-    ValueChanged<Marking> onGoToMarking,
+    PdfNavigationCallback onNavigate,
   ) {
     return ListenableBuilder(
       listenable: settingsController,
@@ -105,11 +111,43 @@ class AnnotationsMarkingsOrchestrator {
           mobile: isMobilePlatform,
           opacity: opacity,
           blur: blur,
-          onOpenMarking: onGoToMarking,
+          onOpenMarking: (marking) {
+            _navigateToMarking(marking, onNavigate);
+          },
           sharedFreeColor: markingCoordinator.sharedFreeColor,
         );
       },
     );
+  }
+
+  /// Ponto único de navegação das marcações e anotações: foca o primeiro
+  /// retângulo salvo; sem geometria, vai apenas até a página.
+  void _navigateToMarking(Marking marking, PdfNavigationCallback onNavigate) {
+    for (final span in marking.spans) {
+      if (span.rects.isEmpty) continue;
+      final rect = span.rects.first;
+      onNavigate(
+        span.page,
+        PdfRect(rect.left, rect.top, rect.right, rect.bottom),
+      );
+      return;
+    }
+    onNavigate(marking.page);
+  }
+
+  /// Usa a marcação vinculada à anotação para chegar ao trecho; anotações
+  /// antigas sem marcação vinculada caem na página salva.
+  void _navigateToAnnotation(
+    Annotation annotation,
+    PdfNavigationCallback onNavigate,
+  ) {
+    for (final marking in markings.forAnnotation(annotation.id)) {
+      if (marking.spans.any((span) => span.rects.isNotEmpty)) {
+        _navigateToMarking(marking, onNavigate);
+        return;
+      }
+    }
+    onNavigate(annotation.page);
   }
 
   /// Converte as marcações do documento para o formato de pintura do leitor.

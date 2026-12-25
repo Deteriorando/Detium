@@ -3,13 +3,13 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../../../core/platform/app_platform.dart';
 import '../../../../mobile/annotations/mobile_panel_sheet.dart';
-import '../../../markings/domain/marking.dart';
 import '../../domain/pdf_engine.dart';
+import '../../domain/pdf_navigation_target.dart';
 
 typedef MarkingsManagementPanelBuilder = Widget Function(
   BuildContext context,
   String? documentPath,
-  ValueChanged<Marking> onGoToMarking,
+  PdfNavigationCallback onNavigate,
 );
 
 /// Camada do gerenciamento de marcações aberta pela AppBar do leitor.
@@ -24,7 +24,7 @@ class MarkingsManagementOverlay extends StatelessWidget {
     required this.panelBuilder,
     required this.documentPath,
     required this.onClose,
-    required this.onGoToMarking,
+    required this.onNavigate,
     required this.width,
     this.mobileHeightFactor = 0.55,
   });
@@ -34,7 +34,7 @@ class MarkingsManagementOverlay extends StatelessWidget {
   final MarkingsManagementPanelBuilder? panelBuilder;
   final String? Function() documentPath;
   final VoidCallback onClose;
-  final ValueChanged<Marking> onGoToMarking;
+  final PdfNavigationCallback onNavigate;
   final double width;
   final double mobileHeightFactor;
 
@@ -57,7 +57,7 @@ class MarkingsManagementOverlay extends StatelessWidget {
               child: ListenableBuilder(
                 listenable: engine,
                 builder: (context, _) =>
-                    builder(context, documentPath(), onGoToMarking),
+                    builder(context, documentPath(), onNavigate),
               ),
             );
           },
@@ -81,7 +81,7 @@ class MarkingsManagementOverlay extends StatelessWidget {
             child: ListenableBuilder(
               listenable: engine,
               builder: (context, _) =>
-                  builder(context, documentPath(), onGoToMarking),
+                  builder(context, documentPath(), onNavigate),
             ),
           ),
         );

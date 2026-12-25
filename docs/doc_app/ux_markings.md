@@ -52,7 +52,8 @@ atual (painel lateral no desktop, folha inferior no celular).
   destaques de anotações não aparecem nela.
 - Tocar em um card fecha o painel e leva ao começo do trecho, mantendo o zoom.
   Registros inválidos não são clicáveis; sem geometria salva, o leitor vai apenas
-  até a página.
+  até a página. O clique nas anotações usa a mesma navegação compartilhada,
+  aproveitando a geometria da marcação vinculada.
 - A lixeira do card remove só aquela marcação.
 - **Limpar todas** pede confirmação e remove as marcações livres e os registros
   inválidos do documento. Destaques de anotações e outros documentos são

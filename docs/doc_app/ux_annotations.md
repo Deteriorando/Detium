@@ -6,7 +6,8 @@
 > (com persistência JSON local no diretório de suporte do app).
 
 O Detium permite guardar trechos selecionados de um PDF como anotações nomeadas e
-voltar depois à página onde cada uma foi criada. O sistema vive em uma feature
+voltar depois ao trecho onde cada uma foi criada (ou à página, quando não há
+geometria salva). O sistema vive em uma feature
 separada (`lib/features/annotations/`), com as regras em `domain/`, a persistência
 em `data/` e todas as interfaces em `presentation/widgets/`.
 
@@ -26,8 +27,9 @@ em `data/` e todas as interfaces em `presentation/widgets/`.
 5. Toque no **lápis** na AppBar do leitor: o painel lateral direito é ativado como
    uma camada abaixo da AppBar com os cards das anotações do documento atual. Um
    novo toque no lápis desativa o painel.
-6. Toque em um card para fechar o painel e navegar até a página salva na anotação,
-   mantendo o zoom atual.
+6. Toque em um card para fechar o painel e chegar ao começo do trecho marcado,
+   reutilizando a geometria da marcação vinculada e mantendo o zoom atual. Sem
+   marcação vinculada ou geometria, vai apenas até a página salva.
 7. Para editar, toque no ícone de **lápis** no card: o diálogo **Editar anotação**
    permite alterar título, descrição e cor. Quando a cor muda, a marcação vinculada
    no PDF também é atualizada e repintada.
@@ -64,7 +66,8 @@ em `data/` e todas as interfaces em `presentation/widgets/`.
     da Home, que usa tempo relativo;
   - o trecho selecionado como prévia (limitado a três linhas).
 - O cabeçalho tem o botão **Limpar todas**, desativado quando não há anotações.
-- O card inteiro é clicável e leva à página correspondente.
+- O card inteiro é clicável e leva ao trecho correspondente (ou à página salva,
+  quando não há geometria).
 - O botão de lápis (`edit-annotation-<id>`, tooltip **Editar anotação**) abre o
   diálogo de edição sem abrir a página.
 - O botão de lixeira (`Icons.delete_outline`, tooltip **Remover anotação**) no canto
@@ -139,7 +142,7 @@ em `data/` e todas as interfaces em `presentation/widgets/`.
 | Integração com o leitor | [`lib/features/viewer/presentation/viewer_page.dart`](../../lib/features/viewer/presentation/viewer_page.dart) | Botão de lápis que ativa/desativa a camada no corpo abaixo da AppBar e navegação à página |
 | Menu de seleção | [`lib/features/viewer/presentation/selection/pdf_selection_menu.dart`](../../lib/features/viewer/presentation/selection/pdf_selection_menu.dart) | Itens **Marcar** e **Anotar** ao lado de Copiar/Selecionar tudo; no mobile **Anotar** fica nos três pontinhos |
 | Marcação vinculada | [`lib/features/markings/domain/marking.dart`](../../lib/features/markings/domain/marking.dart) e [`markings_controller.dart`](../../lib/features/markings/domain/markings_controller.dart) | `MarkingMode.annotation`, `annotationId` e remoção em cascata |
-| Navegação | [`lib/features/viewer/domain/pdf_engine.dart`](../../lib/features/viewer/domain/pdf_engine.dart) | `goToPage(page)` com limite de páginas e zoom preservado |
+| Navegação | [`lib/features/viewer/domain/pdf_engine.dart`](../../lib/features/viewer/domain/pdf_engine.dart) | Navegação compartilhada com as marcações: `goToArea` no primeiro retângulo da marcação vinculada e `goToPage` como fallback, preservando o zoom |
 
 ## Limitações atuais
 

@@ -11,6 +11,7 @@ import '../../markings/domain/marking_overlay.dart';
 import '../data/pdf_file_picker.dart';
 import '../domain/overlay_appearance.dart';
 import '../domain/pdf_engine.dart';
+import '../domain/pdf_navigation_target.dart';
 import '../domain/pdf_selection.dart';
 import '../domain/pdf_tool.dart';
 import '../domain/performance/performance_metric.dart';
@@ -41,7 +42,7 @@ typedef ReadingProgressCallback = void Function(
 typedef AnnotationsPanelBuilder = Widget Function(
   BuildContext context,
   String? documentPath,
-  ValueChanged<int> onGoToPage,
+  PdfNavigationCallback onNavigate,
 );
 
 /// Pede ao app para nomear e salvar o texto selecionado como anotação.
@@ -377,25 +378,16 @@ class _PdfViewerPageState extends State<PdfViewerPage> {
     _isMarkingsOpen.value = false;
   }
 
-  void _goToAnnotationPage(int page) {
+  /// Fecha o painel aberto e leva o leitor à página ou ao começo do trecho.
+  /// Sem geometria salva, vai apenas até a página.
+  void _navigateTo(int page, [PdfRect? area]) {
     _closeAnnotations();
-    _pdfEngine.goToPage(page);
-  }
-
-  /// Fecha o painel e leva o leitor ao começo do trecho marcado. Sem
-  /// geometria salva, vai apenas até a página.
-  void _goToMarking(Marking marking) {
     _closeMarkings();
-    for (final span in marking.spans) {
-      if (span.rects.isEmpty) continue;
-      final rect = span.rects.first;
-      _pdfEngine.goToArea(
-        span.page,
-        PdfRect(rect.left, rect.top, rect.right, rect.bottom),
-      );
+    if (area == null) {
+      _pdfEngine.goToPage(page);
       return;
     }
-    _pdfEngine.goToPage(marking.page);
+    _pdfEngine.goToArea(page, area);
   }
 
   @override
@@ -430,8 +422,7 @@ class _PdfViewerPageState extends State<PdfViewerPage> {
           ? null
           : _showMarkings,
       onCloseMarkings: _closeMarkings,
-      onGoToMarking: _goToMarking,
-      onGoToAnnotationPage: _goToAnnotationPage,
+      onNavigate: _navigateTo,
       onSelectPdf: () {
         unawaited(_pickAnotherDocument());
       },

@@ -117,8 +117,9 @@ O `AppPagesController` empurra `PdfViewerPage` (tanto em `openPdf` quanto em
 `openRecent`) passando callbacks do `AnnotationsMarkingsOrchestrator`:
 
 - `annotationsPanelBuilder: buildAnnotationsPanel` → monta `AnnotationsPanel`
-  com o controller, o `documentPath` atual, a opacidade/desfoque configurados e um
-  callback que devolve a página da anotação;
+  com o controller, o `documentPath` atual, a opacidade/desfoque configurados e o
+  callback compartilhado `PdfNavigationCallback`, que resolve a marcação vinculada
+  e foca o trecho (ou cai na página salva);
 - `onAnnotateSelection: annotateSelection` → abre `AnnotationNameDialog` com
   título, descrição e cor, chama `annotations.add(...)` e mostra o card flutuante
   "Anotação salva.";
@@ -144,11 +145,16 @@ O `AppPagesController` empurra `PdfViewerPage` (tanto em `openPdf` quanto em
 
 O `documentPath` atual é o caminho de `engine.pdfFile`; sem documento local não
 há `documentPath` nem criação de anotação. O callback de navegação
-`_goToAnnotationPage(page)` desativa o painel (`_isAnnotationsOpen.value = false`) e
-chama `PdfEngine.goToPage(page)`.
+`PdfViewerPage._navigateTo(page, [area])` fecha os painéis e chama
+`PdfEngine.goToArea(page, area)` quando há área ou `PdfEngine.goToPage(page)` como
+fallback. O `AnnotationsMarkingsOrchestrator` centraliza a resolução para marcações
+e anotações: nas anotações, busca a marcação vinculada com `forAnnotation` e usa sua
+geometria; sem marcação vinculada ou geometria, usa `annotation.page`.
 
-### 3. Navegação para a página salva
+### 3. Navegação para o trecho salvo
 
+`PdfNavigationCallback` recebe a página e uma `PdfRect` opcional. Com área,
+`PdfEngine.goToArea(page, area)` foca o começo do trecho mantendo o zoom; sem área,
 `PdfEngine.goToPage(int page)` ignora chamadas sem documento, limita a página entre
 1 e `pageCount` e delega a `_goToPage`, que:
 
@@ -158,8 +164,10 @@ chama `PdfEngine.goToPage(page)`.
   relativo (`_baseZoom * _zoomLevel`) e anima `goTo` em 150 ms.
 
 O `onPageChanged` do viewer continua sincronizando a página e o histórico de leitura.
-O card em si é um `InkWell` que chama `onOpenAnnotation(annotation)`; o painel apenas
-repassa `annotation.page` ao callback do leitor. O botão de lixeira no card
+O card em si é um `InkWell` que chama `onOpenAnnotation(annotation)`; o painel
+repassa a anotação ao orquestrador, que encontra a marcação vinculada e chama o
+callback compartilhado com a página e o primeiro retângulo (sem marcação vinculada
+ou geometria, envia apenas `annotation.page`). O botão de lixeira no card
 (`remove-annotation-<id>`) chama `controller.remove(annotation.id)` sem acionar o
 `onTap` do card; o controller remove o item da lista, notifica os listeners (o painel
 some com o card na hora) e enfileira a regravação do JSON.
@@ -194,7 +202,7 @@ some com o card na hora) e enfileira a regravação do JSON.
 | `test/annotations_controller_test.dart` | Modelo/JSON inválido e legado, carga, normalização, ordenação, filtro por documento, atualização, remoção, persistência e criação durante carga |
 | `test/json_annotations_repository_test.dart` | Caminho `annotations/annotations.json`, conteúdo versionado, persistência entre instâncias, tolerância a itens/arquivo inválidos |
 | `test/annotations_widget_test.dart` | Card (toque e lixeira sem abrir), painel (filtro, remoção persistida, vazio, toque), diálogo (validação e retorno), lápis ativando/desativando a camada abaixo da AppBar e injeção via `DetiumApp` |
-| `test/annotations_markings_orchestrator_test.dart` | Criação de anotação com marcação vinculada, remoção em cascata e alternância de marcação livre |
+| `test/annotations_markings_orchestrator_test.dart` | Criação de anotação com marcação vinculada, remoção em cascata, alternância de marcação livre e navegação compartilhada ao trecho/página |
 | `test/pdf_engine_test.dart` | `goToPage` com documento, limites e segurança sem documento |
 | `test/pdf_selection_controller_test.dart` | `selectedText()` sem documento retorna `null` |
 

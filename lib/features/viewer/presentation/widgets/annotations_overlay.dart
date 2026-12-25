@@ -1,12 +1,13 @@
 import 'package:flutter/foundation.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../domain/pdf_navigation_target.dart';
 import '../../domain/pdf_engine.dart';
 
 typedef AnnotationsPanelBuilder = Widget Function(
   BuildContext context,
   String? documentPath,
-  ValueChanged<int> onGoToPage,
+  PdfNavigationCallback onNavigate,
 );
 
 class AnnotationsOverlay extends StatelessWidget {
@@ -16,7 +17,7 @@ class AnnotationsOverlay extends StatelessWidget {
     required this.isOpen,
     required this.panelBuilder,
     required this.documentPath,
-    required this.onGoToPage,
+    required this.onNavigate,
     required this.width,
   });
 
@@ -24,7 +25,7 @@ class AnnotationsOverlay extends StatelessWidget {
   final ValueListenable<bool> isOpen;
   final AnnotationsPanelBuilder? panelBuilder;
   final String? Function() documentPath;
-  final ValueChanged<int> onGoToPage;
+  final PdfNavigationCallback onNavigate;
   final double width;
 
   @override
@@ -47,7 +48,7 @@ class AnnotationsOverlay extends StatelessWidget {
             child: ListenableBuilder(
               listenable: engine,
               builder: (context, _) {
-                return builder(context, documentPath(), onGoToPage);
+                return builder(context, documentPath(), onNavigate);
               },
             ),
           );

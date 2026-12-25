@@ -2,6 +2,7 @@ import 'package:flutter/foundation.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../features/viewer/domain/pdf_engine.dart';
+import '../../features/viewer/domain/pdf_navigation_target.dart';
 import '../../features/viewer/presentation/widgets/annotations_overlay.dart';
 import 'mobile_panel_sheet.dart';
 
@@ -17,7 +18,7 @@ class MobileAnnotationsOverlay extends StatelessWidget {
     required this.isOpen,
     required this.panelBuilder,
     required this.documentPath,
-    required this.onGoToPage,
+    required this.onNavigate,
     required this.onClose,
     this.heightFactor = 0.55,
   });
@@ -26,7 +27,7 @@ class MobileAnnotationsOverlay extends StatelessWidget {
   final ValueListenable<bool> isOpen;
   final AnnotationsPanelBuilder? panelBuilder;
   final String? Function() documentPath;
-  final ValueChanged<int> onGoToPage;
+  final PdfNavigationCallback onNavigate;
   final VoidCallback onClose;
   final double heightFactor;
 
@@ -49,7 +50,7 @@ class MobileAnnotationsOverlay extends StatelessWidget {
             child: ListenableBuilder(
               listenable: engine,
               builder: (context, _) {
-                return builder(context, documentPath(), onGoToPage);
+                return builder(context, documentPath(), onNavigate);
               },
             ),
           ),

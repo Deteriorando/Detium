@@ -6,10 +6,10 @@ import '../../../../core/platform/app_platform.dart';
 import '../../../../core/widgets/blocking_wait_overlay.dart';
 import '../../../../core/widgets/waiting_messages.dart';
 import '../../../../mobile/annotations/mobile_annotations_overlay.dart';
-import '../../../markings/domain/marking.dart';
 import '../../../markings/domain/marking_overlay.dart';
 import '../../domain/overlay_appearance.dart';
 import '../../domain/pdf_engine.dart';
+import '../../domain/pdf_navigation_target.dart';
 import '../../domain/selection/selection_markup.dart';
 import '../../domain/selection_handle_shape.dart';
 import '../input/keyboard_zoom.dart';
@@ -42,8 +42,7 @@ class ViewerPageContent extends StatelessWidget {
     this.onShowAnnotations,
     this.onShowMarkings,
     this.onCloseMarkings,
-    required this.onGoToMarking,
-    required this.onGoToAnnotationPage,
+    required this.onNavigate,
     required this.onSelectPdf,
     required this.onAnnotateSelection,
     required this.onFreeMarking,
@@ -74,8 +73,7 @@ class ViewerPageContent extends StatelessWidget {
   final VoidCallback? onShowAnnotations;
   final VoidCallback? onShowMarkings;
   final VoidCallback? onCloseMarkings;
-  final ValueChanged<Marking> onGoToMarking;
-  final ValueChanged<int> onGoToAnnotationPage;
+  final PdfNavigationCallback onNavigate;
   final VoidCallback onSelectPdf;
   final Future<void> Function(SelectionMarkup selection)? onAnnotateSelection;
   final CreateMarkingCallback? onFreeMarking;
@@ -193,7 +191,7 @@ class ViewerPageContent extends StatelessWidget {
                               documentPath: _currentDocumentId,
                               onClose: onCloseMarkings ?? () {},
                               width: _annotationsPanelWidth,
-                              onGoToMarking: onGoToMarking,
+                              onNavigate: onNavigate,
                             ),
                           if (performanceMonitor != null)
                             ViewerPerformanceOverlay(
@@ -213,7 +211,7 @@ class ViewerPageContent extends StatelessWidget {
                               isOpen: annotationsOpen,
                               panelBuilder: annotationsPanelBuilder,
                               documentPath: _currentDocumentId,
-                              onGoToPage: onGoToAnnotationPage,
+                              onNavigate: onNavigate,
                               onClose: onCloseAnnotations,
                             )
                           else
@@ -222,7 +220,7 @@ class ViewerPageContent extends StatelessWidget {
                               isOpen: annotationsOpen,
                               panelBuilder: annotationsPanelBuilder,
                               documentPath: _currentDocumentId,
-                              onGoToPage: onGoToAnnotationPage,
+                              onNavigate: onNavigate,
                               width: _annotationsPanelWidth,
                             ),
                         ],
