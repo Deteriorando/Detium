@@ -25,6 +25,11 @@ import '../features/viewer/domain/overlay_appearance.dart';
 import '../features/viewer/domain/pdf_selection.dart';
 import '../features/viewer/domain/performance/performance_metric.dart';
 import '../features/viewer/domain/selection_handle_shape.dart';
+import '../features/update/data/github_release_client.dart';
+import '../features/update/data/update_downloader.dart';
+import '../features/update/data/update_platform_factory.dart';
+import '../features/update/domain/update_controller.dart';
+import '../features/update/presentation/update_dialog.dart';
 import 'controllers/annotations_markings_orchestrator.dart';
 import 'controllers/app_pages_controller.dart';
 import 'controllers/reading_history_recorder.dart';
@@ -41,6 +46,7 @@ class DetiumApp extends StatefulWidget {
     this.library,
     this.discoveryController,
     this.pickDirectory,
+    this.updateController,
   });
 
   /// Histórico injetável (testes). Em produção usa o repositório da plataforma.
@@ -71,6 +77,10 @@ class DetiumApp extends StatefulWidget {
   /// Seletor de diretórios injetável (testes).
   final PickDirectoryCallback? pickDirectory;
 
+  /// Controlador de atualizações injetável (testes). Em produção é criado
+  /// apenas nas plataformas com atualização automática suportada.
+  final UpdateController? updateController;
+
   @override
   State<DetiumApp> createState() => _DetiumAppState();
 }
@@ -98,6 +108,10 @@ class _DetiumAppState extends State<DetiumApp> {
   late final ReadingHistoryRecorder _historyRecorder;
   late final AnnotationsMarkingsOrchestrator _annotationsOrchestrator;
   late final AppPagesController _pagesController;
+  UpdateController? _updateController;
+  bool _ownsUpdateController = false;
+  bool _updateDialogVisible = false;
+  int _handledUpdateDialogRevision = 0;
 
   PdfPicker get _pickPdf => widget.pickPdf ?? pickValidatedPdf;
 
@@ -198,6 +212,80 @@ class _DetiumAppState extends State<DetiumApp> {
       selectionHandleShape: _selectionHandleShape,
       pickDirectory: _pickDirectory,
       drawings: _drawings,
+    );
+    _initializeUpdates();
+  }
+
+  void _initializeUpdates() {
+    _ownsUpdateController = widget.updateController == null;
+    if (widget.updateController != null) {
+      _updateController = widget.updateController;
+    } else {
+      final platform = createUpdatePlatform();
+      if (platform != null) {
+        final client = GithubReleaseClient();
+        final downloader = UpdateDownloader();
+        _updateController = UpdateController(
+          platform: platform,
+          fetchLatest: client.fetchLatest,
+          download: downloader.download,
+          savePendingData: _flushPendingData,
+          onDispose: () {
+            client.close();
+            downloader.close();
+          },
+        );
+      }
+    }
+    final updateController = _updateController;
+    if (updateController == null) return;
+    updateController.addListener(_onUpdateChanged);
+    unawaited(updateController.initialize());
+  }
+
+  Future<void> _flushPendingData() async {
+    await Future.wait<void>([
+      _settingsController.flush(),
+      _annotations.flush(),
+      _markings.flush(),
+      _history.close(),
+      _library.close(),
+    ]);
+  }
+
+  void _onUpdateChanged() {
+    final controller = _updateController;
+    if (controller == null || !mounted) return;
+    final revision = controller.dialogRevision;
+    if (revision <= _handledUpdateDialogRevision) return;
+    _handledUpdateDialogRevision = revision;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      _presentUpdateDialog(controller);
+    });
+  }
+
+  void _presentUpdateDialog(UpdateController controller) {
+    if (_updateDialogVisible || controller.phase != UpdatePhase.available) {
+      return;
+    }
+    final navigator = _pagesController.navigatorKey.currentState;
+    final context = _pagesController.navigatorKey.currentContext;
+    if (navigator == null || context == null) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) _presentUpdateDialog(controller);
+      });
+      return;
+    }
+    _updateDialogVisible = true;
+    unawaited(
+      showDialog<void>(
+        context: context,
+        barrierDismissible: false,
+        builder: (_) => UpdateDialog(controller: controller),
+      ).whenComplete(() {
+        _updateDialogVisible = false;
+      }),
     );
   }
 
@@ -309,6 +397,11 @@ class _DetiumAppState extends State<DetiumApp> {
     _chooseColorBeforeMarking.dispose();
     _overlayAppearance.dispose();
     _selectionHandleShape.dispose();
+    final updateController = _updateController;
+    if (updateController != null) {
+      updateController.removeListener(_onUpdateChanged);
+      if (_ownsUpdateController) updateController.dispose();
+    }
     if (_ownsSettings) _settingsController.dispose();
     super.dispose();
   }
@@ -335,7 +428,7 @@ class _DetiumAppState extends State<DetiumApp> {
 
   @override
   Widget build(BuildContext context) {
-    return ListenableBuilder(
+    final app = ListenableBuilder(
       listenable: _settingsController,
       builder: (context, _) {
         return MaterialApp(
@@ -359,5 +452,8 @@ class _DetiumAppState extends State<DetiumApp> {
         );
       },
     );
+    final updateController = _updateController;
+    if (updateController == null) return app;
+    return UpdateScope(controller: updateController, child: app);
   }
 }

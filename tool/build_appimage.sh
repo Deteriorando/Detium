@@ -97,6 +97,44 @@ mkdir -p \
   "$APPDIR/usr/share/icons/hicolor/512x512/apps"
 
 cp -a "$BUNDLE/." "$APPDIR/usr/bin/"
+
+find_libnotify() {
+  local path libdir
+  if command -v pkg-config >/dev/null 2>&1; then
+    libdir="$(pkg-config --variable=libdir libnotify 2>/dev/null || true)"
+    if [[ -n "$libdir" && -e "$libdir/libnotify.so.4" ]]; then
+      readlink -f "$libdir/libnotify.so.4"
+      return 0
+    fi
+  fi
+  if command -v ldconfig >/dev/null 2>&1; then
+    path="$(
+      ldconfig -p 2>/dev/null |
+        awk '/libnotify\.so\.4[[:space:]]/ && /x86-64/ { print $NF; exit }'
+    )"
+    if [[ -n "$path" && -e "$path" ]]; then
+      readlink -f "$path"
+      return 0
+    fi
+  fi
+  for path in \
+    /usr/lib/x86_64-linux-gnu/libnotify.so.4 \
+    /usr/lib64/libnotify.so.4 \
+    /usr/lib/libnotify.so.4; do
+    if [[ -e "$path" ]]; then
+      readlink -f "$path"
+      return 0
+    fi
+  done
+  return 1
+}
+
+if ! LIBNOTIFY_PATH="$(find_libnotify)"; then
+  echo "Erro: libnotify.so.4 não encontrada. Instale libnotify-dev/libnotify4." >&2
+  exit 1
+fi
+install -m 0644 "$LIBNOTIFY_PATH" "$APPDIR/usr/bin/lib/libnotify.so.4"
+
 install -m 0755 "$PACKAGING_DIR/AppRun" "$APPDIR/AppRun"
 install -m 0644 "$PACKAGING_DIR/detium.desktop" "$APPDIR/detium.desktop"
 install -m 0644 "$PACKAGING_DIR/detium.desktop" \

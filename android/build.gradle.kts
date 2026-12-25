@@ -26,11 +26,11 @@ subprojects {
             if (dslClass.contains("LibraryExtension") || dslClass.contains("ApplicationExtension") || dslClass.contains("CommonExtension")) {
                 try {
                     val setCompileSdk = androidExtension::class.java.getMethod("setCompileSdk", java.lang.Integer::class.java)
-                    setCompileSdk.invoke(androidExtension, 36)
+                    setCompileSdk.invoke(androidExtension, 37)
                 } catch (e: Exception) {
                     // Fallback caso o método tenha assinatura primitiva em alguma variante
                     val setCompileSdkPrimitive = androidExtension::class.java.getMethod("setCompileSdk", Int::class.javaPrimitiveType)
-                    setCompileSdkPrimitive.invoke(androidExtension, 36)
+                    setCompileSdkPrimitive.invoke(androidExtension, 37)
                 }
             }
         }
