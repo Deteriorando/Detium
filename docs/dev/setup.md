@@ -34,6 +34,7 @@ flutter build windows --release
 ./tool/build_appimage.sh        # AppImage Linux x86_64 em build/Detium-<versão>-x86_64.AppImage
 ./tool/build_and_copy_appimage.sh  # gera a AppImage e copia para <Área de trabalho>/build
 ./tool/build_release.sh         # gera APK + AppImage em build/dist e copia para <Área de trabalho>/build
+.\tool\build_windows.ps1        # instalador Windows em build\dist (host Windows)
 ```
 
 ## AppImage (Linux x86_64)
@@ -89,6 +90,38 @@ ambos para `build` dentro da Área de trabalho (ou para o diretório indicado po
   24.04). Para distribuir em distros mais antigas, gere em uma base mais antiga.
 - Para executar em sistemas sem FUSE 2:
   `./Detium-0.6.0-x86_64.AppImage --appimage-extract-and-run`.
+
+## Instalador Windows (x64)
+
+O Flutter não faz cross-compile de desktop Windows a partir do Linux: o instalador
+precisa ser gerado em um host Windows com o toolchain configurado.
+
+Pré-requisitos no host Windows:
+
+- Flutter 3.50+ com `flutter doctor` aprovando o toolchain Windows (Visual Studio
+  com o workload **Desenvolvimento para desktop com C++**).
+- Inno Setup 6.3 ou superior (com a tradução `BrazilianPortuguese.isl`).
+
+Gere o app release e o instalador por usuário com:
+
+```powershell
+.\tool\build_windows.ps1                # build completo + instalador
+.\tool\build_windows.ps1 -SkipBuild     # reaproveita build\windows\x64\runner\Release
+.\tool\build_windows.ps1 -OutputDir C:\entrega
+.\tool\build_windows.ps1 -Iscc "C:\Program Files (x86)\Inno Setup 6\ISCC.exe"
+```
+
+Também é possível usar `tool\build_windows.bat` com os mesmos argumentos. O
+script compila `packaging\windows\detium.iss` e gera
+`build\dist\Detium-<versão>-windows-setup.exe`, com o mesmo nome usado pela
+atualização automática. A instalação é por usuário em
+`%LOCALAPPDATA%\Programs\Detium`, e os dados do app em `%APPDATA%` são mantidos
+entre versões e desinstalação.
+
+O instalador não é assinado digitalmente por padrão; para distribuir sem o aviso
+do SmartScreen, assine o `.exe` do app e o instalador com um certificado de code
+signing. O script também pode ser colocado no diretório do Inno Setup no PATH ou
+configurado pela variável de ambiente `ISCC`.
 
 ## Estrutura
 
@@ -159,9 +192,12 @@ lib/
 docs/                                 # esta documentação
 test/                                 # testes de widget, domínio, engine e SQLite
 packaging/linux/                      # AppRun, .desktop e ícone da AppImage
+packaging/windows/detium.iss          # instalador Inno Setup por usuário
 tool/build_appimage.sh                # build e empacotamento da AppImage
 tool/build_and_copy_appimage.sh       # AppImage + cópia para <Área de trabalho>/build
 tool/build_release.sh                 # APK + AppImage em build/dist e cópia para <Área de trabalho>/build
+tool/build_windows.ps1                # build e instalador Windows em build\, em host Windows
+tool/build_windows.bat                # atalho para build_windows.ps1
 ```
 
 Dependências novas para o histórico: `sqflite_common_ffi` + `sqlite3` (banco no
