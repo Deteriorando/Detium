@@ -69,11 +69,12 @@ celular até 5 no desktop), mantendo a rolagem horizontal e evitando overflow em
 bibliotecas grandes.
 
 Quando há mais cartões do que cabem na tela, setas laterais
-(`card-rail-previous`/`card-rail-next`) aparecem sobre as pontas da fileira para
-avançar e voltar aproximadamente uma página de cartões. No desktop elas surgem
-com um hover suave (`AnimatedOpacity`) ao passar o mouse sobre a fileira e somem
-ao sair; no celular ficam visíveis porque não há hover. As setas são desabilitadas
-nas pontas e não aparecem quando todos os itens cabem na largura disponível.
+(`card-rail-previous`/`card-rail-next`) ocupam calhas próprias fora da área dos
+cartões, sem sobrepor os itens, para avançar e voltar aproximadamente uma página
+de cartões. No desktop elas surgem com um hover suave (`AnimatedOpacity`) ao
+passar o mouse sobre a fileira e somem ao sair; no celular ficam visíveis porque
+não há hover. As setas são desabilitadas nas pontas e não aparecem quando todos
+os itens cabem na largura disponível.
 
 Os cartões usam `PdfSquareCard`, com cantos arredondados configuráveis pelo
 usuário em **Configurações → Aparência → Arredondamento dos cartões de PDF**

@@ -21,6 +21,8 @@ class CardRail extends StatefulWidget {
   final IndexedWidgetBuilder itemBuilder;
 
   static const double spacing = 12;
+  static const double arrowSize = 48;
+  static const double arrowGap = 8;
 
   static double cardExtentFor(double width) {
     final visible = width >= 1000
@@ -85,18 +87,58 @@ class _CardRailState extends State<CardRail> {
   Widget build(BuildContext context) {
     return LayoutBuilder(
       builder: (context, constraints) {
-        final extent = CardRail.cardExtentFor(constraints.maxWidth);
+        final fullExtent = CardRail.cardExtentFor(constraints.maxWidth);
+        final fullContentWidth =
+            widget.itemCount * fullExtent +
+            CardRail.spacing * math.max(0, widget.itemCount - 1);
+        final hasOverflow = fullContentWidth > constraints.maxWidth + 0.5;
+        final controlsWidth = hasOverflow
+            ? (CardRail.arrowSize + CardRail.arrowGap) * 2
+            : 0.0;
+        final railWidth = math.max(0.0, constraints.maxWidth - controlsWidth);
+        final extent = hasOverflow
+            ? CardRail.cardExtentFor(railWidth)
+            : fullExtent;
         final contentWidth =
             widget.itemCount * extent +
             CardRail.spacing * math.max(0, widget.itemCount - 1);
-        final maxScroll = math.max(0.0, contentWidth - constraints.maxWidth);
-        final hasOverflow = maxScroll > 0.5;
+        final maxScroll = math.max(0.0, contentWidth - railWidth);
         final controlsVisible = hasOverflow && (_hovered || isMobilePlatform);
         final canScrollBack =
             (_controller.hasClients ? _controller.offset : _scrollOffset) > 0.5;
         final canScrollForward =
             (_controller.hasClients ? _controller.offset : _scrollOffset) <
             maxScroll - 0.5;
+
+        Widget buildArrow({
+          required Key key,
+          required String tooltip,
+          required IconData icon,
+          required VoidCallback? onPressed,
+        }) {
+          return ExcludeSemantics(
+            excluding: !controlsVisible,
+            child: IgnorePointer(
+              ignoring: !controlsVisible,
+              child: AnimatedOpacity(
+                opacity: controlsVisible ? 1 : 0,
+                duration: const Duration(milliseconds: 150),
+                curve: Curves.easeOut,
+                child: SizedBox(
+                  width: CardRail.arrowSize,
+                  child: Center(
+                    child: _RailArrow(
+                      key: key,
+                      tooltip: tooltip,
+                      icon: icon,
+                      onPressed: onPressed,
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          );
+        }
 
         return MouseRegion(
           onEnter: (_) {
@@ -107,9 +149,20 @@ class _CardRailState extends State<CardRail> {
           },
           child: SizedBox(
             height: extent,
-            child: Stack(
+            child: Row(
               children: [
-                Positioned.fill(
+                if (hasOverflow) ...[
+                  buildArrow(
+                    key: const ValueKey('card-rail-previous'),
+                    tooltip: 'Mover para a esquerda',
+                    icon: Icons.chevron_left_rounded,
+                    onPressed: canScrollBack
+                        ? () => _scrollByPage(-1, extent)
+                        : null,
+                  ),
+                  const SizedBox(width: CardRail.arrowGap),
+                ],
+                Expanded(
                   child: ListView.separated(
                     controller: _controller,
                     scrollDirection: Axis.horizontal,
@@ -124,52 +177,17 @@ class _CardRailState extends State<CardRail> {
                     },
                   ),
                 ),
-                if (hasOverflow)
-                  Positioned.fill(
-                    child: ExcludeSemantics(
-                      excluding: !controlsVisible,
-                      child: IgnorePointer(
-                        ignoring: !controlsVisible,
-                        child: AnimatedOpacity(
-                          opacity: controlsVisible ? 1 : 0,
-                          duration: const Duration(milliseconds: 150),
-                          curve: Curves.easeOut,
-                          child: Stack(
-                            children: [
-                              Align(
-                                alignment: Alignment.centerLeft,
-                                child: Padding(
-                                  padding: const EdgeInsets.only(left: 6),
-                                  child: _RailArrow(
-                                    key: const ValueKey('card-rail-previous'),
-                                    tooltip: 'Mover para a esquerda',
-                                    icon: Icons.chevron_left_rounded,
-                                    onPressed: canScrollBack
-                                        ? () => _scrollByPage(-1, extent)
-                                        : null,
-                                  ),
-                                ),
-                              ),
-                              Align(
-                                alignment: Alignment.centerRight,
-                                child: Padding(
-                                  padding: const EdgeInsets.only(right: 6),
-                                  child: _RailArrow(
-                                    key: const ValueKey('card-rail-next'),
-                                    tooltip: 'Mover para a direita',
-                                    icon: Icons.chevron_right_rounded,
-                                    onPressed: canScrollForward
-                                        ? () => _scrollByPage(1, extent)
-                                        : null,
-                                  ),
-                                ),
-                              ),
-                            ],
-                          ),
-                        ),
-                      ),
-                    ),
+                if (hasOverflow) ...[
+                  const SizedBox(width: CardRail.arrowGap),
+                  buildArrow(
+                    key: const ValueKey('card-rail-next'),
+                    tooltip: 'Mover para a direita',
+                    icon: Icons.chevron_right_rounded,
+                    onPressed: canScrollForward
+                        ? () => _scrollByPage(1, extent)
+                        : null,
                   ),
+                ],
               ],
             ),
           ),

@@ -51,6 +51,20 @@ void main() {
 
     expect(find.byKey(const ValueKey('card-rail-previous')), findsOneWidget);
     expect(find.byKey(const ValueKey('card-rail-next')), findsOneWidget);
+    final listRect = tester.getRect(
+      find.descendant(
+        of: find.byType(CardRail),
+        matching: find.byType(ListView),
+      ),
+    );
+    final previousRect = tester.getRect(
+      find.byKey(const ValueKey('card-rail-previous')),
+    );
+    final nextRect = tester.getRect(
+      find.byKey(const ValueKey('card-rail-next')),
+    );
+    expect(previousRect.right, lessThan(listRect.left));
+    expect(nextRect.left, greaterThan(listRect.right));
     expect(_controlsOpacity(tester, 'card-rail-previous'), 0);
     expect(_controlsOpacity(tester, 'card-rail-next'), 0);
 
@@ -64,6 +78,13 @@ void main() {
     expect(_controlsOpacity(tester, 'card-rail-next'), 1);
     expect(_button(tester, 'card-rail-previous').onPressed, isNull);
     expect(_button(tester, 'card-rail-next').onPressed, isNotNull);
+
+    // Mover o mouse para a seta mantém os controles visíveis.
+    await gesture.moveTo(
+      tester.getCenter(find.byKey(const ValueKey('card-rail-next'))),
+    );
+    await tester.pumpAndSettle();
+    expect(_controlsOpacity(tester, 'card-rail-next'), 1);
 
     await tester.tap(find.byKey(const ValueKey('card-rail-next')));
     await tester.pumpAndSettle();
@@ -95,6 +116,20 @@ void main() {
     await tester.pumpWidget(_rail(width: 320, count: 6));
     await tester.pumpAndSettle();
 
+    final listRect = tester.getRect(
+      find.descendant(
+        of: find.byType(CardRail),
+        matching: find.byType(ListView),
+      ),
+    );
+    final previousRect = tester.getRect(
+      find.byKey(const ValueKey('card-rail-previous')),
+    );
+    final nextRect = tester.getRect(
+      find.byKey(const ValueKey('card-rail-next')),
+    );
+    expect(previousRect.right, lessThan(listRect.left));
+    expect(nextRect.left, greaterThan(listRect.right));
     expect(_controlsOpacity(tester, 'card-rail-previous'), 1);
     expect(_controlsOpacity(tester, 'card-rail-next'), 1);
     expect(_button(tester, 'card-rail-next').onPressed, isNotNull);
