@@ -40,6 +40,7 @@ básico, o projeto contempla ideias como desenho, marcação, zoom e lupa.
 - [Guia de desenvolvimento](dev/setup.md) — ambiente, comandos, convenções
 
 ### 📦 Notas de versão
+- [Detium 0.8.0](release-notes/0.8.0.md)
 - [Detium 0.6.0](release-notes/0.6.0.md)
 - [Detium 0.4.0](release-notes/0.4.0.md)
 
