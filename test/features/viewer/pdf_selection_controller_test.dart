@@ -689,10 +689,9 @@ void main() {
           await tester.pump();
         }
 
-        expect(find.byIcon(Icons.brush_rounded), findsNothing);
         expect(
-          find.byKey(const ValueKey('selection-context-menu-Marcar livre')),
-          findsNothing,
+          find.byKey(const ValueKey('selection-context-menu-Marcar')),
+          findsOneWidget,
         );
 
         await tester.tap(

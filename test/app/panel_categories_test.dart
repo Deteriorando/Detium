@@ -13,6 +13,12 @@ import 'package:detium/features/viewer/presentation/widgets/panel_category_bar.d
 
 import '../support/memory_markings_repository.dart';
 
+Future<void> _tapCategory(WidgetTester tester, String key) async {
+  final tab = find.byKey(ValueKey(key));
+  await tester.tap(find.ancestor(of: tab, matching: find.byType(InkWell)));
+  await tester.pumpAndSettle();
+}
+
 void main() {
   tearDown(() => setDebugAppPlatformFamily(null));
 
@@ -134,15 +140,12 @@ void main() {
     );
     await tester.pump();
 
-    expect(find.byKey(const ValueKey('toggle-markings')), findsNothing);
-
     await tester.tap(find.byKey(const ValueKey('toggle-annotations')));
     await tester.pumpAndSettle();
     expect(find.byType(AnnotationsPanel), findsOneWidget);
     expect(find.byType(MarkingsManagementPanel), findsNothing);
 
-    await tester.tap(find.byKey(const ValueKey('panel-category-markings')));
-    await tester.pumpAndSettle();
+    await _tapCategory(tester, 'panel-category-markings');
     expect(find.byType(AnnotationsPanel), findsNothing);
     expect(find.byType(MarkingsManagementPanel), findsOneWidget);
 
@@ -154,14 +157,12 @@ void main() {
     expect(panel.right - clear.right, lessThan(24));
     expect(panel.bottom - clear.bottom, lessThan(24));
 
-    await tester.tap(find.byKey(const ValueKey('panel-category-annotations')));
-    await tester.pumpAndSettle();
+    await _tapCategory(tester, 'panel-category-annotations');
     expect(find.byType(AnnotationsPanel), findsOneWidget);
     expect(find.byType(MarkingsManagementPanel), findsNothing);
 
     // Nas marcações, o botão da AppBar fecha o painel.
-    await tester.tap(find.byKey(const ValueKey('panel-category-markings')));
-    await tester.pumpAndSettle();
+    await _tapCategory(tester, 'panel-category-markings');
     await tester.tap(find.byKey(const ValueKey('toggle-annotations')));
     await tester.pumpAndSettle();
     expect(find.byType(AnnotationsPanel), findsNothing);

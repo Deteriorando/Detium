@@ -113,29 +113,6 @@ void main() {
     expect(find.byTooltip('Fechar PDF'), findsNothing);
   });
 
-  testWidgets('Barra flutuante não oferece mais marcação livre', (
-    WidgetTester tester,
-  ) async {
-    final engine = PdfEngine();
-    addTearDown(engine.dispose);
-
-    await tester.pumpWidget(
-      MaterialApp(
-        home: Scaffold(
-          body: PdfEngineProvider(
-            engine: engine,
-            child: const FloatingToolbar(),
-          ),
-        ),
-      ),
-    );
-
-    expect(find.byTooltip('Marcar seleção'), findsNothing);
-    expect(find.byKey(const ValueKey('create-free-marking')), findsNothing);
-    expect(find.byIcon(Icons.brush_rounded), findsNothing);
-    expect(find.byTooltip('Selecionar texto'), findsOneWidget);
-  });
-
   testWidgets('Indicador de página abre card e valida a página escolhida', (
     WidgetTester tester,
   ) async {

@@ -199,7 +199,7 @@ void main() {
     expect(viewer.initialSelection.path, pdf.path);
     expect(viewer.annotationsPanelBuilder, isNotNull);
     expect(viewer.onAnnotateSelection, isNotNull);
-    expect(viewer.onFreeMarking, isNotNull);
+    expect(viewer.onConventionalMarking, isNotNull);
 
     // Desmonta o leitor para encerrar timers/recursos assíncronos do teste.
     await tester.pumpWidget(const SizedBox());

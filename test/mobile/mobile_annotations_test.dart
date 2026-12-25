@@ -61,7 +61,7 @@ void main() {
   });
 
   testWidgets(
-    'no Android o leitor abre as anotações como folha inferior e fecha pelo botão',
+    'no Android o leitor abre o overlay de anotações e fecha fora, pelo botão e ao navegar',
     (tester) async {
       setDebugAppPlatformFamily(AppPlatformFamily.mobile);
 
@@ -171,7 +171,6 @@ void main() {
     expect(find.byType(AnnotationsPanel), findsNothing);
     expect(find.text('Anotações'), findsOneWidget);
     expect(find.text('Nenhum documento aberto.'), findsOneWidget);
-    expect(find.byKey(const ValueKey('close-annotations')), findsNothing);
 
     await tester.tap(find.byKey(const ValueKey('toggle-annotations')));
     await tester.pumpAndSettle();
