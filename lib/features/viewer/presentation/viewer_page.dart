@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:path/path.dart' as p;
 import 'package:pdfrx/pdfrx.dart' show PdfRect;
 
+import '../../drawing/domain/drawing_bar_side.dart';
 import '../../drawing/domain/drawing_controller.dart';
 import '../../../core/widgets/floating_message.dart';
 import '../../markings/domain/marking.dart';
@@ -98,6 +99,7 @@ class PdfViewerPage extends StatefulWidget {
     this.contextMenuFollowsPdf,
     this.overlayAppearance,
     this.selectionHandleShape,
+    this.drawingBarSide,
   });
 
   /// PDF já selecionado e validado que será aberto ao entrar no leitor.
@@ -167,6 +169,9 @@ class PdfViewerPage extends StatefulWidget {
 
   /// Formato das alças de seleção no mobile; ignorado no desktop.
   final ValueListenable<PdfSelectionHandleShape>? selectionHandleShape;
+
+  /// Lado da barra vertical de pintura no mobile; ignorado no desktop.
+  final ValueListenable<DrawingBarSide>? drawingBarSide;
 
   @override
   State<PdfViewerPage> createState() => _PdfViewerPageState();
@@ -445,6 +450,7 @@ class _PdfViewerPageState extends State<PdfViewerPage> {
       mouseScrollAmount: widget.mouseScrollAmount,
       contextMenuFollowsPdf: widget.contextMenuFollowsPdf,
       selectionHandleShape: widget.selectionHandleShape,
+      drawingBarSide: widget.drawingBarSide,
       onOpenSettings: widget.onOpenViewerSettings,
     );
   }

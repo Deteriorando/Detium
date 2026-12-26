@@ -6,6 +6,7 @@ import '../../../../core/platform/app_platform.dart';
 import '../../../../core/widgets/blocking_wait_overlay.dart';
 import '../../../../core/widgets/waiting_messages.dart';
 import '../../../../mobile/annotations/mobile_annotations_overlay.dart';
+import '../../../drawing/domain/drawing_bar_side.dart';
 import '../../../drawing/domain/drawing_controller.dart';
 import '../../../drawing/presentation/drawing_scope.dart';
 import '../../../markings/domain/marking_overlay.dart';
@@ -56,6 +57,7 @@ class ViewerPageContent extends StatelessWidget {
     required this.contextMenuFollowsPdf,
     required this.onOpenSettings,
     this.selectionHandleShape,
+    this.drawingBarSide,
     this.drawingController,
   });
 
@@ -87,6 +89,7 @@ class ViewerPageContent extends StatelessWidget {
   final ValueListenable<double>? mouseScrollAmount;
   final ValueListenable<bool>? contextMenuFollowsPdf;
   final ValueListenable<PdfSelectionHandleShape>? selectionHandleShape;
+  final ValueListenable<DrawingBarSide>? drawingBarSide;
   final VoidCallback? onOpenSettings;
   final DrawingController? drawingController;
 
@@ -127,6 +130,8 @@ class ViewerPageContent extends StatelessWidget {
     final resolvedOverlayAppearance =
         overlayAppearance ??
         const AlwaysStoppedAnimation(ViewerOverlayAppearance());
+    final resolvedDrawingBarSide =
+        drawingBarSide ?? const AlwaysStoppedAnimation(DrawingBarSide.left);
     return PdfEngineProvider(
       engine: engine,
       child: PopScope(
@@ -184,11 +189,16 @@ class ViewerPageContent extends StatelessWidget {
                                 ValueListenableBuilder<ViewerOverlayAppearance>(
                                   valueListenable: resolvedOverlayAppearance,
                                   builder: (context, appearance, _) =>
-                                      ToolbarOverlay(
-                                        engine: engine,
-                                        opacity: appearance.toolbarOpacity,
-                                        blur: appearance.toolbarBlur,
-                                        isMobile: isMobile,
+                                      ValueListenableBuilder<DrawingBarSide>(
+                                        valueListenable: resolvedDrawingBarSide,
+                                        builder: (context, side, _) =>
+                                            ToolbarOverlay(
+                                              engine: engine,
+                                              opacity: appearance.toolbarOpacity,
+                                              blur: appearance.toolbarBlur,
+                                              isMobile: isMobile,
+                                              drawingBarSide: side,
+                                            ),
                                       ),
                                 ),
                           ),

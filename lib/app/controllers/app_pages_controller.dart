@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/foundation.dart' show ValueListenable;
 import 'package:material_ui/material_ui.dart';
 
+import '../../features/drawing/domain/drawing_bar_side.dart';
 import '../../features/drawing/domain/drawing_controller.dart';
 import '../../features/discovery/data/directory_picker.dart';
 import '../../features/discovery/domain/pdf_discovery.dart';
@@ -36,6 +37,7 @@ class AppPagesController {
     this.chooseColorBeforeMarking,
     required this.overlayAppearance,
     this.selectionHandleShape,
+    this.drawingBarSide,
     this.pickDirectory,
     this.drawings,
   });
@@ -51,6 +53,7 @@ class AppPagesController {
   final ValueListenable<bool>? chooseColorBeforeMarking;
   final ValueListenable<ViewerOverlayAppearance> overlayAppearance;
   final ValueListenable<PdfSelectionHandleShape>? selectionHandleShape;
+  final ValueListenable<DrawingBarSide>? drawingBarSide;
   final PickDirectoryCallback? pickDirectory;
   final DrawingController? drawings;
 
@@ -182,6 +185,7 @@ class AppPagesController {
       contextMenuFollowsPdf: contextMenuFollowsPdf,
       overlayAppearance: overlayAppearance,
       selectionHandleShape: selectionHandleShape,
+      drawingBarSide: drawingBarSide,
     );
   }
 }

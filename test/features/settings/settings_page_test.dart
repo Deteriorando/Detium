@@ -184,6 +184,8 @@ void main() {
     expect(find.text('Rolagem com o mouse'), findsOneWidget);
     expect(find.text('Marca-texto'), findsOneWidget);
     expect(find.text('Personalização avançada'), findsOneWidget);
+    expect(find.text('Barra de pintura'), findsNothing);
+    expect(find.byKey(const ValueKey('drawing-bar-side')), findsNothing);
     expect(find.text('Alças de seleção de texto'), findsNothing);
     expect(
       find.byKey(const ValueKey('mobile-selection-handle-shape')),
@@ -262,6 +264,8 @@ void main() {
     expect(find.text('Marca-texto'), findsOneWidget);
     expect(find.text('Menu de contexto'), findsNothing);
     expect(find.text('Rolagem com o mouse'), findsNothing);
+    expect(find.text('Barra de pintura'), findsOneWidget);
+    expect(find.byKey(const ValueKey('drawing-bar-side')), findsOneWidget);
     expect(find.text('Alças de seleção de texto'), findsOneWidget);
     expect(
       find.byKey(const ValueKey('mobile-selection-handle-shape')),
@@ -274,6 +278,15 @@ void main() {
     expect(
       find.byKey(const ValueKey('viewer-mouse-scroll-slider')),
       findsNothing,
+    );
+
+    await tester.ensureVisible(find.byKey(const ValueKey('drawing-bar-side')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('drawing-bar-side-right')));
+    await tester.pump();
+    expect(
+      controller.settings.viewerDrawingBarSide,
+      ViewerDrawingBarSide.right,
     );
 
     await tester.ensureVisible(

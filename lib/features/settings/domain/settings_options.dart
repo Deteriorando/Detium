@@ -101,6 +101,25 @@ enum ViewerContextMenuPosition {
   }
 }
 
+/// Lado da tela onde a barra vertical de pintura fica no celular.
+enum ViewerDrawingBarSide {
+  left('Esquerda'),
+  right('Direita');
+
+  const ViewerDrawingBarSide(this.label);
+
+  /// Nome exibido na tela de configurações.
+  final String label;
+
+  /// Reconstrói o lado salvo no JSON; valores desconhecidos caem em [left].
+  static ViewerDrawingBarSide fromJson(Object? value) {
+    for (final side in values) {
+      if (side.name == value) return side;
+    }
+    return ViewerDrawingBarSide.left;
+  }
+}
+
 /// Formato das alças/indicadores de seleção de texto no visualizador mobile.
 enum MobileSelectionHandleShape {
   circular('Circular'),

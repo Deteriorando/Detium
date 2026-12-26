@@ -118,6 +118,10 @@ class SettingsController extends ChangeNotifier {
     return _apply(_settings.copyWith(mobileSelectionHandleShape: shape));
   }
 
+  Future<void> setViewerDrawingBarSide(ViewerDrawingBarSide side) {
+    return _apply(_settings.copyWith(viewerDrawingBarSide: side));
+  }
+
   Future<void> setViewerStartWithSelection(bool value) {
     return _apply(_settings.copyWith(viewerStartWithSelection: value));
   }
@@ -131,9 +135,7 @@ class SettingsController extends ChangeNotifier {
   }
 
   Future<void> setViewerChooseColorBeforeMarking(bool value) {
-    return _apply(
-      _settings.copyWith(viewerChooseColorBeforeMarking: value),
-    );
+    return _apply(_settings.copyWith(viewerChooseColorBeforeMarking: value));
   }
 
   /// Ajusta o quanto a roda do mouse rola por evento (0.1 a 1.0, passo 0.1).

@@ -1,6 +1,7 @@
 import 'viewer_settings/blur_settings.dart';
 import 'viewer_settings/context_menu_settings.dart';
 import 'viewer_settings/document_start_settings.dart';
+import 'viewer_settings/drawing_bar_settings.dart';
 import 'viewer_settings/highlight_settings.dart';
 import 'viewer_settings/mobile_selection_handle_settings.dart';
 import 'viewer_settings/mouse_scroll_settings.dart';
@@ -42,6 +43,8 @@ class ViewerSettingsView extends StatelessWidget {
                 const SizedBox(height: 24),
                 HighlightSettings(controller: controller),
                 if (isMobilePlatform) ...[
+                  const SizedBox(height: 24),
+                  DrawingBarSettings(controller: controller),
                   const SizedBox(height: 24),
                   MobileSelectionHandleSettings(controller: controller),
                 ],

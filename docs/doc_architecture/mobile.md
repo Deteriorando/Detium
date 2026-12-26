@@ -42,8 +42,8 @@ Regras da pasta `mobile/`:
 |---|---|---|
 | Persistência | `sqflite_common_ffi` | `sqflite` via `createMobileDatabaseFactory()` |
 | Anotações | Painel lateral direito de 360 px | Folha inferior (`MobileAnnotationsOverlay`) com puxador centralizado, painel compacto e fechamento ao tocar fora |
-| Configurações do visualizador | Mostra menu de contexto e rolagem com mouse; oculta as alças de seleção | Oculta as duas seções específicas de desktop e mostra **Alças de seleção de texto** (Circular/Triangular/Quadrada) |
-| Barra flutuante | Mesma pílula compartilhada, com scroll horizontal em telas estreitas | Compartilhada, respeitando a `SafeArea` inferior; a barra de pintura abre pelo botão de desenho e fica vertical, flutuante e com rolagem vertical limitada, sem crescer em altura |
+| Configurações do visualizador | Mostra menu de contexto e rolagem com mouse; oculta as seções mobile | Oculta as duas seções específicas de desktop e mostra **Barra de pintura** (Esquerda/Direita, padrão Esquerda) e **Alças de seleção de texto** (Circular/Triangular/Quadrada) |
+| Barra flutuante | Mesma pílula compartilhada, com scroll horizontal em telas estreitas | Compartilhada, respeitando a `SafeArea` inferior; a barra de pintura abre pelo botão de desenho e fica vertical, flutuante, centralizada verticalmente no lado escolhido nas configurações (esquerdo por padrão) e com rolagem vertical limitada, sem crescer em altura |
 | Home e configurações | Conteúdo com barras de sistema tratadas pelo `Scaffold`; seções verticais com fileiras horizontais de cartões | Corpo em `SafeArea`; caminho interno oculto nos cartões/recentes; mesmas seções verticais e fileiras horizontais adaptadas à largura |
 | Descoberta de PDFs | Disponível em Linux/Windows (`supportsPdfDiscovery`) | Indisponível: seção mostra "Descoberta automática indisponível." sem controles de diretório/busca; importação manual por `file_picker` |
 | Seleção/gestos | Cliques múltiplos, botão direito e atalhos; alças no desenho padrão do pdfrx (`buildSelectionHandle: null`) | Long press e toque já tratados no `PdfSelectionController`/pdfrx; alças circulares (padrão), triangulares ou quadradas configuráveis e aplicadas só no mobile; menu de contexto em caixa compacta somente com ícones (copiar, marcar, selecionar tudo e três pontinhos), posicionado acima da seleção, abaixo quando falta espaço ou no meio da área visível em seleções grandes, e oculto enquanto as alças são arrastadas |
@@ -65,8 +65,9 @@ Cobertura atual:
 - `test/mobile_annotations_test.dart` — painel mobile, folha inferior (inclusive
   o leitor renderizando com a folha fechada), toque fora para fechar e injeção no
   `DetiumApp`;
-- `test/settings_page_test.dart` — seções desktop ocultas no celular e alças de
-  seleção exibidas/salvas no mobile (ocultas no desktop);
+- `test/settings_page_test.dart` — seções desktop ocultas no celular, lado da
+  barra de pintura e alças de seleção exibidos/salvos no mobile (ocultos no
+  desktop);
 - `test/features/home/home_page_test.dart` — caminho interno oculto nos recentes
   do celular e controles de descoberta ocultos no mobile;
 - `test/features/viewer/pdf_viewer_params_test.dart` — `buildSelectionHandle`

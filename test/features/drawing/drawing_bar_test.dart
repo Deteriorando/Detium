@@ -3,6 +3,7 @@ import 'dart:io';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
+import 'package:detium/features/drawing/domain/drawing_bar_side.dart';
 import 'package:detium/features/drawing/domain/drawing_controller.dart';
 import 'package:detium/features/drawing/domain/drawing_stroke.dart';
 import 'package:detium/features/drawing/domain/drawings_repository.dart';
@@ -28,6 +29,7 @@ class _MemoryDrawingsRepository implements DrawingsRepository {
 Future<({PdfEngine engine, DrawingController controller})> _pumpToolbar(
   WidgetTester tester, {
   bool isMobile = false,
+  DrawingBarSide drawingBarSide = DrawingBarSide.left,
 }) async {
   final engine = PdfEngine();
   addTearDown(engine.dispose);
@@ -58,7 +60,10 @@ Future<({PdfEngine engine, DrawingController controller})> _pumpToolbar(
           engine: engine,
           child: DrawingScope(
             controller: controller,
-            child: FloatingToolbar(isMobile: isMobile),
+            child: FloatingToolbar(
+              isMobile: isMobile,
+              drawingBarSide: drawingBarSide,
+            ),
           ),
         ),
       ),
@@ -121,6 +126,10 @@ void main() {
       expect(barSize.height, lessThanOrEqualTo(260));
       expect(tester.takeException(), isNull);
 
+      final barRect = tester.getRect(bar);
+      expect(barRect.left, 12);
+      expect(barRect.center.dy, closeTo(844 / 2, 0.5));
+
       final scrollable = tester.state<ScrollableState>(
         find.descendant(of: scrollFinder, matching: find.byType(Scrollable)),
       );
@@ -139,6 +148,31 @@ void main() {
       expect(fixture.controller.tool, DrawingTool.eraser);
       expect(fixture.engine.tool, PdfTool.draw);
       expect(find.byKey(const ValueKey('eraser-size-slider')), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    },
+  );
+
+  testWidgets(
+    'no mobile a barra de pintura fica centralizada no lado direito quando configurada',
+    (tester) async {
+      tester.view.physicalSize = const Size(390, 844);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+
+      await _pumpToolbar(
+        tester,
+        isMobile: true,
+        drawingBarSide: DrawingBarSide.right,
+      );
+      await tester.tap(find.byKey(const ValueKey('drawing-button')));
+      await tester.pump();
+
+      final bar = find.byKey(const ValueKey('drawing-bar'));
+      expect(bar, findsOneWidget);
+      final barRect = tester.getRect(bar);
+      expect(barRect.right, 390 - 12);
+      expect(barRect.center.dy, closeTo(844 / 2, 0.5));
       expect(tester.takeException(), isNull);
     },
   );

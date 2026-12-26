@@ -13,6 +13,7 @@ import '../features/home/presentation/home_page.dart';
 import '../features/library/data/library_repository_factory.dart';
 import '../features/library/domain/library_controller.dart';
 import '../features/drawing/data/json_drawings_repository.dart';
+import '../features/drawing/domain/drawing_bar_side.dart';
 import '../features/drawing/domain/drawing_controller.dart';
 import '../features/markings/data/markings_repository_factory.dart';
 import '../features/markings/domain/marking.dart';
@@ -105,6 +106,7 @@ class _DetiumAppState extends State<DetiumApp> {
   late final ValueNotifier<bool> _chooseColorBeforeMarking;
   late final ValueNotifier<ViewerOverlayAppearance> _overlayAppearance;
   late final ValueNotifier<PdfSelectionHandleShape> _selectionHandleShape;
+  late final ValueNotifier<DrawingBarSide> _drawingBarSide;
   late final ReadingHistoryRecorder _historyRecorder;
   late final AnnotationsMarkingsOrchestrator _annotationsOrchestrator;
   late final AppPagesController _pagesController;
@@ -177,12 +179,14 @@ class _DetiumAppState extends State<DetiumApp> {
     _chooseColorBeforeMarking = ValueNotifier(_readChooseColorBeforeMarking());
     _overlayAppearance = ValueNotifier(_readOverlayAppearance());
     _selectionHandleShape = ValueNotifier(_readSelectionHandleShape());
+    _drawingBarSide = ValueNotifier(_readDrawingBarSide());
     _settingsController.addListener(_syncPerformanceConfig);
     _settingsController.addListener(_syncMouseScrollAmount);
     _settingsController.addListener(_syncContextMenuFollowsPdf);
     _settingsController.addListener(_syncChooseColorBeforeMarking);
     _settingsController.addListener(_syncOverlayAppearance);
     _settingsController.addListener(_syncSelectionHandleShape);
+    _settingsController.addListener(_syncDrawingBarSide);
     unawaited(_settingsController.load());
 
     _historyRecorder = ReadingHistoryRecorder(
@@ -210,6 +214,7 @@ class _DetiumAppState extends State<DetiumApp> {
       chooseColorBeforeMarking: _chooseColorBeforeMarking,
       overlayAppearance: _overlayAppearance,
       selectionHandleShape: _selectionHandleShape,
+      drawingBarSide: _drawingBarSide,
       pickDirectory: _pickDirectory,
       drawings: _drawings,
     );
@@ -377,6 +382,19 @@ class _DetiumAppState extends State<DetiumApp> {
     _selectionHandleShape.value = next;
   }
 
+  DrawingBarSide _readDrawingBarSide() {
+    return switch (_settingsController.settings.viewerDrawingBarSide) {
+      ViewerDrawingBarSide.left => DrawingBarSide.left,
+      ViewerDrawingBarSide.right => DrawingBarSide.right,
+    };
+  }
+
+  void _syncDrawingBarSide() {
+    final next = _readDrawingBarSide();
+    if (next == _drawingBarSide.value) return;
+    _drawingBarSide.value = next;
+  }
+
   @override
   void dispose() {
     if (_ownsHistory) _history.dispose();
@@ -391,12 +409,14 @@ class _DetiumAppState extends State<DetiumApp> {
     _settingsController.removeListener(_syncChooseColorBeforeMarking);
     _settingsController.removeListener(_syncOverlayAppearance);
     _settingsController.removeListener(_syncSelectionHandleShape);
+    _settingsController.removeListener(_syncDrawingBarSide);
     _performanceConfig.dispose();
     _mouseScrollAmount.dispose();
     _contextMenuFollowsPdf.dispose();
     _chooseColorBeforeMarking.dispose();
     _overlayAppearance.dispose();
     _selectionHandleShape.dispose();
+    _drawingBarSide.dispose();
     final updateController = _updateController;
     if (updateController != null) {
       updateController.removeListener(_onUpdateChanged);

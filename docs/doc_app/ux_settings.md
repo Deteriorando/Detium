@@ -65,6 +65,10 @@ funcionais são:
 - **Escolher cor antes de marcar:** desligada, todas as marcações livres usam a
   cor padrão atual, inclusive as antigas. Ligada, o app pede a cor a cada nova
   marcação e cada uma mantém a própria. Remover uma marcação não pede cor.
+- **Barra de pintura (somente mobile):** escolha entre **Esquerda** (padrão) e
+  **Direita** em qual lado da tela a barra vertical de desenho fica
+  centralizada verticalmente. A seção aparece apenas quando `isMobilePlatform`
+  é verdadeiro e a alteração vale na hora para o leitor aberto.
 - **Alças de seleção de texto (somente mobile):** escolha entre **Circular**
   (padrão), **Triangular** e **Quadrada** para os indicadores de ajuste da
   seleção de texto no visualizador. A seção aparece apenas quando
@@ -210,13 +214,14 @@ O painel usa os valores persistidos em `settings.json` (`debugEnabled`,
 
 | Componente | Arquivo | Responsabilidade |
 |---|---|---|
-| Modelo de preferências | [`lib/features/settings/domain/app_settings.dart`](../../lib/features/settings/domain/app_settings.dart) | `AppSettings`, enums de tema, cor de destaque, cor do marca-texto, posição do menu de contexto e `TransparentComponent`, com JSON tolerante, as regras global/local de transparência e de desfoque |
+| Modelo de preferências | [`lib/features/settings/domain/app_settings.dart`](../../lib/features/settings/domain/app_settings.dart) | `AppSettings`, enums de tema, cor de destaque, cor do marca-texto, posição do menu de contexto, lado da barra de pintura mobile e `TransparentComponent`, com JSON tolerante, as regras global/local de transparência e de desfoque |
 | Controlador | [`lib/features/settings/domain/settings_controller.dart`](../../lib/features/settings/domain/settings_controller.dart) | Estado observável, alterações imediatas e gravações encadeadas |
 | Repositório | [`lib/features/settings/data/json_settings_repository.dart`](../../lib/features/settings/data/json_settings_repository.dart) | Leitura/gravação de `settings.json` |
 | Tela geral | [`lib/features/settings/presentation/settings_page.dart`](../../lib/features/settings/presentation/settings_page.dart) | AppBar **Configurações** e conteúdo geral do app |
 | Tela do visualizador | [`lib/features/settings/presentation/viewer_settings_page.dart`](../../lib/features/settings/presentation/viewer_settings_page.dart) | AppBar **Configurações do visualizador** e conteúdo do leitor |
 | Conteúdo do app | [`lib/features/settings/presentation/widgets/app_settings_view.dart`](../../lib/features/settings/presentation/widgets/app_settings_view.dart) | Tema, cor de destaque, atalho para o visualizador, arredondamento dos cartões de PDF e restauração dos padrões |
-| Conteúdo do visualizador | [`lib/features/settings/presentation/widgets/viewer_settings_view.dart`](../../lib/features/settings/presentation/widgets/viewer_settings_view.dart) | Opções de abertura, posição do menu de contexto, slider de rolagem do mouse, cor do marca-texto, alças de seleção mobile, sliders de transparência (global e por componente), sliders de desfoque (global e por componente) e lista de recursos futuros |
+| Conteúdo do visualizador | [`lib/features/settings/presentation/widgets/viewer_settings_view.dart`](../../lib/features/settings/presentation/widgets/viewer_settings_view.dart) | Opções de abertura, posição do menu de contexto, slider de rolagem do mouse, cor do marca-texto, lado da barra de pintura mobile, alças de seleção mobile, sliders de transparência (global e por componente), sliders de desfoque (global e por componente) e lista de recursos futuros |
+| Barra de pintura mobile | [`lib/features/settings/presentation/widgets/viewer_settings/drawing_bar_settings.dart`](../../lib/features/settings/presentation/widgets/viewer_settings/drawing_bar_settings.dart) | Seletor Esquerda/Direita exibido somente no mobile |
 | Alças de seleção mobile | [`lib/features/settings/presentation/widgets/viewer_settings/mobile_selection_handle_settings.dart`](../../lib/features/settings/presentation/widgets/viewer_settings/mobile_selection_handle_settings.dart) | Seletor Circular/Triangular/Quadrada exibido somente no mobile |
 | Aparência das camadas | [`lib/features/viewer/domain/overlay_appearance.dart`](../../lib/features/viewer/domain/overlay_appearance.dart) | `ViewerOverlayAppearance`: opacidade e desfoque de barra, painel de desempenho e menu de seleção entregues ao leitor sem acoplá-lo às configurações |
 | Controlador de páginas | [`lib/app/controllers/app_pages_controller.dart`](../../lib/app/controllers/app_pages_controller.dart) | `AppPagesController`: mantém o `Navigator`, abre configurações e só entra no leitor após PDF validado |

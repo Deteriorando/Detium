@@ -13,6 +13,7 @@ class AppSettings {
     this.pdfCardCornerRadius = defaultPdfCardCornerRadius,
     this.discoveryDirectories = const [],
     this.mobileSelectionHandleShape = MobileSelectionHandleShape.circular,
+    this.viewerDrawingBarSide = ViewerDrawingBarSide.left,
     this.viewerStartWithSelection = false,
     this.viewerOpenAnnotationsOnStart = false,
     this.viewerHighlightColor = ViewerHighlightColor.yellow,
@@ -84,6 +85,9 @@ class AppSettings {
 
   /// Formato das alças de seleção de texto exibido no mobile.
   final MobileSelectionHandleShape mobileSelectionHandleShape;
+
+  /// Lado da tela onde a barra vertical de pintura fica no mobile.
+  final ViewerDrawingBarSide viewerDrawingBarSide;
 
   /// Abre novos documentos com a ferramenta de seleção de texto ativa.
   final bool viewerStartWithSelection;
@@ -170,6 +174,7 @@ class AppSettings {
     double? pdfCardCornerRadius,
     List<DiscoveryDirectory>? discoveryDirectories,
     MobileSelectionHandleShape? mobileSelectionHandleShape,
+    ViewerDrawingBarSide? viewerDrawingBarSide,
     bool? viewerStartWithSelection,
     bool? viewerOpenAnnotationsOnStart,
     ViewerHighlightColor? viewerHighlightColor,
@@ -196,14 +201,14 @@ class AppSettings {
       discoveryDirectories: discoveryDirectories ?? this.discoveryDirectories,
       mobileSelectionHandleShape:
           mobileSelectionHandleShape ?? this.mobileSelectionHandleShape,
+      viewerDrawingBarSide: viewerDrawingBarSide ?? this.viewerDrawingBarSide,
       viewerStartWithSelection:
           viewerStartWithSelection ?? this.viewerStartWithSelection,
       viewerOpenAnnotationsOnStart:
           viewerOpenAnnotationsOnStart ?? this.viewerOpenAnnotationsOnStart,
       viewerHighlightColor: viewerHighlightColor ?? this.viewerHighlightColor,
       viewerChooseColorBeforeMarking:
-          viewerChooseColorBeforeMarking ??
-          this.viewerChooseColorBeforeMarking,
+          viewerChooseColorBeforeMarking ?? this.viewerChooseColorBeforeMarking,
       viewerMouseScrollAmount:
           viewerMouseScrollAmount ?? this.viewerMouseScrollAmount,
       viewerContextMenuPosition:
@@ -235,6 +240,7 @@ class AppSettings {
         for (final directory in discoveryDirectories) directory.toJson(),
       ],
       'mobileSelectionHandleShape': mobileSelectionHandleShape.name,
+      'viewerDrawingBarSide': viewerDrawingBarSide.name,
       'viewerStartWithSelection': viewerStartWithSelection,
       'viewerOpenAnnotationsOnStart': viewerOpenAnnotationsOnStart,
       'viewerHighlightColor': viewerHighlightColor.name,
@@ -283,6 +289,9 @@ class AppSettings {
       ),
       mobileSelectionHandleShape: MobileSelectionHandleShape.fromJson(
         json['mobileSelectionHandleShape'],
+      ),
+      viewerDrawingBarSide: ViewerDrawingBarSide.fromJson(
+        json['viewerDrawingBarSide'],
       ),
       viewerStartWithSelection: startWithSelection is bool
           ? startWithSelection
@@ -426,6 +435,7 @@ class AppSettings {
               discoveryDirectories,
             ) &&
             other.mobileSelectionHandleShape == mobileSelectionHandleShape &&
+            other.viewerDrawingBarSide == viewerDrawingBarSide &&
             other.viewerStartWithSelection == viewerStartWithSelection &&
             other.viewerOpenAnnotationsOnStart ==
                 viewerOpenAnnotationsOnStart &&
@@ -459,6 +469,7 @@ class AppSettings {
     pdfCardCornerRadius,
     Object.hashAll(discoveryDirectories),
     mobileSelectionHandleShape,
+    viewerDrawingBarSide,
     viewerStartWithSelection,
     viewerOpenAnnotationsOnStart,
     viewerHighlightColor,

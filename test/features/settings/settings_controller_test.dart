@@ -208,6 +208,30 @@ void main() {
     expect(repository.stored, controller.settings);
   });
 
+  test('altera e persiste o lado da barra de pintura', () async {
+    final repository = _MemorySettingsRepository();
+    final controller = SettingsController(repository: repository);
+    addTearDown(controller.dispose);
+    await controller.load();
+
+    var notifications = 0;
+    controller.addListener(() => notifications++);
+
+    expect(controller.settings.viewerDrawingBarSide, ViewerDrawingBarSide.left);
+    await controller.setViewerDrawingBarSide(ViewerDrawingBarSide.right);
+
+    expect(notifications, 1);
+    expect(
+      controller.settings.viewerDrawingBarSide,
+      ViewerDrawingBarSide.right,
+    );
+    expect(repository.stored, controller.settings);
+
+    await controller.setViewerDrawingBarSide(ViewerDrawingBarSide.right);
+    expect(notifications, 1);
+    expect(repository.saves, 1);
+  });
+
   test(
     'administra diretórios de descoberta preservando ordem e unicidade',
     () async {

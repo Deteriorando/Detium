@@ -18,6 +18,7 @@ void main() {
       settings.mobileSelectionHandleShape,
       MobileSelectionHandleShape.circular,
     );
+    expect(settings.viewerDrawingBarSide, ViewerDrawingBarSide.left);
     expect(settings.viewerStartWithSelection, isFalse);
     expect(settings.viewerOpenAnnotationsOnStart, isFalse);
     expect(settings.viewerHighlightColor, ViewerHighlightColor.yellow);
@@ -86,6 +87,7 @@ void main() {
         DiscoveryDirectory(path: '/downloads', recursive: false),
       ],
       mobileSelectionHandleShape: MobileSelectionHandleShape.triangular,
+      viewerDrawingBarSide: ViewerDrawingBarSide.right,
       viewerStartWithSelection: true,
       viewerOpenAnnotationsOnStart: true,
       viewerHighlightColor: ViewerHighlightColor.blue,
@@ -108,6 +110,7 @@ void main() {
       {'path': '/downloads', 'recursive': false},
     ]);
     expect(settings.toJson()['mobileSelectionHandleShape'], 'triangular');
+    expect(settings.toJson()['viewerDrawingBarSide'], 'right');
     expect(settings.toJson()['viewerHighlightColor'], 'blue');
     expect(settings.toJson()['viewerMouseScrollAmount'], 0.8);
     expect(settings.toJson()['viewerContextMenuPosition'], 'followsPdf');
@@ -123,6 +126,7 @@ void main() {
       'pdfCardCornerRadius': 99,
       'discoveryDirectories': 'não é lista',
       'mobileSelectionHandleShape': 'hexagonal',
+      'viewerDrawingBarSide': 'centro',
       'viewerStartWithSelection': 'sim',
       'viewerOpenAnnotationsOnStart': null,
       'viewerHighlightColor': 'rosa-choque',
@@ -318,6 +322,8 @@ void main() {
     expect(ViewerHighlightColor.cyan.label, 'Ciano');
     expect(ViewerContextMenuPosition.followsPdf.label, 'Segue o PDF');
     expect(ViewerContextMenuPosition.fixedOnScreen.label, 'Fixo na tela');
+    expect(ViewerDrawingBarSide.left.label, 'Esquerda');
+    expect(ViewerDrawingBarSide.right.label, 'Direita');
   });
 
   test('novas cores persistem no JSON e cobrem a paleta de marcações', () {
