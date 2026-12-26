@@ -123,6 +123,21 @@ do SmartScreen, assine o `.exe` do app e o instalador com um certificado de code
 signing. O script também pode ser colocado no diretório do Inno Setup no PATH ou
 configurado pela variável de ambiente `ISCC`.
 
+### GitHub Actions
+
+O workflow `.github/workflows/windows.yml` gera o instalador em um runner
+`windows-latest`, sem precisar de uma máquina Windows local:
+
+- execução manual (`workflow_dispatch`, pelo botão **Run workflow** na aba
+  **Actions**) ou push de tag `v*`;
+- instala Flutter 3.50.3 e Inno Setup, quando necessário;
+- roda `flutter pub get` e `tool/build_windows.ps1`;
+- publica `Detium-<versão>-windows-setup.exe` e `SHA256SUMS-windows.txt` no
+  artefato `Detium-<versão>-windows`, disponível na execução do workflow.
+
+O instalador gerado continua sem assinatura digital; o aviso do SmartScreen só
+é removido com um certificado de code signing configurado no runner.
+
 ## Estrutura
 
 ```text
