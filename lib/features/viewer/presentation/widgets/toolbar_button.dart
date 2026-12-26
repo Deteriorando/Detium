@@ -201,17 +201,30 @@ class ToolbarLabel extends StatelessWidget {
   }
 }
 
-/// Separador vertical entre grupos de ferramentas.
+/// Separador entre grupos de ferramentas.
 class ToolbarDivider extends StatelessWidget {
-  const ToolbarDivider({super.key});
+  const ToolbarDivider({super.key, this.axis = Axis.vertical});
+
+  /// Orientação da linha separadora: vertical em barras horizontais e
+  /// horizontal em barras verticais.
+  final Axis axis;
 
   @override
   Widget build(BuildContext context) {
+    final color = Colors.white.withValues(alpha: 0.18);
+    if (axis == Axis.horizontal) {
+      return Container(
+        width: 22,
+        height: 1,
+        margin: const EdgeInsets.symmetric(vertical: 6),
+        color: color,
+      );
+    }
     return Container(
       width: 1,
       height: 22,
       margin: const EdgeInsets.symmetric(horizontal: 8),
-      color: Colors.white.withValues(alpha: 0.18),
+      color: color,
     );
   }
 }

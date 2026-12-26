@@ -44,7 +44,7 @@ class FloatingToolbarActions extends StatelessWidget {
             selected: selectionActive,
             onPressed: () => engine.setTool(PdfTool.selection),
           ),
-          if (drawingTool != null) ...[
+          if (drawingTool != null)
             ToolbarButton(
               key: const ValueKey('drawing-button'),
               icon: drawingTool == DrawingTool.eraser
@@ -54,16 +54,11 @@ class FloatingToolbarActions extends StatelessWidget {
                   ? 'Usar borracha'
                   : 'Desenhar',
               selected: engine.tool == PdfTool.draw,
-              onPressed: () => engine.setTool(PdfTool.draw),
+              onPressed: () {
+                engine.setTool(PdfTool.draw);
+                onToggleDrawingBar?.call();
+              },
             ),
-            ToolbarButton(
-              key: const ValueKey('drawing-bar-button'),
-              icon: Icons.arrow_drop_up,
-              tooltip: 'Ferramentas de desenho',
-              size: 26,
-              onPressed: onToggleDrawingBar,
-            ),
-          ],
           const ToolbarDivider(),
           ToolbarButton(
             icon: Icons.remove,

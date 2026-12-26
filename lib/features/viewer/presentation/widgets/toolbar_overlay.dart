@@ -9,12 +9,14 @@ class ToolbarOverlay extends StatelessWidget {
   final PdfEngine engine;
   final double opacity;
   final double blur;
+  final bool isMobile;
 
   const ToolbarOverlay({
     super.key,
     required this.engine,
     this.opacity = ViewerOverlayAppearance.defaultToolbarOpacity,
     this.blur = ViewerOverlayAppearance.defaultToolbarBlur,
+    this.isMobile = false,
   });
 
   @override
@@ -31,6 +33,7 @@ class ToolbarOverlay extends StatelessWidget {
               child: FloatingToolbar(
                 opacity: opacity,
                 blur: blur,
+                isMobile: isMobile,
               ),
             ),
           ),

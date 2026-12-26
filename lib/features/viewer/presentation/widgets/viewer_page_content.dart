@@ -169,8 +169,7 @@ class ViewerPageContent extends StatelessWidget {
                                 onAnnotateSelection: onAnnotateSelection,
                                 onFreeMarking: onFreeMarking,
                                 onConventionalMarking: onConventionalMarking,
-                                chooseColorBeforeMarking:
-                                    chooseColorBeforeMarking,
+                                chooseColorBeforeMarking: chooseColorBeforeMarking,
                                 markingsListenable: markingsListenable,
                                 markingsOverlayBuilder: markingsOverlayBuilder,
                                 mouseScrollAmount: mouseScrollAmount,
@@ -189,6 +188,7 @@ class ViewerPageContent extends StatelessWidget {
                                         engine: engine,
                                         opacity: appearance.toolbarOpacity,
                                         blur: appearance.toolbarBlur,
+                                        isMobile: isMobile,
                                       ),
                                 ),
                           ),

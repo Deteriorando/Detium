@@ -15,6 +15,7 @@ class FloatingToolbar extends StatefulWidget {
     super.key,
     this.opacity = ViewerOverlayAppearance.defaultToolbarOpacity,
     this.blur = ViewerOverlayAppearance.defaultToolbarBlur,
+    this.isMobile = false,
   });
 
   /// Opacidade do fundo da barra (0.0 a 1.0).
@@ -22,6 +23,9 @@ class FloatingToolbar extends StatefulWidget {
 
   /// Desfoque de fundo da barra, em pixels.
   final double blur;
+
+  /// No mobile, a barra de desenho fica vertical e com rolagem.
+  final bool isMobile;
 
   @override
   State<FloatingToolbar> createState() => _FloatingToolbarState();
@@ -98,6 +102,9 @@ class _FloatingToolbarState extends State<FloatingToolbar> {
               controller: drawing,
               documentPath: path,
               page: engine.pageNumber,
+              layout: widget.isMobile
+                  ? DrawingBarLayout.vertical
+                  : DrawingBarLayout.horizontal,
               onToolChosen: () => engine.setTool(PdfTool.draw),
             ),
           ),
