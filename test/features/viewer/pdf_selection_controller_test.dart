@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/gestures.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -47,6 +49,16 @@ class _FakeViewerController extends PdfViewerController {
 
   @override
   PdfTextSelectionDelegate get textSelectionDelegate => delegate;
+
+  @override
+  Offset? globalToDocument(Offset global) => null;
+
+  @override
+  FutureOr<T?> useDocument<T>(
+    FutureOr<T> Function(PdfDocument document) task, {
+    bool ensureLoaded = true,
+    Completer? cancelLoading,
+  }) => null;
 }
 
 class _FakeSelectionEngine extends PdfEngine {
@@ -201,6 +213,93 @@ void main() {
     controller.handlePointerUp(_up(2, const Offset(20, 30)));
     expect(delegate.clears, 0);
     expect(delegate.selected, isTrue);
+  });
+
+  test('alças nativas só são usadas quando o último ponteiro é toque', () {
+    final delegate = _FakeSelectionDelegate();
+    final fakeEngine = _FakeSelectionEngine(_FakeViewerController(delegate));
+    fakeEngine.setTool(PdfTool.selection);
+    addTearDown(fakeEngine.dispose);
+    final controller = PdfSelectionController(
+      engine: fakeEngine,
+      onMessage: (_) {},
+    );
+    addTearDown(controller.dispose);
+
+    expect(controller.usesNativeTouchSelectionHandles, isFalse);
+
+    controller.handlePointerDown(
+      const PointerDownEvent(
+        pointer: 1,
+        position: Offset(20, 30),
+        buttons: kPrimaryButton,
+        kind: PointerDeviceKind.mouse,
+      ),
+    );
+    controller.handlePointerUp(_up(1, const Offset(20, 30)));
+    expect(controller.usesNativeTouchSelectionHandles, isFalse);
+
+    delegate.selected = true;
+    controller.handlePointerDown(
+      const PointerDownEvent(
+        pointer: 2,
+        position: Offset(20, 30),
+        buttons: kPrimaryButton,
+        kind: PointerDeviceKind.touch,
+      ),
+    );
+    expect(controller.usesNativeTouchSelectionHandles, isTrue);
+    controller.handlePointerUp(_up(2, const Offset(20, 30)));
+
+    controller.handlePointerDown(
+      const PointerDownEvent(
+        pointer: 3,
+        position: Offset(20, 30),
+        buttons: kPrimaryButton,
+        kind: PointerDeviceKind.stylus,
+      ),
+    );
+    expect(controller.usesNativeTouchSelectionHandles, isFalse);
+    controller.handlePointerUp(_up(3, const Offset(20, 30)));
+  });
+
+  test('arraste da alça própria marca seleção ativa e encerra o estado', () {
+    final delegate = _FakeSelectionDelegate();
+    final fakeEngine = _FakeSelectionEngine(_FakeViewerController(delegate));
+    fakeEngine.setTool(PdfTool.selection);
+    addTearDown(fakeEngine.dispose);
+    final controller = PdfSelectionController(
+      engine: fakeEngine,
+      onMessage: (_) {},
+    );
+    addTearDown(controller.dispose);
+
+    const pageText = PdfPageText(
+      pageNumber: 1,
+      fullText: 'A',
+      charRects: [],
+      fragments: [],
+    );
+    const anchor = PdfTextSelectionAnchor(
+      Rect.fromLTWH(10, 20, 8, 10),
+      PdfTextDirection.ltr,
+      PdfTextSelectionAnchorType.a,
+      pageText,
+      0,
+    );
+
+    controller.beginSelectionHandleDrag(anchor, const Offset(15, 25));
+    expect(controller.isHandlePanning, isTrue);
+    expect(controller.isSelecting, isTrue);
+    expect(controller.shouldShowContextMenu, isFalse);
+
+    controller.updateSelectionHandleDrag(const Offset(40, 50));
+    expect(controller.isHandlePanning, isTrue);
+    expect(controller.isSelecting, isTrue);
+
+    controller.endSelectionHandleDrag();
+    expect(controller.isHandlePanning, isFalse);
+    expect(controller.isSelecting, isFalse);
   });
 
   test('clique no menu de contexto não limpa a seleção', () {

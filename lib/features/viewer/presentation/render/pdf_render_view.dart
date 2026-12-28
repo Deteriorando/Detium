@@ -20,6 +20,7 @@ import '../selection/pdf_selection_controller.dart';
 import '../selection/pdf_selection_menu.dart';
 import '../input/pdf_viewer_key_handler.dart';
 import 'pdf_render_view_listeners.dart';
+import 'pdf_selection_handles.dart';
 import 'pdf_viewer_params.dart';
 import '../widgets/pdf_viewer_states.dart';
 
@@ -218,51 +219,91 @@ class _PdfRenderViewState extends State<PdfRenderView> {
     return ListenableBuilder(
       listenable: _selection,
       builder: (context, _) {
-        if (!_selection.shouldShowContextMenu) {
-          return const SizedBox.shrink();
-        }
         final viewerController = _engine.pdfViewerController;
-        if (!viewerController.isReady) return const SizedBox.shrink();
-        final anchors = _selection.contextMenuAnchors(
-          overlayContext,
-          viewerController,
-          advanced: _selectionBehavior.advanced,
-        );
-        final params = PdfViewerContextMenuBuilderParams(
-          isTextSelectionEnabled: _engine.isSelection,
-          anchorA: anchors.anchorA,
-          anchorB: anchors.anchorB,
-          textSelectionDelegate: viewerController.textSelectionDelegate,
-          dismissContextMenu: _selection.dismissContextMenu,
-          contextMenuFor: _selection.hasActiveSelection
-              ? PdfViewerPart.selectedText
-              : PdfViewerPart.background,
-        );
-        return buildPdfSelectionContextMenu(
+        final behavior = _selectionBehavior;
+        final handleShape = behavior.handleShape;
+
+        Widget? handles;
+        if (behavior.advanced &&
+            handleShape != null &&
+            _engine.isSelection &&
+            viewerController.isReady &&
+            _selection.hasActiveSelection &&
+            !_selection.usesNativeTouchSelectionHandles &&
+            (!_selection.isSelecting || _selection.isHandlePanning)) {
+          final selectionAnchors = _selection.selectionAnchors(
+            viewerController,
+          );
+          if (selectionAnchors != null) {
+            final rectA = viewerController.doc2local.rectToLocal(
               overlayContext,
-              params,
-              onCopy: () => unawaited(_selection.copySelection()),
-              onSelectAll: _selection.selectAll,
-              onAnnotate: widget.onAnnotateSelection == null
-                  ? null
-                  : () => unawaited(_annotateSelection()),
-              onMark: widget.onConventionalMarking != null
-                  ? () => unawaited(_markSelection())
-                  : widget.onFreeMarking == null
-                  ? null
-                  : () => unawaited(_freeMarkSelection()),
-              onPointerDown: _selection.notePointerOnContextMenu,
-              sessionId: _selection.contextMenuSessionId,
-              followPdf: widget.contextMenuFollowsPdf?.value ?? false,
-              advanced: _selectionBehavior.advanced,
-              opacity:
-                  widget.overlayAppearance?.value.selectionMenuOpacity ??
-                  ViewerOverlayAppearance.defaultSelectionMenuOpacity,
-              blur:
-                  widget.overlayAppearance?.value.selectionMenuBlur ??
-                  ViewerOverlayAppearance.defaultSelectionMenuBlur,
-            ) ??
-            const SizedBox.shrink();
+              selectionAnchors.anchorA.rect,
+            );
+            final rectB = viewerController.doc2local.rectToLocal(
+              overlayContext,
+              selectionAnchors.anchorB.rect,
+            );
+            if (rectA != null && rectB != null) {
+              handles = PdfSelectionHandleOverlay(
+                key: const ValueKey('selection-handles-overlay'),
+                selection: _selection,
+                controller: viewerController,
+                shape: handleShape,
+                anchorA: selectionAnchors.anchorA,
+                anchorB: selectionAnchors.anchorB,
+                rectA: rectA,
+                rectB: rectB,
+                viewSize: viewSize,
+              );
+            }
+          }
+        }
+
+        Widget? menu;
+        if (_selection.shouldShowContextMenu && viewerController.isReady) {
+          final anchors = _selection.contextMenuAnchors(
+            overlayContext,
+            viewerController,
+            advanced: behavior.advanced,
+          );
+          final params = PdfViewerContextMenuBuilderParams(
+            isTextSelectionEnabled: _engine.isSelection,
+            anchorA: anchors.anchorA,
+            anchorB: anchors.anchorB,
+            textSelectionDelegate: viewerController.textSelectionDelegate,
+            dismissContextMenu: _selection.dismissContextMenu,
+            contextMenuFor: _selection.hasActiveSelection
+                ? PdfViewerPart.selectedText
+                : PdfViewerPart.background,
+          );
+          menu = buildPdfSelectionContextMenu(
+            overlayContext,
+            params,
+            onCopy: () => unawaited(_selection.copySelection()),
+            onSelectAll: _selection.selectAll,
+            onAnnotate: widget.onAnnotateSelection == null
+                ? null
+                : () => unawaited(_annotateSelection()),
+            onMark: widget.onConventionalMarking != null
+                ? () => unawaited(_markSelection())
+                : widget.onFreeMarking == null
+                ? null
+                : () => unawaited(_freeMarkSelection()),
+            onPointerDown: _selection.notePointerOnContextMenu,
+            sessionId: _selection.contextMenuSessionId,
+            followPdf: widget.contextMenuFollowsPdf?.value ?? false,
+            advanced: behavior.advanced,
+            opacity:
+                widget.overlayAppearance?.value.selectionMenuOpacity ??
+                ViewerOverlayAppearance.defaultSelectionMenuOpacity,
+            blur:
+                widget.overlayAppearance?.value.selectionMenuBlur ??
+                ViewerOverlayAppearance.defaultSelectionMenuBlur,
+          );
+        }
+
+        if (handles == null) return menu ?? const SizedBox.shrink();
+        return Stack(fit: StackFit.expand, children: [handles, ?menu]);
       },
     );
   }

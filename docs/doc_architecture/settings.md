@@ -211,8 +211,10 @@ mudanças do controlador. A Home expõe o botão `open-settings` na AppBar, e o
   `PdfSelectionBehavior.resolve(advancedSelection: ..., forceAdvanced:
   isMobilePlatform, handleShape: ...)` e espelha em um
   `ValueNotifier<PdfSelectionBehavior>` injetado no leitor. O `PdfRenderView`
-  usa esse comportamento para o menu compacto e para o
-  `buildSelectionHandle`; com a seleção avançada desligada no desktop,
+  usa esse comportamento para o menu compacto, para o
+  `buildSelectionHandle` e para a sobreposição `PdfSelectionHandleOverlay`
+  (mouse/caneta/seleção por teclado, usando as mesmas alças e
+  `setTextSelectionPointRange`); com a seleção avançada desligada no desktop,
   `handleShape` é nulo e o desenho padrão do pdfrx é mantido;
 - converte `ViewerHighlightColor` para `MarkingColor` ao criar marcações e, com
   **Escolher cor antes de marcar** desligada, também ao pintar as marcações
@@ -305,7 +307,8 @@ blur ultrapasse a forma e apareça como um quadrado nas bordas.
 | `test/settings_controller_test.dart` | Carga, alterações com notificação/persistência, no-op sem mudança, desfoque global/local, raio dos cartões, diretórios (adicionar/remover/recursividade), seleção avançada, alça de seleção e restauração dos padrões |
 | `test/json_settings_repository_test.dart` | Caminho do arquivo, formato, persistência entre instâncias, arquivo vazio/corrompido e formato plano |
 | `test/settings_page_test.dart` | Tela geral (tema, cor, arredondamento dos cartões, restaurar, depuração), abertura da tela do visualizador, ajustes no leitor (inclusive posição do menu de contexto, slider de rolagem do mouse, desfoque global/local, seleção avançada e alças de seleção no desktop, lado da barra de pintura e seções desktop ocultas no celular), botão `viewer-settings` da AppBar e aplicação do tema no `MaterialApp` |
-| `test/pdf_selection_controller_test.dart` | Seleção rápida, menu de contexto (posição fixa, seguindo o PDF, caixa mobile com ícones e três pontinhos, posicionamento acima/abaixo/centro e desfoque), temas e atalhos |
+| `test/pdf_selection_controller_test.dart` | Seleção rápida, alças fora do toque (detecção de toque, estado do arraste), menu de contexto (posição fixa, seguindo o PDF, caixa mobile com ícones e três pontinhos, posicionamento acima/abaixo/centro e desfoque), temas e atalhos |
+| `test/pdf_selection_handles_test.dart` | Sobreposição das alças: posicionamento LTR/RTL, formatos, conversão global→documento e início/atualização/fim do arraste |
 | `test/overlay_appearance_test.dart` | `OverlayBlur` condicional, recorte arredondado/retangular e aplicação do desfoque na barra, no painel de desempenho e no painel de anotações |
 | `test/pdf_viewer_params_test.dart` | `scrollByMouseWheel`, delegate de física suave e `buildSelectionHandle` conforme o `PdfSelectionBehavior` |
 | `test/selection_behavior_test.dart` | Resolução do `PdfSelectionBehavior` no desktop (padrão/avançado) e no mobile (avançado forçado) |
