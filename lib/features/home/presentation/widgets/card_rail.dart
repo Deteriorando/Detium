@@ -24,6 +24,12 @@ class CardRail extends StatefulWidget {
   static const double arrowSize = 48;
   static const double arrowGap = 8;
 
+  /// Faixa lateral reservada para as setas, fora da área dos cartões.
+  ///
+  /// A Home aplica a mesma margem aos títulos e demais conteúdos das seções
+  /// para que a borda dos cartões fique alinhada com o título.
+  static const double sideGutter = arrowSize + arrowGap;
+
   static double cardExtentFor(double width) {
     final visible = width >= 1000
         ? 5.0
@@ -87,22 +93,16 @@ class _CardRailState extends State<CardRail> {
   Widget build(BuildContext context) {
     return LayoutBuilder(
       builder: (context, constraints) {
-        final fullExtent = CardRail.cardExtentFor(constraints.maxWidth);
-        final fullContentWidth =
-            widget.itemCount * fullExtent +
-            CardRail.spacing * math.max(0, widget.itemCount - 1);
-        final hasOverflow = fullContentWidth > constraints.maxWidth + 0.5;
-        final controlsWidth = hasOverflow
-            ? (CardRail.arrowSize + CardRail.arrowGap) * 2
-            : 0.0;
-        final railWidth = math.max(0.0, constraints.maxWidth - controlsWidth);
-        final extent = hasOverflow
-            ? CardRail.cardExtentFor(railWidth)
-            : fullExtent;
+        final railWidth = math.max(
+          0.0,
+          constraints.maxWidth - CardRail.sideGutter * 2,
+        );
+        final extent = CardRail.cardExtentFor(railWidth);
         final contentWidth =
             widget.itemCount * extent +
             CardRail.spacing * math.max(0, widget.itemCount - 1);
         final maxScroll = math.max(0.0, contentWidth - railWidth);
+        final hasOverflow = maxScroll > 0.5;
         final controlsVisible = hasOverflow && (_hovered || isMobilePlatform);
         final canScrollBack =
             (_controller.hasClients ? _controller.offset : _scrollOffset) > 0.5;
@@ -151,17 +151,22 @@ class _CardRailState extends State<CardRail> {
             height: extent,
             child: Row(
               children: [
-                if (hasOverflow) ...[
-                  buildArrow(
-                    key: const ValueKey('card-rail-previous'),
-                    tooltip: 'Mover para a esquerda',
-                    icon: Icons.chevron_left_rounded,
-                    onPressed: canScrollBack
-                        ? () => _scrollByPage(-1, extent)
-                        : null,
-                  ),
-                  const SizedBox(width: CardRail.arrowGap),
-                ],
+                SizedBox(
+                  width: CardRail.sideGutter,
+                  child: hasOverflow
+                      ? Align(
+                          alignment: Alignment.centerLeft,
+                          child: buildArrow(
+                            key: const ValueKey('card-rail-previous'),
+                            tooltip: 'Mover para a esquerda',
+                            icon: Icons.chevron_left_rounded,
+                            onPressed: canScrollBack
+                                ? () => _scrollByPage(-1, extent)
+                                : null,
+                          ),
+                        )
+                      : null,
+                ),
                 Expanded(
                   child: ListView.separated(
                     controller: _controller,
@@ -177,17 +182,22 @@ class _CardRailState extends State<CardRail> {
                     },
                   ),
                 ),
-                if (hasOverflow) ...[
-                  const SizedBox(width: CardRail.arrowGap),
-                  buildArrow(
-                    key: const ValueKey('card-rail-next'),
-                    tooltip: 'Mover para a direita',
-                    icon: Icons.chevron_right_rounded,
-                    onPressed: canScrollForward
-                        ? () => _scrollByPage(1, extent)
-                        : null,
-                  ),
-                ],
+                SizedBox(
+                  width: CardRail.sideGutter,
+                  child: hasOverflow
+                      ? Align(
+                          alignment: Alignment.centerRight,
+                          child: buildArrow(
+                            key: const ValueKey('card-rail-next'),
+                            tooltip: 'Mover para a direita',
+                            icon: Icons.chevron_right_rounded,
+                            onPressed: canScrollForward
+                                ? () => _scrollByPage(1, extent)
+                                : null,
+                          ),
+                        )
+                      : null,
+                ),
               ],
             ),
           ),

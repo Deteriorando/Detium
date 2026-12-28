@@ -329,6 +329,81 @@ void main() {
     },
   );
 
+  testWidgets(
+    'Home alinha o título com a borda dos cartões e mantém as setas fora',
+    (WidgetTester tester) async {
+      tester.view.physicalSize = const Size(390, 844);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+      setDebugAppPlatformFamily(AppPlatformFamily.mobile);
+      addTearDown(() => setDebugAppPlatformFamily(null));
+
+      final history = ReadingHistory(
+        repository: InMemoryReadingHistoryRepository(),
+      );
+      addTearDown(history.dispose);
+      await history.load();
+
+      final library = LibraryController(
+        repository: InMemoryLibraryRepository(),
+        inspector: _HomeFakeInspector(),
+      );
+      addTearDown(library.dispose);
+      await library.load();
+      for (var index = 0; index < 4; index++) {
+        await library.addDocument(
+          path: '/tmp/documento-$index.pdf',
+          name: 'Documento $index.pdf',
+        );
+      }
+
+      await tester.pumpWidget(
+        MaterialApp(
+          home: HomePage(
+            history: history,
+            library: library,
+            onOpenPdf: () async => null,
+            onOpenRecent: (_) async => null,
+            onOpenLibraryDocument: (_) async => null,
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      final titleRect = tester.getRect(find.text('Minha biblioteca'));
+      final listRect = tester.getRect(
+        find.descendant(
+          of: find.byType(CardRail),
+          matching: find.byType(ListView),
+        ),
+      );
+      final firstCardRect = tester.getRect(
+        find.byType(LibraryDocumentCard).first,
+      );
+      final previousRect = tester.getRect(
+        find.byKey(const ValueKey('card-rail-previous')),
+      );
+      final nextRect = tester.getRect(
+        find.byKey(const ValueKey('card-rail-next')),
+      );
+
+      expect(listRect.left, closeTo(titleRect.left, 0.01));
+      expect(firstCardRect.left, closeTo(titleRect.left, 0.01));
+      expect(previousRect.right, lessThan(listRect.left));
+      expect(nextRect.left, greaterThan(listRect.right));
+      expect(previousRect.left, greaterThanOrEqualTo(0));
+      expect(nextRect.right, lessThanOrEqualTo(390));
+      expect(
+        find.descendant(
+          of: find.byType(CardRail),
+          matching: find.byKey(const ValueKey('card-rail-previous')),
+        ),
+        findsOneWidget,
+      );
+    },
+  );
+
   testWidgets('Home no Android oculta controles de descoberta automática', (
     WidgetTester tester,
   ) async {

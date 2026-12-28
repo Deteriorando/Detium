@@ -181,10 +181,12 @@ class _HomePageState extends State<HomePage> {
                     listenable: Listenable.merge(listenables),
                     builder: (context, _) {
                       return SingleChildScrollView(
-                        padding: const EdgeInsets.fromLTRB(24, 24, 24, 24),
+                        padding: const EdgeInsets.symmetric(vertical: 24),
                         child: Center(
                           child: ConstrainedBox(
-                            constraints: const BoxConstraints(maxWidth: 1080),
+                            constraints: const BoxConstraints(
+                              maxWidth: 1080 + CardRail.sideGutter * 2,
+                            ),
                             child: Column(
                               crossAxisAlignment: CrossAxisAlignment.stretch,
                               children: [
@@ -247,20 +249,29 @@ class _HomePageState extends State<HomePage> {
       widget.settingsController?.settings.pdfCardCornerRadius ??
       AppSettings.defaultPdfCardCornerRadius;
 
+  Widget _sectionInset(Widget child) {
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: CardRail.sideGutter),
+      child: child,
+    );
+  }
+
   Widget _buildLibrarySection(ThemeData theme) {
     final library = widget.library;
     final documents = library?.documents ?? const <LibraryDocument>[];
     return _HomeSection(
       title: 'Minha biblioteca',
       child: library != null && library.isLoading
-          ? const _SectionLoading()
+          ? _sectionInset(const _SectionLoading())
           : documents.isEmpty
-          ? const _EmptySection(
-              icon: Icons.library_books_outlined,
-              title: 'Nenhum PDF na biblioteca ainda.',
-              description:
-                  'Use "Abrir PDF" ou adicione um documento encontrado para '
-                  'vê-lo aqui.',
+          ? _sectionInset(
+              const _EmptySection(
+                icon: Icons.library_books_outlined,
+                title: 'Nenhum PDF na biblioteca ainda.',
+                description:
+                    'Use "Abrir PDF" ou adicione um documento encontrado '
+                    'para vê-lo aqui.',
+              ),
             )
           : CardRail(
               itemCount: documents.length,
@@ -285,14 +296,16 @@ class _HomePageState extends State<HomePage> {
     return _HomeSection(
       title: 'Favoritos',
       child: library != null && library.isLoading
-          ? const _SectionLoading()
+          ? _sectionInset(const _SectionLoading())
           : favorites.isEmpty
-          ? const _EmptySection(
-              icon: Icons.star_border_rounded,
-              title: 'Nenhum PDF favorito ainda.',
-              description:
-                  'Toque na estrela de um documento da biblioteca para '
-                  'favoritá-lo.',
+          ? _sectionInset(
+              const _EmptySection(
+                icon: Icons.star_border_rounded,
+                title: 'Nenhum PDF favorito ainda.',
+                description:
+                    'Toque na estrela de um documento da biblioteca para '
+                    'favoritá-lo.',
+              ),
             )
           : CardRail(
               itemCount: favorites.length,
@@ -317,12 +330,16 @@ class _HomePageState extends State<HomePage> {
     if (!available) {
       return _HomeSection(
         title: 'PDFs encontrados',
-        child: _EmptySection(
-          icon: Icons.folder_off_outlined,
-          title: 'Descoberta automática indisponível.',
-          description: isMobilePlatform
-              ? 'No celular, importe PDFs manualmente pelo botão "Abrir PDF".'
-              : 'A descoberta de PDFs está disponível no Linux e no Windows.',
+        child: _sectionInset(
+          _EmptySection(
+            icon: Icons.folder_off_outlined,
+            title: 'Descoberta automática indisponível.',
+            description: isMobilePlatform
+                ? 'No celular, importe PDFs manualmente pelo botão '
+                      '"Abrir PDF".'
+                : 'A descoberta de PDFs está disponível no Linux e no '
+                      'Windows.',
+          ),
         ),
       );
     }
@@ -334,77 +351,84 @@ class _HomePageState extends State<HomePage> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Wrap(
-            spacing: 12,
-            runSpacing: 8,
-            children: [
-              FilledButton.icon(
-                key: const ValueKey('start-discovery-search'),
-                onPressed: directories.isEmpty || discovery.isRunning
-                    ? null
-                    : _startSearch,
-                icon: const Icon(Icons.search),
-                label: const Text('Pesquisar PDFs'),
-              ),
-              if (discovery.isRunning)
-                OutlinedButton.icon(
-                  key: const ValueKey('cancel-discovery-search'),
-                  onPressed: discovery.cancel,
-                  icon: const Icon(Icons.stop_circle_outlined),
-                  label: const Text('Cancelar pesquisa'),
+          _sectionInset(
+            Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Wrap(
+                  spacing: 12,
+                  runSpacing: 8,
+                  children: [
+                    FilledButton.icon(
+                      key: const ValueKey('start-discovery-search'),
+                      onPressed: directories.isEmpty || discovery.isRunning
+                          ? null
+                          : _startSearch,
+                      icon: const Icon(Icons.search),
+                      label: const Text('Pesquisar PDFs'),
+                    ),
+                    if (discovery.isRunning)
+                      OutlinedButton.icon(
+                        key: const ValueKey('cancel-discovery-search'),
+                        onPressed: discovery.cancel,
+                        icon: const Icon(Icons.stop_circle_outlined),
+                        label: const Text('Cancelar pesquisa'),
+                      ),
+                  ],
                 ),
-            ],
+                if (discovery.isRunning) ...[
+                  const SizedBox(height: 12),
+                  const LinearProgressIndicator(),
+                  const SizedBox(height: 8),
+                  Text(
+                    'Pesquisa em andamento… '
+                    '${discovery.results.length} PDF(s) encontrado(s).',
+                    key: const ValueKey('discovery-progress'),
+                    style: theme.textTheme.bodySmall,
+                  ),
+                ],
+                if (discovery.wasCancelled) ...[
+                  const SizedBox(height: 10),
+                  const _StatusNotice(
+                    icon: Icons.stop_circle_outlined,
+                    text:
+                        'Pesquisa cancelada. Os resultados já encontrados '
+                        'foram preservados.',
+                  ),
+                ],
+                if (discovery.limitReached) ...[
+                  const SizedBox(height: 10),
+                  const _StatusNotice(
+                    icon: Icons.filter_alt_outlined,
+                    text:
+                        'Limite máximo de resultados atingido. Podem existir '
+                        'mais arquivos.',
+                  ),
+                ],
+                if (discovery.error != null) ...[
+                  const SizedBox(height: 10),
+                  _StatusNotice(
+                    icon: Icons.error_outline,
+                    text: 'Erro durante a pesquisa: ${discovery.error}',
+                  ),
+                ],
+                if (discovery.issues.isNotEmpty) ...[
+                  const SizedBox(height: 10),
+                  for (final issue in discovery.issues)
+                    Padding(
+                      padding: const EdgeInsets.only(bottom: 4),
+                      child: _StatusNotice(
+                        icon: Icons.warning_amber_outlined,
+                        text: issue.path.isEmpty
+                            ? issue.message
+                            : '${issue.path}: ${issue.message}',
+                      ),
+                    ),
+                ],
+                const SizedBox(height: 14),
+              ],
+            ),
           ),
-          if (discovery.isRunning) ...[
-            const SizedBox(height: 12),
-            const LinearProgressIndicator(),
-            const SizedBox(height: 8),
-            Text(
-              'Pesquisa em andamento… '
-              '${discovery.results.length} PDF(s) encontrado(s).',
-              key: const ValueKey('discovery-progress'),
-              style: theme.textTheme.bodySmall,
-            ),
-          ],
-          if (discovery.wasCancelled) ...[
-            const SizedBox(height: 10),
-            const _StatusNotice(
-              icon: Icons.stop_circle_outlined,
-              text:
-                  'Pesquisa cancelada. Os resultados já encontrados foram '
-                  'preservados.',
-            ),
-          ],
-          if (discovery.limitReached) ...[
-            const SizedBox(height: 10),
-            const _StatusNotice(
-              icon: Icons.filter_alt_outlined,
-              text:
-                  'Limite máximo de resultados atingido. Podem existir mais '
-                  'arquivos.',
-            ),
-          ],
-          if (discovery.error != null) ...[
-            const SizedBox(height: 10),
-            _StatusNotice(
-              icon: Icons.error_outline,
-              text: 'Erro durante a pesquisa: ${discovery.error}',
-            ),
-          ],
-          if (discovery.issues.isNotEmpty) ...[
-            const SizedBox(height: 10),
-            for (final issue in discovery.issues)
-              Padding(
-                padding: const EdgeInsets.only(bottom: 4),
-                child: _StatusNotice(
-                  icon: Icons.warning_amber_outlined,
-                  text: issue.path.isEmpty
-                      ? issue.message
-                      : '${issue.path}: ${issue.message}',
-                ),
-              ),
-          ],
-          const SizedBox(height: 14),
           if (discovery.results.isNotEmpty)
             CardRail(
               itemCount: discovery.results.length,
@@ -425,19 +449,24 @@ class _HomePageState extends State<HomePage> {
           else if (discovery.hasSearched &&
               !discovery.wasCancelled &&
               discovery.error == null)
-            const _EmptySection(
-              icon: Icons.search_off,
-              title: 'Nenhum PDF encontrado.',
-              description: 'Tente outro diretório ou ative incluir subpastas.',
+            _sectionInset(
+              const _EmptySection(
+                icon: Icons.search_off,
+                title: 'Nenhum PDF encontrado.',
+                description:
+                    'Tente outro diretório ou ative incluir subpastas.',
+              ),
             )
           else
-            const _EmptySection(
-              icon: Icons.folder_copy_outlined,
-              title: 'Nenhum PDF encontrado ainda.',
-              description:
-                  'Configure os diretórios em Configurações e inicie uma '
-                  'pesquisa para localizar PDFs sem adicioná-los '
-                  'automaticamente à biblioteca.',
+            _sectionInset(
+              const _EmptySection(
+                icon: Icons.folder_copy_outlined,
+                title: 'Nenhum PDF encontrado ainda.',
+                description:
+                    'Configure os diretórios em Configurações e inicie uma '
+                    'pesquisa para localizar PDFs sem adicioná-los '
+                    'automaticamente à biblioteca.',
+              ),
             ),
         ],
       ),
@@ -447,36 +476,38 @@ class _HomePageState extends State<HomePage> {
   Widget _buildRecentsSection(ThemeData theme) {
     return _HomeSection(
       title: 'Recentes',
-      child: ListenableBuilder(
-        listenable: widget.history,
-        builder: (context, _) {
-          if (widget.history.isLoading) {
-            return const _SectionLoading();
-          }
-          final entries = widget.history.entries;
-          if (entries.isEmpty) {
-            return const _EmptyHistory();
-          }
-          return Column(
-            children: [
-              for (final entry in entries)
-                RecentBookTile(
-                  entry: entry,
-                  onOpen: () {
-                    unawaited(
-                      _runBlocked(
-                        () => widget.onOpenRecent(entry),
-                        message: waitingPdfOpenMessage,
-                      ),
-                    );
-                  },
-                  onRemove: () {
-                    widget.history.remove(entry.path);
-                  },
-                ),
-            ],
-          );
-        },
+      child: _sectionInset(
+        ListenableBuilder(
+          listenable: widget.history,
+          builder: (context, _) {
+            if (widget.history.isLoading) {
+              return const _SectionLoading();
+            }
+            final entries = widget.history.entries;
+            if (entries.isEmpty) {
+              return const _EmptyHistory();
+            }
+            return Column(
+              children: [
+                for (final entry in entries)
+                  RecentBookTile(
+                    entry: entry,
+                    onOpen: () {
+                      unawaited(
+                        _runBlocked(
+                          () => widget.onOpenRecent(entry),
+                          message: waitingPdfOpenMessage,
+                        ),
+                      );
+                    },
+                    onRemove: () {
+                      widget.history.remove(entry.path);
+                    },
+                  ),
+              ],
+            );
+          },
+        ),
       ),
     );
   }
@@ -493,7 +524,10 @@ class _HomeSection extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Text(title, style: Theme.of(context).textTheme.titleMedium),
+        Padding(
+          padding: const EdgeInsets.symmetric(horizontal: CardRail.sideGutter),
+          child: Text(title, style: Theme.of(context).textTheme.titleMedium),
+        ),
         const SizedBox(height: 10),
         child,
       ],

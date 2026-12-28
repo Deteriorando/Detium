@@ -68,13 +68,17 @@ A quantidade de cartões visíveis se adapta à largura disponível (cerca de 2,
 celular até 5 no desktop), mantendo a rolagem horizontal e evitando overflow em
 bibliotecas grandes.
 
-Quando há mais cartões do que cabem na tela, setas laterais
+A borda esquerda dos cartões fica alinhada com o título da seção e com os
+demais conteúdos dela (como estados vazios e itens recentes). Quando há mais
+cartões do que cabem na tela, setas laterais
 (`card-rail-previous`/`card-rail-next`) ocupam calhas próprias fora da área dos
 cartões, sem sobrepor os itens, para avançar e voltar aproximadamente uma página
-de cartões. No desktop elas surgem com um hover suave (`AnimatedOpacity`) ao
-passar o mouse sobre a fileira e somem ao sair; no celular ficam visíveis porque
-não há hover. As setas são desabilitadas nas pontas e não aparecem quando todos
-os itens cabem na largura disponível.
+de cartões. As calhas laterais fazem parte da largura externa das seções, e o
+título e o conteúdo são recuados na mesma medida para manter o alinhamento. No
+desktop elas surgem com um hover suave (`AnimatedOpacity`) ao passar o mouse
+sobre a fileira e somem ao sair; no celular ficam visíveis porque não há hover.
+As setas são desabilitadas nas pontas e não aparecem quando todos os itens cabem
+na largura disponível.
 
 Os cartões usam `PdfSquareCard`, com cantos arredondados configuráveis pelo
 usuário em **Configurações → Aparência → Arredondamento dos cartões de PDF**
