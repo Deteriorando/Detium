@@ -55,10 +55,13 @@ class PdfDiscoveryController extends ChangeNotifier {
     _notify();
 
     try {
+      final effectiveMaxResults = maxResults
+          .clamp(0, PdfDiscoveryRequest.maxAllowedResults)
+          .toInt();
       final stream = _discovery.discover(
         PdfDiscoveryRequest(
           directories: directories,
-          maxResults: maxResults,
+          maxResults: effectiveMaxResults,
           cancellation: cancellation,
         ),
       );

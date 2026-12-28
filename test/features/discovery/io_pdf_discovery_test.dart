@@ -159,6 +159,28 @@ void main() {
     },
   );
 
+  test('limita a busca a 100 PDFs mesmo com pedido maior', () async {
+    final dir = Directory('${tempDir.path}/limite100');
+    for (var i = 0; i < 105; i++) {
+      await _touch('${dir.path}/livro_$i.pdf');
+    }
+
+    final events = await _collect(
+      const IoPdfDiscovery(),
+      PdfDiscoveryRequest(
+        directories: [DiscoveryDirectory(path: dir.path)],
+        maxResults: 500,
+        cancellation: DiscoveryCancellation(),
+      ),
+    );
+
+    expect(_foundPaths(events), hasLength(100));
+    final completed = events.whereType<PdfDiscoveryCompletedEvent>().single;
+    expect(completed.foundCount, 100);
+    expect(completed.limitReached, isTrue);
+    expect(completed.cancelled, isFalse);
+  });
+
   test('cancelamento preserva resultados já encontrados', () async {
     final dir = Directory('${tempDir.path}/cancelar');
     await _touch('${dir.path}/a.pdf');

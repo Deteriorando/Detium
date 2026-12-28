@@ -19,10 +19,13 @@ class IoPdfDiscovery implements PdfDiscovery {
   Stream<PdfDiscoveryEvent> discover(PdfDiscoveryRequest request) async* {
     final cancellation = request.cancellation;
     final seenPaths = <String>{};
+    final maxResults = request.maxResults
+        .clamp(0, PdfDiscoveryRequest.maxAllowedResults)
+        .toInt();
     var foundCount = 0;
     var limitReached = false;
 
-    if (request.maxResults <= 0) {
+    if (maxResults <= 0) {
       yield const PdfDiscoveryCompletedEvent(foundCount: 0);
       return;
     }
@@ -112,7 +115,7 @@ class IoPdfDiscovery implements PdfDiscovery {
               ),
             );
 
-            if (foundCount >= request.maxResults) {
+            if (foundCount >= maxResults) {
               limitReached = true;
               break;
             }

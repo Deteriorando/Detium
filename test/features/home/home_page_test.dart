@@ -551,7 +551,7 @@ void main() {
       expect(discovery.results.map((pdf) => pdf.name), ['novo.pdf']);
       expect(library.containsPath('/docs/novo.pdf'), isFalse);
       expect(
-        find.textContaining('Limite máximo de resultados atingido'),
+        find.textContaining('Limite máximo de 100 resultados atingido'),
         findsOneWidget,
       );
       expect(

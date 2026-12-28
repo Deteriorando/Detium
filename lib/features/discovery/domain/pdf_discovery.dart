@@ -120,12 +120,16 @@ class PdfDiscoveryRequest {
     required this.cancellation,
   });
 
-  static const int defaultMaxResults = 500;
+  /// Limite fixo de PDFs permitidos por execução.
+  static const int maxAllowedResults = 100;
+
+  static const int defaultMaxResults = maxAllowedResults;
 
   /// Diretórios na ordem de prioridade definida pelo usuário.
   final List<DiscoveryDirectory> directories;
 
-  /// Limite máximo de arquivos emitidos nesta execução.
+  /// Limite máximo de arquivos emitidos nesta execução, limitado a
+  /// [maxAllowedResults].
   final int maxResults;
 
   final DiscoveryCancellation cancellation;

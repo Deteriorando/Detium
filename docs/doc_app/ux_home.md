@@ -142,7 +142,8 @@ Comportamento da descoberta:
 - não apresenta como novo um PDF que já está na biblioteca: compara primeiro o
   caminho normalizado e, quando não há correspondência, usa tamanho + data de
   modificação como indício e confirma com hash SHA-256 do conteúdo sob demanda;
-- tem limite máximo de resultados por execução (`defaultMaxResults = 500`); ao
+- tem limite fixo de até 100 PDFs encontrados por execução
+  (`maxAllowedResults = 100`, usado como padrão por `defaultMaxResults`); ao
   atingir o limite, encerra de forma controlada e avisa que podem existir mais
   arquivos;
 - aceita cancelamento cooperativo, preserva os resultados já encontrados e

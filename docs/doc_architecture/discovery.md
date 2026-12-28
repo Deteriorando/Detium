@@ -43,7 +43,8 @@ capacidade não é suportada (Android/iOS/macOS nesta versão).
   - `PdfDiscoveryIssueEvent(PdfDiscoveryIssue)`;
   - `PdfDiscoveryCompletedEvent(foundCount:, limitReached:, cancelled:)`.
 - `PdfDiscoveryRequest` — `directories`, `maxResults` (padrão
-  `defaultMaxResults = 500`) e `cancellation` obrigatório.
+  `defaultMaxResults = 100`, com teto fixo `maxAllowedResults = 100`) e
+  `cancellation` obrigatório.
 - Contrato `PdfDiscovery`:
 
   ```dart
@@ -58,7 +59,8 @@ capacidade não é suportada (Android/iOS/macOS nesta versão).
 usando `dart:io` (`Directory.list`) como `async*` Stream, sem bloquear a UI e
 sem carregar todos os resultados de uma só vez:
 
-1. Se `maxResults <= 0`, conclui imediatamente com `foundCount: 0`.
+1. Ajusta `maxResults` ao intervalo de 0 a 100 (`maxAllowedResults`); se for
+   menor ou igual a zero, conclui imediatamente com `foundCount: 0`.
 2. Percorre `request.directories` **na ordem configurada**, parando se houver
    cancelamento ou limite atingido.
 3. Valida cada diretório com `Directory.exists()`; caminho vazio, inexistente ou
@@ -103,8 +105,9 @@ aviso correspondente.
 
 - expõe `results`, `issues`, `isRunning`, `hasSearched`, `wasCancelled`,
   `limitReached` e `error`;
-- em `search(directories, maxResults:)` substitui resultados/avisos da execução
-  anterior, cria uma `DiscoveryCancellation` e consome o Stream; cada
+- em `search(directories, maxResults:)` limita `maxResults` a no máximo 100,
+  substitui resultados/avisos da execução anterior, cria uma
+  `DiscoveryCancellation` e consome o Stream; cada
   `PdfFoundEvent` é filtrado com `library.isDuplicate` (caminho normalizado,
   depois metadados + hash) e por caminho normalizado repetido antes de entrar em
   `results`;
@@ -132,8 +135,8 @@ são adicionados à biblioteca sem ação do usuário.
 
 | Arquivo | Cobertura |
 |---|---|
-| `test/features/discovery/io_pdf_discovery_test.dart` | Recursividade/ordem, sobreposição de diretórios POSIX/Windows, limite, cancelamento preservando resultados, diretórios inválidos, arquivos com extensão `.pdf` sem cabeçalho válido e limite zero |
-| `test/features/discovery/pdf_discovery_controller_test.dart` | Deduplicação contra a biblioteca e caminhos repetidos, não adição automática, adição explícita, cancelamento, limite e limpeza |
+| `test/features/discovery/io_pdf_discovery_test.dart` | Recursividade/ordem, sobreposição de diretórios POSIX/Windows, limite, teto de 100 PDFs, cancelamento preservando resultados, diretórios inválidos, arquivos com extensão `.pdf` sem cabeçalho válido e limite zero |
+| `test/features/discovery/pdf_discovery_controller_test.dart` | Deduplicação contra a biblioteca e caminhos repetidos, não adição automática, adição explícita, cancelamento, limite, teto de 100 PDFs e limpeza |
 | `test/core/app_capabilities_test.dart` | Descoberta desativada no mobile e fábrica nula; desktop segue Linux/Windows |
 | `test/features/home/home_page_test.dart` | Busca usando diretórios configurados, ocultação no mobile, estados e ações dos cartões |
 | `test/features/settings/settings_page_test.dart` | Administração dos diretórios de pesquisa na tela geral (cadastro, seletor de pasta, subpastas e remoção), ocultação no mobile e repasse do seletor pelo `DetiumApp` |

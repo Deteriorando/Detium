@@ -20,9 +20,11 @@ class _FakeDiscovery implements PdfDiscovery {
   _FakeDiscovery(this.events);
 
   final List<PdfDiscoveryEvent> events;
+  PdfDiscoveryRequest? lastRequest;
 
   @override
   Stream<PdfDiscoveryEvent> discover(PdfDiscoveryRequest request) {
+    lastRequest = request;
     return Stream<PdfDiscoveryEvent>.fromIterable(events);
   }
 }
@@ -117,6 +119,38 @@ void main() {
     expect(controller.results.map((pdf) => pdf.name), ['primeiro.pdf']);
     expect(controller.wasCancelled, isTrue);
     expect(controller.error, isNull);
+  });
+
+  test('limita a busca a no máximo 100 PDFs', () async {
+    final library = LibraryController(
+      repository: InMemoryLibraryRepository(),
+      inspector: _FakeInspector(),
+    );
+    addTearDown(library.dispose);
+    await library.load();
+
+    final discovery = _FakeDiscovery(const []);
+    final controller = PdfDiscoveryController(
+      discovery: discovery,
+      library: library,
+    );
+    addTearDown(controller.dispose);
+
+    expect(PdfDiscoveryRequest.defaultMaxResults, 100);
+    expect(PdfDiscoveryRequest.maxAllowedResults, 100);
+
+    await controller.search([const DiscoveryDirectory(path: '/docs')]);
+    expect(discovery.lastRequest?.maxResults, 100);
+
+    await controller.search([
+      const DiscoveryDirectory(path: '/docs'),
+    ], maxResults: 500);
+    expect(discovery.lastRequest?.maxResults, 100);
+
+    await controller.search([
+      const DiscoveryDirectory(path: '/docs'),
+    ], maxResults: 25);
+    expect(discovery.lastRequest?.maxResults, 25);
   });
 
   test('limite atingido e limpeza dos resultados temporários', () async {

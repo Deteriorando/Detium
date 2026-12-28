@@ -401,8 +401,9 @@ class _HomePageState extends State<HomePage> {
                   const _StatusNotice(
                     icon: Icons.filter_alt_outlined,
                     text:
-                        'Limite máximo de resultados atingido. Podem existir '
-                        'mais arquivos.',
+                        'Limite máximo de '
+                        '${PdfDiscoveryRequest.maxAllowedResults} resultados '
+                        'atingido. Podem existir mais arquivos.',
                   ),
                 ],
                 if (discovery.error != null) ...[
