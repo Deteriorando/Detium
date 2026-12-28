@@ -14,10 +14,8 @@ void main() {
       AppSettings.defaultPdfCardCornerRadius,
     );
     expect(settings.discoveryDirectories, isEmpty);
-    expect(
-      settings.mobileSelectionHandleShape,
-      MobileSelectionHandleShape.circular,
-    );
+    expect(settings.selectionHandleShape, SelectionHandleShape.circular);
+    expect(settings.viewerAdvancedSelection, isFalse);
     expect(settings.viewerDrawingBarSide, ViewerDrawingBarSide.left);
     expect(settings.viewerStartWithSelection, isFalse);
     expect(settings.viewerOpenAnnotationsOnStart, isFalse);
@@ -86,7 +84,8 @@ void main() {
         DiscoveryDirectory(path: '/documentos/estudos', recursive: true),
         DiscoveryDirectory(path: '/downloads', recursive: false),
       ],
-      mobileSelectionHandleShape: MobileSelectionHandleShape.triangular,
+      selectionHandleShape: SelectionHandleShape.triangular,
+      viewerAdvancedSelection: true,
       viewerDrawingBarSide: ViewerDrawingBarSide.right,
       viewerStartWithSelection: true,
       viewerOpenAnnotationsOnStart: true,
@@ -109,7 +108,8 @@ void main() {
       {'path': '/documentos/estudos', 'recursive': true},
       {'path': '/downloads', 'recursive': false},
     ]);
-    expect(settings.toJson()['mobileSelectionHandleShape'], 'triangular');
+    expect(settings.toJson()['selectionHandleShape'], 'triangular');
+    expect(settings.toJson()['viewerAdvancedSelection'], true);
     expect(settings.toJson()['viewerDrawingBarSide'], 'right');
     expect(settings.toJson()['viewerHighlightColor'], 'blue');
     expect(settings.toJson()['viewerMouseScrollAmount'], 0.8);
@@ -125,7 +125,8 @@ void main() {
       'accentColor': 42,
       'pdfCardCornerRadius': 99,
       'discoveryDirectories': 'não é lista',
-      'mobileSelectionHandleShape': 'hexagonal',
+      'selectionHandleShape': 'hexagonal',
+      'viewerAdvancedSelection': 'sim',
       'viewerDrawingBarSide': 'centro',
       'viewerStartWithSelection': 'sim',
       'viewerOpenAnnotationsOnStart': null,
@@ -141,6 +142,15 @@ void main() {
     });
 
     expect(settings, const AppSettings());
+  });
+
+  test('lê a chave legada mobileSelectionHandleShape', () {
+    final settings = AppSettings.fromJson({
+      'mobileSelectionHandleShape': 'square',
+    });
+
+    expect(settings.selectionHandleShape, SelectionHandleShape.square);
+    expect(settings.viewerAdvancedSelection, isFalse);
   });
 
   test('valida e deduplica diretórios de descoberta no JSON', () {

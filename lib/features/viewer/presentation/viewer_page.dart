@@ -18,7 +18,7 @@ import '../domain/pdf_selection.dart';
 import '../domain/pdf_tool.dart';
 import '../domain/performance/performance_metric.dart';
 import '../domain/selection/selection_markup.dart';
-import '../domain/selection_handle_shape.dart';
+import '../domain/selection_behavior.dart';
 import 'performance/performance_monitor.dart';
 import 'selection/pdf_selection_controller.dart';
 import 'widgets/markings_management_overlay.dart';
@@ -98,7 +98,7 @@ class PdfViewerPage extends StatefulWidget {
     this.mouseScrollAmount,
     this.contextMenuFollowsPdf,
     this.overlayAppearance,
-    this.selectionHandleShape,
+    this.selectionBehavior,
     this.drawingBarSide,
   });
 
@@ -167,8 +167,8 @@ class PdfViewerPage extends StatefulWidget {
   /// a aparência padrão.
   final ValueListenable<ViewerOverlayAppearance>? overlayAppearance;
 
-  /// Formato das alças de seleção no mobile; ignorado no desktop.
-  final ValueListenable<PdfSelectionHandleShape>? selectionHandleShape;
+  /// Comportamento de seleção de texto (padrão ou avançado).
+  final ValueListenable<PdfSelectionBehavior>? selectionBehavior;
 
   /// Lado da barra vertical de pintura no mobile; ignorado no desktop.
   final ValueListenable<DrawingBarSide>? drawingBarSide;
@@ -449,7 +449,7 @@ class _PdfViewerPageState extends State<PdfViewerPage> {
       markingsOverlayBuilder: widget.markingsOverlayBuilder,
       mouseScrollAmount: widget.mouseScrollAmount,
       contextMenuFollowsPdf: widget.contextMenuFollowsPdf,
-      selectionHandleShape: widget.selectionHandleShape,
+      selectionBehavior: widget.selectionBehavior,
       drawingBarSide: widget.drawingBarSide,
       onOpenSettings: widget.onOpenViewerSettings,
     );

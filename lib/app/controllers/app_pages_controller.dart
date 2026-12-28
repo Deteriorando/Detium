@@ -16,7 +16,7 @@ import '../../features/viewer/data/pdf_file_picker.dart';
 import '../../features/viewer/domain/overlay_appearance.dart';
 import '../../features/viewer/domain/pdf_selection.dart';
 import '../../features/viewer/domain/performance/performance_metric.dart';
-import '../../features/viewer/domain/selection_handle_shape.dart';
+import '../../features/viewer/domain/selection_behavior.dart';
 import '../../features/viewer/presentation/viewer_page.dart';
 import 'annotations_markings_orchestrator.dart';
 import 'reading_history_recorder.dart';
@@ -36,7 +36,7 @@ class AppPagesController {
     required this.contextMenuFollowsPdf,
     this.chooseColorBeforeMarking,
     required this.overlayAppearance,
-    this.selectionHandleShape,
+    this.selectionBehavior,
     this.drawingBarSide,
     this.pickDirectory,
     this.drawings,
@@ -52,7 +52,7 @@ class AppPagesController {
   final ValueListenable<bool> contextMenuFollowsPdf;
   final ValueListenable<bool>? chooseColorBeforeMarking;
   final ValueListenable<ViewerOverlayAppearance> overlayAppearance;
-  final ValueListenable<PdfSelectionHandleShape>? selectionHandleShape;
+  final ValueListenable<PdfSelectionBehavior>? selectionBehavior;
   final ValueListenable<DrawingBarSide>? drawingBarSide;
   final PickDirectoryCallback? pickDirectory;
   final DrawingController? drawings;
@@ -188,7 +188,7 @@ class AppPagesController {
       mouseScrollAmount: mouseScrollAmount,
       contextMenuFollowsPdf: contextMenuFollowsPdf,
       overlayAppearance: overlayAppearance,
-      selectionHandleShape: selectionHandleShape,
+      selectionBehavior: selectionBehavior,
       drawingBarSide: drawingBarSide,
     );
   }

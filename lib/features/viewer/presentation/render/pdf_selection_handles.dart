@@ -3,8 +3,7 @@ import 'package:pdfrx/pdfrx.dart';
 
 import '../../domain/selection_handle_shape.dart';
 
-/// Constrói a alça de seleção de texto do visualizador mobile no formato
-/// escolhido pelo usuário.
+/// Constrói a alça de seleção de texto no formato escolhido pelo usuário.
 Widget buildPdfSelectionHandle(
   BuildContext context,
   PdfTextSelectionAnchor anchor,

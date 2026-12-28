@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:material_ui/material_ui.dart';
 
+import '../core/platform/app_platform.dart';
 import '../features/annotations/data/annotations_repository_factory.dart';
 import '../features/annotations/domain/annotations_controller.dart';
 import '../features/discovery/data/directory_picker.dart';
@@ -25,6 +26,7 @@ import '../features/viewer/data/pdf_file_picker.dart';
 import '../features/viewer/domain/overlay_appearance.dart';
 import '../features/viewer/domain/pdf_selection.dart';
 import '../features/viewer/domain/performance/performance_metric.dart';
+import '../features/viewer/domain/selection_behavior.dart';
 import '../features/viewer/domain/selection_handle_shape.dart';
 import '../features/update/data/github_release_client.dart';
 import '../features/update/data/update_downloader.dart';
@@ -105,7 +107,7 @@ class _DetiumAppState extends State<DetiumApp> {
   late final ValueNotifier<bool> _contextMenuFollowsPdf;
   late final ValueNotifier<bool> _chooseColorBeforeMarking;
   late final ValueNotifier<ViewerOverlayAppearance> _overlayAppearance;
-  late final ValueNotifier<PdfSelectionHandleShape> _selectionHandleShape;
+  late final ValueNotifier<PdfSelectionBehavior> _selectionBehavior;
   late final ValueNotifier<DrawingBarSide> _drawingBarSide;
   late final ReadingHistoryRecorder _historyRecorder;
   late final AnnotationsMarkingsOrchestrator _annotationsOrchestrator;
@@ -178,14 +180,14 @@ class _DetiumAppState extends State<DetiumApp> {
     _contextMenuFollowsPdf = ValueNotifier(_readContextMenuFollowsPdf());
     _chooseColorBeforeMarking = ValueNotifier(_readChooseColorBeforeMarking());
     _overlayAppearance = ValueNotifier(_readOverlayAppearance());
-    _selectionHandleShape = ValueNotifier(_readSelectionHandleShape());
+    _selectionBehavior = ValueNotifier(_readSelectionBehavior());
     _drawingBarSide = ValueNotifier(_readDrawingBarSide());
     _settingsController.addListener(_syncPerformanceConfig);
     _settingsController.addListener(_syncMouseScrollAmount);
     _settingsController.addListener(_syncContextMenuFollowsPdf);
     _settingsController.addListener(_syncChooseColorBeforeMarking);
     _settingsController.addListener(_syncOverlayAppearance);
-    _settingsController.addListener(_syncSelectionHandleShape);
+    _settingsController.addListener(_syncSelectionBehavior);
     _settingsController.addListener(_syncDrawingBarSide);
     unawaited(_settingsController.load());
 
@@ -213,7 +215,7 @@ class _DetiumAppState extends State<DetiumApp> {
       contextMenuFollowsPdf: _contextMenuFollowsPdf,
       chooseColorBeforeMarking: _chooseColorBeforeMarking,
       overlayAppearance: _overlayAppearance,
-      selectionHandleShape: _selectionHandleShape,
+      selectionBehavior: _selectionBehavior,
       drawingBarSide: _drawingBarSide,
       pickDirectory: _pickDirectory,
       drawings: _drawings,
@@ -367,19 +369,24 @@ class _DetiumAppState extends State<DetiumApp> {
     _overlayAppearance.value = next;
   }
 
-  PdfSelectionHandleShape _readSelectionHandleShape() {
-    return switch (_settingsController.settings.mobileSelectionHandleShape) {
-      MobileSelectionHandleShape.circular => PdfSelectionHandleShape.circular,
-      MobileSelectionHandleShape.triangular =>
-        PdfSelectionHandleShape.triangular,
-      MobileSelectionHandleShape.square => PdfSelectionHandleShape.square,
+  PdfSelectionBehavior _readSelectionBehavior() {
+    final settings = _settingsController.settings;
+    final handleShape = switch (settings.selectionHandleShape) {
+      SelectionHandleShape.circular => PdfSelectionHandleShape.circular,
+      SelectionHandleShape.triangular => PdfSelectionHandleShape.triangular,
+      SelectionHandleShape.square => PdfSelectionHandleShape.square,
     };
+    return PdfSelectionBehavior.resolve(
+      advancedSelection: settings.viewerAdvancedSelection,
+      forceAdvanced: isMobilePlatform,
+      handleShape: handleShape,
+    );
   }
 
-  void _syncSelectionHandleShape() {
-    final next = _readSelectionHandleShape();
-    if (next == _selectionHandleShape.value) return;
-    _selectionHandleShape.value = next;
+  void _syncSelectionBehavior() {
+    final next = _readSelectionBehavior();
+    if (next == _selectionBehavior.value) return;
+    _selectionBehavior.value = next;
   }
 
   DrawingBarSide _readDrawingBarSide() {
@@ -408,14 +415,14 @@ class _DetiumAppState extends State<DetiumApp> {
     _settingsController.removeListener(_syncContextMenuFollowsPdf);
     _settingsController.removeListener(_syncChooseColorBeforeMarking);
     _settingsController.removeListener(_syncOverlayAppearance);
-    _settingsController.removeListener(_syncSelectionHandleShape);
+    _settingsController.removeListener(_syncSelectionBehavior);
     _settingsController.removeListener(_syncDrawingBarSide);
     _performanceConfig.dispose();
     _mouseScrollAmount.dispose();
     _contextMenuFollowsPdf.dispose();
     _chooseColorBeforeMarking.dispose();
     _overlayAppearance.dispose();
-    _selectionHandleShape.dispose();
+    _selectionBehavior.dispose();
     _drawingBarSide.dispose();
     final updateController = _updateController;
     if (updateController != null) {

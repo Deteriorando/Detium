@@ -12,7 +12,8 @@ class AppSettings {
     this.accentColor = AppAccentColor.blue,
     this.pdfCardCornerRadius = defaultPdfCardCornerRadius,
     this.discoveryDirectories = const [],
-    this.mobileSelectionHandleShape = MobileSelectionHandleShape.circular,
+    this.selectionHandleShape = SelectionHandleShape.circular,
+    this.viewerAdvancedSelection = false,
     this.viewerDrawingBarSide = ViewerDrawingBarSide.left,
     this.viewerStartWithSelection = false,
     this.viewerOpenAnnotationsOnStart = false,
@@ -83,8 +84,14 @@ class AppSettings {
   /// Diretórios usados na descoberta de PDFs, em ordem de prioridade.
   final List<DiscoveryDirectory> discoveryDirectories;
 
-  /// Formato das alças de seleção de texto exibido no mobile.
-  final MobileSelectionHandleShape mobileSelectionHandleShape;
+  /// Formato das alças de seleção de texto da seleção avançada.
+  final SelectionHandleShape selectionHandleShape;
+
+  /// Ativa no desktop o comportamento de seleção avançada usado no mobile.
+  ///
+  /// No mobile a seleção avançada é sempre obrigatória; esta preferência é
+  /// considerada apenas no desktop.
+  final bool viewerAdvancedSelection;
 
   /// Lado da tela onde a barra vertical de pintura fica no mobile.
   final ViewerDrawingBarSide viewerDrawingBarSide;
@@ -173,7 +180,8 @@ class AppSettings {
     AppAccentColor? accentColor,
     double? pdfCardCornerRadius,
     List<DiscoveryDirectory>? discoveryDirectories,
-    MobileSelectionHandleShape? mobileSelectionHandleShape,
+    SelectionHandleShape? selectionHandleShape,
+    bool? viewerAdvancedSelection,
     ViewerDrawingBarSide? viewerDrawingBarSide,
     bool? viewerStartWithSelection,
     bool? viewerOpenAnnotationsOnStart,
@@ -199,8 +207,9 @@ class AppSettings {
       accentColor: accentColor ?? this.accentColor,
       pdfCardCornerRadius: pdfCardCornerRadius ?? this.pdfCardCornerRadius,
       discoveryDirectories: discoveryDirectories ?? this.discoveryDirectories,
-      mobileSelectionHandleShape:
-          mobileSelectionHandleShape ?? this.mobileSelectionHandleShape,
+      selectionHandleShape: selectionHandleShape ?? this.selectionHandleShape,
+      viewerAdvancedSelection:
+          viewerAdvancedSelection ?? this.viewerAdvancedSelection,
       viewerDrawingBarSide: viewerDrawingBarSide ?? this.viewerDrawingBarSide,
       viewerStartWithSelection:
           viewerStartWithSelection ?? this.viewerStartWithSelection,
@@ -239,7 +248,8 @@ class AppSettings {
       'discoveryDirectories': [
         for (final directory in discoveryDirectories) directory.toJson(),
       ],
-      'mobileSelectionHandleShape': mobileSelectionHandleShape.name,
+      'selectionHandleShape': selectionHandleShape.name,
+      'viewerAdvancedSelection': viewerAdvancedSelection,
       'viewerDrawingBarSide': viewerDrawingBarSide.name,
       'viewerStartWithSelection': viewerStartWithSelection,
       'viewerOpenAnnotationsOnStart': viewerOpenAnnotationsOnStart,
@@ -270,6 +280,7 @@ class AppSettings {
   /// Reconstrói as preferências com tolerância a campos ausentes/inválidos.
   factory AppSettings.fromJson(Map<String, dynamic> json) {
     final startWithSelection = json['viewerStartWithSelection'];
+    final advancedSelection = json['viewerAdvancedSelection'];
     final openAnnotations = json['viewerOpenAnnotationsOnStart'];
     final chooseColorBeforeMarking = json['viewerChooseColorBeforeMarking'];
     final useGlobal = json['transparencyUseGlobal'];
@@ -287,14 +298,17 @@ class AppSettings {
       discoveryDirectories: _parseDiscoveryDirectories(
         json['discoveryDirectories'],
       ),
-      mobileSelectionHandleShape: MobileSelectionHandleShape.fromJson(
-        json['mobileSelectionHandleShape'],
+      selectionHandleShape: SelectionHandleShape.fromJson(
+        json['selectionHandleShape'] ?? json['mobileSelectionHandleShape'],
       ),
       viewerDrawingBarSide: ViewerDrawingBarSide.fromJson(
         json['viewerDrawingBarSide'],
       ),
       viewerStartWithSelection: startWithSelection is bool
           ? startWithSelection
+          : false,
+      viewerAdvancedSelection: advancedSelection is bool
+          ? advancedSelection
           : false,
       viewerOpenAnnotationsOnStart: openAnnotations is bool
           ? openAnnotations
@@ -434,7 +448,8 @@ class AppSettings {
               other.discoveryDirectories,
               discoveryDirectories,
             ) &&
-            other.mobileSelectionHandleShape == mobileSelectionHandleShape &&
+            other.selectionHandleShape == selectionHandleShape &&
+            other.viewerAdvancedSelection == viewerAdvancedSelection &&
             other.viewerDrawingBarSide == viewerDrawingBarSide &&
             other.viewerStartWithSelection == viewerStartWithSelection &&
             other.viewerOpenAnnotationsOnStart ==
@@ -468,7 +483,8 @@ class AppSettings {
     accentColor,
     pdfCardCornerRadius,
     Object.hashAll(discoveryDirectories),
-    mobileSelectionHandleShape,
+    selectionHandleShape,
+    viewerAdvancedSelection,
     viewerDrawingBarSide,
     viewerStartWithSelection,
     viewerOpenAnnotationsOnStart,

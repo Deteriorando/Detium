@@ -1,6 +1,7 @@
 import 'package:flutter/foundation.dart';
 
 import '../../domain/pdf_engine.dart';
+import '../../domain/selection_behavior.dart';
 
 /// Centraliza o registro, a atualização e a remoção dos listeners do
 /// PdfRenderView, mantendo o gerenciamento de notificações separado
@@ -11,12 +12,12 @@ class PdfRenderViewListeners {
   final VoidCallback onMarkingsChanged;
   final VoidCallback onScrollSettingsChanged;
   final VoidCallback onContextMenuSettingsChanged;
-  final VoidCallback onSelectionHandleSettingsChanged;
+  final VoidCallback onSelectionSettingsChanged;
 
   Listenable? _markingsListenable;
   ValueListenable<double>? _mouseScrollAmount;
   ValueListenable<bool>? _contextMenuFollowsPdf;
-  ValueListenable? _selectionHandleShape;
+  ValueListenable<PdfSelectionBehavior>? _selectionBehavior;
 
   PdfRenderViewListeners({
     required this._engine,
@@ -24,11 +25,11 @@ class PdfRenderViewListeners {
     required this.onMarkingsChanged,
     required this.onScrollSettingsChanged,
     required this.onContextMenuSettingsChanged,
-    required this.onSelectionHandleSettingsChanged,
+    required this.onSelectionSettingsChanged,
     this._markingsListenable,
     this._mouseScrollAmount,
     this._contextMenuFollowsPdf,
-    this._selectionHandleShape,
+    this._selectionBehavior,
   });
 
   /// Registra todos os listeners.
@@ -37,7 +38,7 @@ class PdfRenderViewListeners {
     _markingsListenable?.addListener(onMarkingsChanged);
     _mouseScrollAmount?.addListener(onScrollSettingsChanged);
     _contextMenuFollowsPdf?.addListener(onContextMenuSettingsChanged);
-    _selectionHandleShape?.addListener(onSelectionHandleSettingsChanged);
+    _selectionBehavior?.addListener(onSelectionSettingsChanged);
   }
 
   /// Atualiza os listeners quando as dependências mudam.
@@ -46,7 +47,7 @@ class PdfRenderViewListeners {
     required Listenable? markingsListenable,
     required ValueListenable<double>? mouseScrollAmount,
     required ValueListenable<bool>? contextMenuFollowsPdf,
-    ValueListenable? selectionHandleShape,
+    ValueListenable<PdfSelectionBehavior>? selectionBehavior,
   }) {
     if (_engine != engine) {
       _engine.removeListener(onEngineChanged);
@@ -72,10 +73,10 @@ class PdfRenderViewListeners {
       _contextMenuFollowsPdf = contextMenuFollowsPdf;
     }
 
-    if (_selectionHandleShape != selectionHandleShape) {
-      _selectionHandleShape?.removeListener(onSelectionHandleSettingsChanged);
-      selectionHandleShape?.addListener(onSelectionHandleSettingsChanged);
-      _selectionHandleShape = selectionHandleShape;
+    if (_selectionBehavior != selectionBehavior) {
+      _selectionBehavior?.removeListener(onSelectionSettingsChanged);
+      selectionBehavior?.addListener(onSelectionSettingsChanged);
+      _selectionBehavior = selectionBehavior;
     }
   }
 
@@ -85,6 +86,6 @@ class PdfRenderViewListeners {
     _markingsListenable?.removeListener(onMarkingsChanged);
     _mouseScrollAmount?.removeListener(onScrollSettingsChanged);
     _contextMenuFollowsPdf?.removeListener(onContextMenuSettingsChanged);
-    _selectionHandleShape?.removeListener(onSelectionHandleSettingsChanged);
+    _selectionBehavior?.removeListener(onSelectionSettingsChanged);
   }
 }

@@ -2,14 +2,16 @@ import 'dart:async';
 
 import 'package:material_ui/material_ui.dart';
 
-import '../../../../../core/platform/app_platform.dart';
 import '../../../domain/app_settings.dart';
 import '../../../domain/settings_controller.dart';
 import '../settings_section.dart';
 
-/// Opções mobile para as alças/indicadores de seleção de texto.
-class MobileSelectionHandleSettings extends StatelessWidget {
-  const MobileSelectionHandleSettings({super.key, required this.controller});
+/// Opções de formato das alças/indicadores de seleção de texto.
+///
+/// Fica sempre disponível no mobile (seleção avançada obrigatória) e aparece
+/// no desktop quando a seleção avançada está ativa.
+class SelectionHandleSettings extends StatelessWidget {
+  const SelectionHandleSettings({super.key, required this.controller});
 
   final SettingsController controller;
 
@@ -20,19 +22,19 @@ class MobileSelectionHandleSettings extends StatelessWidget {
     return SettingsSection(
       title: 'Alças de seleção de texto',
       description:
-          'Personaliza os indicadores usados para ajustar a seleção no '
-          'celular.',
+          'Personaliza os indicadores usados para ajustar a seleção de '
+          'texto.',
       children: [
         Padding(
           padding: const EdgeInsets.fromLTRB(16, 16, 16, 12),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              SegmentedButton<MobileSelectionHandleShape>(
-                key: const ValueKey('mobile-selection-handle-shape'),
+              SegmentedButton<SelectionHandleShape>(
+                key: const ValueKey('selection-handle-shape'),
                 showSelectedIcon: false,
                 segments: [
-                  for (final shape in MobileSelectionHandleShape.values)
+                  for (final shape in SelectionHandleShape.values)
                     ButtonSegment(
                       value: shape,
                       label: Text(
@@ -41,18 +43,16 @@ class MobileSelectionHandleSettings extends StatelessWidget {
                       ),
                     ),
                 ],
-                selected: {settings.mobileSelectionHandleShape},
+                selected: {settings.selectionHandleShape},
                 onSelectionChanged: (selection) {
                   unawaited(
-                    controller.setMobileSelectionHandleShape(selection.first),
+                    controller.setSelectionHandleShape(selection.first),
                   );
                 },
               ),
               const SizedBox(height: 8),
               Text(
-                isMobilePlatform
-                    ? 'O formato circular é o padrão.'
-                    : 'Esta opção aparece apenas nas versões mobile.',
+                'O formato circular é o padrão.',
                 style: theme.textTheme.bodySmall?.copyWith(
                   color: theme.colorScheme.onSurfaceVariant,
                 ),

@@ -16,10 +16,10 @@ básico, o projeto contempla ideias como desenho, marcação, zoom e lupa.
 
 ### 📱 Interface do Flutter
 - [Módulo Home](doc_app/ux_home.md) — ✅ biblioteca, descoberta (desktop), favoritos e recentes; desktop Linux/Windows e Android
-- [Visualizador PDF & Ferramentas](doc_app/ux_viewer.md) — ✅ MVP implementado, com alças de seleção mobile e parágrafos
+- [Visualizador PDF & Ferramentas](doc_app/ux_viewer.md) — ✅ MVP implementado, com seleção avançada, alças configuráveis e parágrafos
 - [Anotações de texto](doc_app/ux_annotations.md) — ✅ implementado (JSON local)
 - [Marcações de texto](doc_app/ux_markings.md) — ✅ marcação livre e vinculada (JSON local)
-- [Configurações](doc_app/ux_settings.md) — ✅ telas do app e do visualizador, incluindo cartões e alças mobile
+- [Configurações](doc_app/ux_settings.md) — ✅ telas do app e do visualizador, incluindo cartões e seleção avançada
 - [Concorrência na interface](doc_app/concurrency.md)
 
 ### ⚙️ Renderização

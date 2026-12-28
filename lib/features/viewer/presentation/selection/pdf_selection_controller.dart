@@ -394,13 +394,13 @@ class PdfSelectionController extends ChangeNotifier {
 
   /// Calcula as âncoras locais do menu a partir dos pontos da seleção atual.
   ///
-  /// No desktop devolve a âncora principal logo abaixo do início do trecho.
-  /// No mobile devolve os dois cantos da seleção para o painel se posicionar
-  /// acima, abaixo ou no centro da área visível.
+  /// No comportamento padrão devolve a âncora principal logo abaixo do início
+  /// do trecho. Na seleção avançada devolve os dois cantos da seleção para o
+  /// painel se posicionar acima, abaixo ou no centro da área visível.
   ({Offset anchorA, Offset? anchorB}) contextMenuAnchors(
     BuildContext context,
     PdfViewerController controller, {
-    bool mobile = false,
+    bool advanced = false,
   }) {
     const fallback = (anchorA: Offset(16, 16), anchorB: null);
     if (!controller.isReady) return fallback;
@@ -446,16 +446,13 @@ class PdfSelectionController extends ChangeNotifier {
     final start = startRect ?? endRect!;
     final end = endRect ?? start;
 
-    if (mobile) {
+    if (advanced) {
       return (
         anchorA: Offset(start.left, start.top),
         anchorB: Offset(end.right, end.bottom),
       );
     }
-    return (
-      anchorA: Offset(start.left, start.bottom + 6),
-      anchorB: null,
-    );
+    return (anchorA: Offset(start.left, start.bottom + 6), anchorB: null);
   }
 
   Rect? _localSelectionPointRect(

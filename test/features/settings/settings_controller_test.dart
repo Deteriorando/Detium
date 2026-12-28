@@ -182,31 +182,34 @@ void main() {
     );
   });
 
-  test('altera e persiste raio dos cartões e alça de seleção mobile', () async {
-    final repository = _MemorySettingsRepository();
-    final controller = SettingsController(repository: repository);
-    addTearDown(controller.dispose);
-    await controller.load();
+  test(
+    'altera e persiste raio dos cartões, seleção avançada e alças',
+    () async {
+      final repository = _MemorySettingsRepository();
+      final controller = SettingsController(repository: repository);
+      addTearDown(controller.dispose);
+      await controller.load();
 
-    var notifications = 0;
-    controller.addListener(() => notifications++);
+      var notifications = 0;
+      controller.addListener(() => notifications++);
 
-    await controller.setPdfCardCornerRadius(18.4);
-    expect(controller.settings.pdfCardCornerRadius, 18.0);
-    await controller.setPdfCardCornerRadius(25);
-    await controller.setPdfCardCornerRadius(-1);
-    expect(controller.settings.pdfCardCornerRadius, 18.0);
+      await controller.setPdfCardCornerRadius(18.4);
+      expect(controller.settings.pdfCardCornerRadius, 18.0);
+      await controller.setPdfCardCornerRadius(25);
+      await controller.setPdfCardCornerRadius(-1);
+      expect(controller.settings.pdfCardCornerRadius, 18.0);
 
-    await controller.setMobileSelectionHandleShape(
-      MobileSelectionHandleShape.square,
-    );
-    expect(
-      controller.settings.mobileSelectionHandleShape,
-      MobileSelectionHandleShape.square,
-    );
-    expect(notifications, 2);
-    expect(repository.stored, controller.settings);
-  });
+      await controller.setViewerAdvancedSelection(true);
+      await controller.setSelectionHandleShape(SelectionHandleShape.square);
+      expect(controller.settings.viewerAdvancedSelection, isTrue);
+      expect(
+        controller.settings.selectionHandleShape,
+        SelectionHandleShape.square,
+      );
+      expect(notifications, 3);
+      expect(repository.stored, controller.settings);
+    },
+  );
 
   test('altera e persiste o lado da barra de pintura', () async {
     final repository = _MemorySettingsRepository();

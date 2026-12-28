@@ -5,7 +5,7 @@ import 'package:pdfrx/pdfrx.dart';
 import '../../../markings/domain/marking_overlay.dart';
 import '../../domain/pdf_engine.dart';
 import '../../domain/pdf_tool.dart';
-import '../../domain/selection_handle_shape.dart';
+import '../../domain/selection_behavior.dart';
 import '../input/pdf_viewer_key_handler.dart';
 import '../selection/pdf_selection_controller.dart';
 import 'pdf_selection_handles.dart';
@@ -59,8 +59,9 @@ PdfViewerParams buildPdfViewerParams({
   PdfViewerOverlaysBuilder? viewerOverlayBuilder,
   List<PdfViewerPagePaintCallback>? pagePaintCallbacks,
   double? mouseScrollAmount,
-  PdfSelectionHandleShape? selectionHandleShape,
+  PdfSelectionBehavior? selectionBehavior,
 }) {
+  final handleShape = selectionBehavior?.handleShape;
   return PdfViewerParams(
     // No modo desenho o arraste desenha; roda e pinça continuam valendo.
     panEnabled: engine.tool != PdfTool.draw,
@@ -73,16 +74,11 @@ PdfViewerParams buildPdfViewerParams({
         const PdfViewerScrollInteractionDelegateProviderPhysics(),
     textSelectionParams: PdfTextSelectionParams(
       enabled: engine.isSelection,
-      // Nulo no desktop: mantém o desenho padrão do pdfrx sem alterar o
-      // comportamento visual das versões desktop.
-      buildSelectionHandle: selectionHandleShape == null
+      // Nulo no comportamento padrão: mantém o desenho nativo do pdfrx.
+      buildSelectionHandle: handleShape == null
           ? null
-          : (context, anchor, state) => buildPdfSelectionHandle(
-              context,
-              anchor,
-              state,
-              selectionHandleShape,
-            ),
+          : (context, anchor, state) =>
+                buildPdfSelectionHandle(context, anchor, state, handleShape),
       onTextSelectionChange: selection.handleTextSelectionChange,
       onSelectionHandlePanStart: selection.handleSelectionHandlePanStart,
       onSelectionHandlePanEnd: selection.handleSelectionHandlePanEnd,

@@ -114,8 +114,12 @@ class SettingsController extends ChangeNotifier {
     );
   }
 
-  Future<void> setMobileSelectionHandleShape(MobileSelectionHandleShape shape) {
-    return _apply(_settings.copyWith(mobileSelectionHandleShape: shape));
+  Future<void> setSelectionHandleShape(SelectionHandleShape shape) {
+    return _apply(_settings.copyWith(selectionHandleShape: shape));
+  }
+
+  Future<void> setViewerAdvancedSelection(bool value) {
+    return _apply(_settings.copyWith(viewerAdvancedSelection: value));
   }
 
   Future<void> setViewerDrawingBarSide(ViewerDrawingBarSide side) {

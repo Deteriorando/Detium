@@ -186,11 +186,14 @@ void main() {
     expect(find.text('Personalização avançada'), findsOneWidget);
     expect(find.text('Barra de pintura'), findsNothing);
     expect(find.byKey(const ValueKey('drawing-bar-side')), findsNothing);
-    expect(find.text('Alças de seleção de texto'), findsNothing);
+    expect(find.text('Seleção de texto'), findsOneWidget);
+    expect(find.text('Seleção avançada'), findsOneWidget);
     expect(
-      find.byKey(const ValueKey('mobile-selection-handle-shape')),
-      findsNothing,
+      find.byKey(const ValueKey('viewer-advanced-selection')),
+      findsOneWidget,
     );
+    expect(find.text('Alças de seleção de texto'), findsNothing);
+    expect(find.byKey(const ValueKey('selection-handle-shape')), findsNothing);
 
     expect(
       controller.settings.viewerContextMenuPosition,
@@ -248,6 +251,52 @@ void main() {
     expect(find.text('50%'), findsOneWidget);
   });
 
+  testWidgets('tela do visualizador ativa a seleção avançada no desktop', (
+    tester,
+  ) async {
+    setDebugAppPlatformFamily(AppPlatformFamily.desktop);
+    addTearDown(() => setDebugAppPlatformFamily(null));
+    final controller = await _controller();
+    addTearDown(controller.dispose);
+
+    await tester.pumpWidget(
+      MaterialApp(home: ViewerSettingsPage(controller: controller)),
+    );
+
+    final switchFinder = find.byKey(
+      const ValueKey('viewer-advanced-selection'),
+    );
+    await tester.ensureVisible(switchFinder);
+    await tester.pumpAndSettle();
+    expect(controller.settings.viewerAdvancedSelection, isFalse);
+    expect(find.text('Menu de contexto'), findsOneWidget);
+    expect(find.text('Alças de seleção de texto'), findsNothing);
+
+    await tester.tap(switchFinder);
+    await tester.pumpAndSettle();
+    expect(controller.settings.viewerAdvancedSelection, isTrue);
+    expect(find.text('Menu de contexto'), findsNothing);
+    expect(find.text('Alças de seleção de texto'), findsOneWidget);
+    final handlesFinder = find.byKey(const ValueKey('selection-handle-shape'));
+    await tester.ensureVisible(handlesFinder);
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.byKey(const ValueKey('selection-handle-triangular')));
+    await tester.pump();
+    expect(
+      controller.settings.selectionHandleShape,
+      SelectionHandleShape.triangular,
+    );
+
+    await tester.ensureVisible(switchFinder);
+    await tester.pumpAndSettle();
+    await tester.tap(switchFinder);
+    await tester.pumpAndSettle();
+    expect(controller.settings.viewerAdvancedSelection, isFalse);
+    expect(find.text('Menu de contexto'), findsOneWidget);
+    expect(find.text('Alças de seleção de texto'), findsNothing);
+  });
+
   testWidgets('tela do visualizador oculta opções de desktop no celular', (
     tester,
   ) async {
@@ -268,8 +317,13 @@ void main() {
     expect(find.byKey(const ValueKey('drawing-bar-side')), findsOneWidget);
     expect(find.text('Alças de seleção de texto'), findsOneWidget);
     expect(
-      find.byKey(const ValueKey('mobile-selection-handle-shape')),
+      find.byKey(const ValueKey('selection-handle-shape')),
       findsOneWidget,
+    );
+    expect(find.text('Seleção avançada'), findsNothing);
+    expect(
+      find.byKey(const ValueKey('viewer-advanced-selection')),
+      findsNothing,
     );
     expect(
       find.byKey(const ValueKey('viewer-context-menu-position')),
@@ -290,14 +344,14 @@ void main() {
     );
 
     await tester.ensureVisible(
-      find.byKey(const ValueKey('mobile-selection-handle-shape')),
+      find.byKey(const ValueKey('selection-handle-shape')),
     );
     await tester.pumpAndSettle();
     await tester.tap(find.byKey(const ValueKey('selection-handle-square')));
     await tester.pump();
     expect(
-      controller.settings.mobileSelectionHandleShape,
-      MobileSelectionHandleShape.square,
+      controller.settings.selectionHandleShape,
+      SelectionHandleShape.square,
     );
   });
 

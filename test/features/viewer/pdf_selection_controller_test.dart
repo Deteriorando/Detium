@@ -549,9 +549,8 @@ void main() {
     expect(dismissals, 1);
   });
 
-
   testWidgets(
-    'menu de contexto mobile mostra somente ícones e guarda ações extras nos três pontinhos',
+    'menu de contexto avançado mostra somente ícones e guarda ações extras nos três pontinhos',
     (tester) async {
       final delegate = _FakeSelectionDelegate();
       var copies = 0;
@@ -579,7 +578,7 @@ void main() {
                     onSelectAll: () => selectAlls++,
                     onAnnotate: () => annotations++,
                     onMark: () => marks++,
-                    mobile: true,
+                    advanced: true,
                   ) ??
                   const SizedBox.shrink(),
             ),
@@ -648,9 +647,9 @@ void main() {
     },
   );
 
-  for (final mobile in [false, true]) {
+  for (final advanced in [false, true]) {
     testWidgets(
-      'menu de contexto tem só um botão de marcar (mobile: $mobile)',
+      'menu de contexto tem só um botão de marcar (avançado: $advanced)',
       (tester) async {
         final delegate = _FakeSelectionDelegate();
         var marks = 0;
@@ -674,7 +673,7 @@ void main() {
                       onSelectAll: () {},
                       onAnnotate: () {},
                       onMark: () => marks++,
-                      mobile: mobile,
+                      advanced: advanced,
                     ) ??
                     const SizedBox.shrink(),
               ),
@@ -682,7 +681,7 @@ void main() {
           ),
         );
 
-        if (mobile) {
+        if (advanced) {
           await tester.tap(
             find.byKey(const ValueKey('selection-context-menu-Mais')),
           );
@@ -704,7 +703,7 @@ void main() {
   }
 
   testWidgets(
-    'menu de contexto mobile fica acima, desce sem espaço e centraliza em seleções grandes',
+    'menu de contexto avançado fica acima, desce sem espaço e centraliza em seleções grandes',
     (tester) async {
       final delegate = _FakeSelectionDelegate();
 
@@ -727,7 +726,7 @@ void main() {
                     onSelectAll: () {},
                     onAnnotate: () {},
                     onMark: () {},
-                    mobile: true,
+                    advanced: true,
                   ) ??
                   const SizedBox.shrink(),
             ),

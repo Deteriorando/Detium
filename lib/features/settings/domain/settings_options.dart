@@ -120,23 +120,25 @@ enum ViewerDrawingBarSide {
   }
 }
 
-/// Formato das alças/indicadores de seleção de texto no visualizador mobile.
-enum MobileSelectionHandleShape {
+/// Formato das alças/indicadores de seleção de texto no visualizador.
+///
+/// Aplicado na seleção avançada (sempre ativa no mobile e opcional no desktop).
+enum SelectionHandleShape {
   circular('Circular'),
   triangular('Triangular'),
   square('Quadrada');
 
-  const MobileSelectionHandleShape(this.label);
+  const SelectionHandleShape(this.label);
 
   /// Nome exibido na tela de configurações.
   final String label;
 
   /// Reconstrói a opção salva no JSON; desconhecidos caem em [circular].
-  static MobileSelectionHandleShape fromJson(Object? value) {
+  static SelectionHandleShape fromJson(Object? value) {
     for (final shape in values) {
       if (shape.name == value) return shape;
     }
-    return MobileSelectionHandleShape.circular;
+    return SelectionHandleShape.circular;
   }
 }
 

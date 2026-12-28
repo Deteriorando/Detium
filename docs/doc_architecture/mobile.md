@@ -42,11 +42,11 @@ Regras da pasta `mobile/`:
 |---|---|---|
 | Persistência | `sqflite_common_ffi` | `sqflite` via `createMobileDatabaseFactory()` |
 | Anotações | Painel lateral direito de 360 px | Folha inferior (`MobileAnnotationsOverlay`) com puxador centralizado, painel compacto e fechamento ao tocar fora |
-| Configurações do visualizador | Mostra menu de contexto e rolagem com mouse; oculta as seções mobile | Oculta as duas seções específicas de desktop e mostra **Barra de pintura** (Esquerda/Direita, padrão Esquerda) e **Alças de seleção de texto** (Circular/Triangular/Quadrada) |
+| Configurações do visualizador | Mostra **Seleção avançada** (switch desligado por padrão; quando ligado exibe **Alças de seleção de texto** e oculta **Menu de contexto**), menu de contexto, rolagem com mouse e oculta as seções mobile | Oculta as seções específicas de desktop (inclusive o switch **Seleção avançada**, obrigatória no mobile) e mostra **Barra de pintura** (Esquerda/Direita, padrão Esquerda) e **Alças de seleção de texto** (Circular/Triangular/Quadrada) sempre |
 | Barra flutuante | Mesma pílula compartilhada, com scroll horizontal em telas estreitas | Compartilhada, respeitando a `SafeArea` inferior; a barra de pintura abre pelo botão de desenho e fica vertical, flutuante, centralizada verticalmente no lado escolhido nas configurações (esquerdo por padrão), com rolagem vertical limitada, sem crescer em altura e mantendo o mesmo tamanho ao alternar entre lápis e borracha |
 | Home e configurações | Conteúdo com barras de sistema tratadas pelo `Scaffold`; seções verticais com fileiras horizontais de cartões | Corpo em `SafeArea`; caminho interno oculto nos cartões/recentes; mesmas seções verticais e fileiras horizontais adaptadas à largura |
 | Descoberta de PDFs | Disponível em Linux/Windows (`supportsPdfDiscovery`) | Indisponível: seção mostra "Descoberta automática indisponível." sem controles de diretório/busca; importação manual por `file_picker` |
-| Seleção/gestos | Cliques múltiplos, botão direito e atalhos; alças no desenho padrão do pdfrx (`buildSelectionHandle: null`) | Long press e toque já tratados no `PdfSelectionController`/pdfrx; alças circulares (padrão), triangulares ou quadradas configuráveis e aplicadas só no mobile; menu de contexto em caixa compacta somente com ícones (copiar, marcar, selecionar tudo e três pontinhos), posicionado acima da seleção, abaixo quando falta espaço ou no meio da área visível em seleções grandes, e oculto enquanto as alças são arrastadas |
+| Seleção/gestos | Cliques múltiplos, botão direito e atalhos; por padrão (Seleção avançada desligada), menu amplo e alças no desenho padrão do pdfrx (`buildSelectionHandle: null`). Com a **Seleção avançada** ligada, usa o mesmo comportamento do celular | Seleção avançada sempre obrigatória: alças circulares (padrão), triangulares ou quadradas configuráveis; menu de contexto em caixa compacta somente com ícones (copiar, marcar, selecionar tudo e três pontinhos), posicionado acima da seleção, abaixo quando falta espaço ou no meio da área visível em seleções grandes, e oculto enquanto as alças são arrastadas |
 
 ## Testes
 
@@ -65,13 +65,15 @@ Cobertura atual:
 - `test/mobile_annotations_test.dart` — painel mobile, folha inferior (inclusive
   o leitor renderizando com a folha fechada), toque fora para fechar e injeção no
   `DetiumApp`;
-- `test/settings_page_test.dart` — seções desktop ocultas no celular, lado da
-  barra de pintura e alças de seleção exibidos/salvos no mobile (ocultos no
-  desktop);
+- `test/settings_page_test.dart` — seções desktop ocultas no celular, switch
+  **Seleção avançada** e alças de seleção exibidos/ligados no desktop, lado da
+  barra de pintura e alças de seleção sempre exibidos/salvos no mobile;
 - `test/features/home/home_page_test.dart` — caminho interno oculto nos recentes
   do celular e controles de descoberta ocultos no mobile;
 - `test/features/viewer/pdf_viewer_params_test.dart` — `buildSelectionHandle`
-  nulo no desktop e preenchido quando o formato mobile é configurado.
+  nulo no comportamento padrão e preenchido com a seleção avançada.
+- `test/features/viewer/selection_behavior_test.dart` — resolução do
+  `PdfSelectionBehavior` no desktop e seleção avançada forçada no mobile.
 
 ## Correções validadas no aparelho
 

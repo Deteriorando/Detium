@@ -1,5 +1,5 @@
-/// Formatos das alças de seleção de texto aplicados no visualizador mobile.
+/// Formatos das alças de seleção de texto aplicados no visualizador.
 ///
-/// O desktop mantém o desenho padrão do pdfrx; esta configuração só é
-/// aplicada quando `isMobilePlatform` é verdadeiro.
+/// Usado quando a seleção avançada está ativa (sempre no mobile e
+/// opcionalmente no desktop).
 enum PdfSelectionHandleShape { circular, triangular, square }

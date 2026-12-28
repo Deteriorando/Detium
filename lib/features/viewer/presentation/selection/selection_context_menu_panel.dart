@@ -10,7 +10,7 @@ class _SelectionContextMenuPanel extends StatefulWidget {
     required this.followPdf,
     required this.width,
     required this.borderRadius,
-    this.mobile = false,
+    this.advanced = false,
     this.opacity = 1.0,
     this.blur = 0.0,
     this.onPointerDown,
@@ -22,7 +22,7 @@ class _SelectionContextMenuPanel extends StatefulWidget {
   final VoidCallback onDismiss;
   final ValueChanged<int>? onPointerDown;
   final bool followPdf;
-  final bool mobile;
+  final bool advanced;
   final double width;
   final double borderRadius;
   final Widget child;
@@ -56,7 +56,7 @@ class _SelectionContextMenuPanelState
     // No modo fixo a posição fica congelada por sessão: rolagem/arrasto do PDF
     // não move o menu. Uma nova sessão (novo botão direito) cria outro widget
     // com chave própria e captura a nova posição. No modo que segue o PDF (e no
-    // mobile), a âncora é atualizada a cada reconstrução com a nova posição do
+    // advanced), a âncora é atualizada a cada reconstrução com a nova posição do
     // documento.
     _anchor = widget.initialAnchor;
     _anchorB = widget.initialAnchorB;
@@ -67,7 +67,7 @@ class _SelectionContextMenuPanelState
   @override
   void didUpdateWidget(covariant _SelectionContextMenuPanel oldWidget) {
     super.didUpdateWidget(oldWidget);
-    if (widget.followPdf || widget.mobile) {
+    if (widget.followPdf || widget.advanced) {
       _anchor = widget.initialAnchor;
       _anchorB = widget.initialAnchorB;
     }
@@ -129,7 +129,7 @@ class _SelectionContextMenuPanelState
   @override
   Widget build(BuildContext context) {
     final colors = Theme.of(context).colorScheme;
-    final useLiveAnchors = widget.mobile || widget.followPdf;
+    final useLiveAnchors = widget.advanced || widget.followPdf;
     final anchor = useLiveAnchors ? widget.initialAnchor : _anchor;
     final anchorB = useLiveAnchors ? widget.initialAnchorB : _anchorB;
     final origin = Offset(_screenPadding, _paddingAbove);
@@ -149,7 +149,7 @@ class _SelectionContextMenuPanelState
           // bordas: assim ele acompanha o documento e pode sair da área visível
           // junto com o trecho, em vez de ficar grudado no rodapé/toolbar.
           keepOnScreen: !widget.followPdf,
-          mobile: widget.mobile,
+          advanced: widget.advanced,
         ),
         child: TapRegion(
           onTapOutside: _handleTapOutside,
@@ -194,7 +194,7 @@ class _SelectionContextMenuPanelState
 /// o documento move o menu e ele pode sair da tela junto com o trecho, sem
 /// ficar preso na borda inferior (onde fica a toolbar).
 ///
-/// No mobile usa os dois pontos da seleção para manter o menu acima dela,
+/// Na seleção avançada usa os dois pontos da seleção para manter o menu acima dela,
 /// deslocar para baixo quando não cabe em cima e centralizar na área visível
 /// quando a seleção é grande demais para caber acima ou abaixo.
 class _SelectionContextMenuLayoutDelegate extends SingleChildLayoutDelegate {
@@ -202,13 +202,13 @@ class _SelectionContextMenuLayoutDelegate extends SingleChildLayoutDelegate {
     required this.anchor,
     required this.anchorB,
     required this.keepOnScreen,
-    required this.mobile,
+    required this.advanced,
   });
 
   final Offset anchor;
   final Offset? anchorB;
   final bool keepOnScreen;
-  final bool mobile;
+  final bool advanced;
 
   @override
   BoxConstraints getConstraintsForChild(BoxConstraints constraints) {
@@ -217,7 +217,7 @@ class _SelectionContextMenuLayoutDelegate extends SingleChildLayoutDelegate {
 
   @override
   Offset getPositionForChild(Size size, Size childSize) {
-    if (mobile) return _positionForMobile(size, childSize);
+    if (advanced) return _positionForAdvanced(size, childSize);
     if (!keepOnScreen) return anchor;
     final overhang = Offset(
       anchor.dx + childSize.width - size.width,
@@ -229,7 +229,7 @@ class _SelectionContextMenuLayoutDelegate extends SingleChildLayoutDelegate {
     );
   }
 
-  Offset _positionForMobile(Size size, Size childSize) {
+  Offset _positionForAdvanced(Size size, Size childSize) {
     final other = anchorB ?? anchor;
     final selectionTop = math.min(anchor.dy, other.dy);
     final selectionBottom = math.max(anchor.dy, other.dy);
@@ -268,7 +268,7 @@ class _SelectionContextMenuLayoutDelegate extends SingleChildLayoutDelegate {
     return anchor != oldDelegate.anchor ||
         anchorB != oldDelegate.anchorB ||
         keepOnScreen != oldDelegate.keepOnScreen ||
-        mobile != oldDelegate.mobile;
+        advanced != oldDelegate.advanced;
   }
 }
 
@@ -319,14 +319,14 @@ class _SelectionContextMenuButton extends StatelessWidget {
   }
 }
 
-/// Caixa compacta do menu de contexto no celular.
+/// Caixa compacta do menu de contexto na seleção avançada.
 ///
 /// Mostra apenas ícones (copiar, marcar, selecionar tudo e três pontinhos).
 /// As ações extras, como anotar, abrem em uma faixa interna ao tocar nos três
 /// pontinhos, mantendo toda a interação dentro do mesmo painel para preservar
 /// a seleção e o fechamento por clique fora.
-class _MobileSelectionContextMenuBody extends StatefulWidget {
-  const _MobileSelectionContextMenuBody({
+class _CompactSelectionContextMenuBody extends StatefulWidget {
+  const _CompactSelectionContextMenuBody({
     required this.primaryActions,
     required this.overflowActions,
   });
@@ -337,12 +337,12 @@ class _MobileSelectionContextMenuBody extends StatefulWidget {
   final List<_ContextMenuAction> overflowActions;
 
   @override
-  State<_MobileSelectionContextMenuBody> createState() =>
-      _MobileSelectionContextMenuBodyState();
+  State<_CompactSelectionContextMenuBody> createState() =>
+      _CompactSelectionContextMenuBodyState();
 }
 
-class _MobileSelectionContextMenuBodyState
-    extends State<_MobileSelectionContextMenuBody> {
+class _CompactSelectionContextMenuBodyState
+    extends State<_CompactSelectionContextMenuBody> {
   bool _moreOpen = false;
 
   @override
@@ -358,14 +358,14 @@ class _MobileSelectionContextMenuBodyState
             mainAxisSize: MainAxisSize.min,
             children: [
               for (final action in widget.primaryActions)
-                _MobileSelectionContextMenuIconButton(
+                _CompactSelectionContextMenuIconButton(
                   keyLabel: action.label,
                   tooltip: action.tooltip ?? action.label,
                   icon: action.icon,
                   onPressed: action.onPressed,
                 ),
               if (hasOverflow)
-                _MobileSelectionContextMenuIconButton(
+                _CompactSelectionContextMenuIconButton(
                   keyLabel: 'Mais',
                   tooltip: 'Mais opções',
                   icon: Icons.more_horiz_rounded,
@@ -391,7 +391,7 @@ class _MobileSelectionContextMenuBodyState
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
                 for (final action in widget.overflowActions)
-                  _MobileSelectionContextMenuOverflowItem(action: action),
+                  _CompactSelectionContextMenuOverflowItem(action: action),
               ],
             ),
           ),
@@ -401,8 +401,8 @@ class _MobileSelectionContextMenuBodyState
   }
 }
 
-class _MobileSelectionContextMenuIconButton extends StatelessWidget {
-  const _MobileSelectionContextMenuIconButton({
+class _CompactSelectionContextMenuIconButton extends StatelessWidget {
+  const _CompactSelectionContextMenuIconButton({
     required this.keyLabel,
     required this.tooltip,
     required this.icon,
@@ -429,8 +429,8 @@ class _MobileSelectionContextMenuIconButton extends StatelessWidget {
         splashColor: colors.primary.withValues(alpha: 0.18),
         highlightColor: colors.onSurface.withValues(alpha: 0.06),
         child: SizedBox(
-          width: _MobileSelectionContextMenuBody.buttonSize,
-          height: _MobileSelectionContextMenuBody.buttonSize,
+          width: _CompactSelectionContextMenuBody.buttonSize,
+          height: _CompactSelectionContextMenuBody.buttonSize,
           child: Icon(
             icon,
             size: 24,
@@ -442,8 +442,8 @@ class _MobileSelectionContextMenuIconButton extends StatelessWidget {
   }
 }
 
-class _MobileSelectionContextMenuOverflowItem extends StatelessWidget {
-  const _MobileSelectionContextMenuOverflowItem({required this.action});
+class _CompactSelectionContextMenuOverflowItem extends StatelessWidget {
+  const _CompactSelectionContextMenuOverflowItem({required this.action});
 
   final _ContextMenuAction action;
 

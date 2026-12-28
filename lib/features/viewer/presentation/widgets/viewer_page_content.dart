@@ -14,7 +14,7 @@ import '../../domain/overlay_appearance.dart';
 import '../../domain/pdf_engine.dart';
 import '../../domain/pdf_navigation_target.dart';
 import '../../domain/selection/selection_markup.dart';
-import '../../domain/selection_handle_shape.dart';
+import '../../domain/selection_behavior.dart';
 import '../input/keyboard_zoom.dart';
 import '../pdf_engine_provider.dart';
 import '../performance/performance_monitor.dart';
@@ -56,7 +56,7 @@ class ViewerPageContent extends StatelessWidget {
     required this.mouseScrollAmount,
     required this.contextMenuFollowsPdf,
     required this.onOpenSettings,
-    this.selectionHandleShape,
+    this.selectionBehavior,
     this.drawingBarSide,
     this.drawingController,
   });
@@ -88,7 +88,7 @@ class ViewerPageContent extends StatelessWidget {
   final MarkingOverlayBuilder? markingsOverlayBuilder;
   final ValueListenable<double>? mouseScrollAmount;
   final ValueListenable<bool>? contextMenuFollowsPdf;
-  final ValueListenable<PdfSelectionHandleShape>? selectionHandleShape;
+  final ValueListenable<PdfSelectionBehavior>? selectionBehavior;
   final ValueListenable<DrawingBarSide>? drawingBarSide;
   final VoidCallback? onOpenSettings;
   final DrawingController? drawingController;
@@ -180,7 +180,7 @@ class ViewerPageContent extends StatelessWidget {
                                 mouseScrollAmount: mouseScrollAmount,
                                 contextMenuFollowsPdf: contextMenuFollowsPdf,
                                 overlayAppearance: overlayAppearance,
-                                selectionHandleShape: selectionHandleShape,
+                                selectionBehavior: selectionBehavior,
                               ),
                             ),
                           ),

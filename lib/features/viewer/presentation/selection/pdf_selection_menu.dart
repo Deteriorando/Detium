@@ -22,10 +22,10 @@ part 'selection_context_menu_panel.dart';
 ///
 /// Em PDFs sem permissão de cópia o item "Copiar" é omitido.
 ///
-/// No desktop o painel mostra ações com rótulo e ícone. No mobile
-/// ([mobile] verdadeiro) o painel fica compacto, apenas com ícones de copiar,
-/// marcar, selecionar tudo e três pontinhos; ações extras, como "Anotar",
-/// ficam no menu dos três pontinhos.
+/// No desktop padrão o painel mostra ações com rótulo e ícone. Na seleção
+/// avançada ([advanced] verdadeiro) o painel fica compacto, apenas com ícones
+/// de copiar, marcar, selecionar tudo e três pontinhos; ações extras, como
+/// "Anotar", ficam no menu dos três pontinhos.
 ///
 /// O widget raiz precisa continuar sendo um [Align]: o pdfrx usa esse tipo para
 /// posicionar o menu. O painel em si fica compacto para que cliques fora dele
@@ -36,7 +36,7 @@ part 'selection_context_menu_panel.dart';
 /// na tela por sessão ([sessionId]). Nos dois modos ele ignora arrastos e só
 /// fecha com um clique fora, ao escolher uma ação ou com `Esc`.
 ///
-/// No mobile o menu é posicionado automaticamente acima da seleção, abaixo
+/// Na seleção avançada o menu é posicionado automaticamente acima da seleção, abaixo
 /// quando não há espaço acima e no meio da área visível quando a seleção ocupa
 /// a tela inteira. O pdfrx só exibe o menu quando as alças não estão sendo
 /// arrastadas.
@@ -50,7 +50,7 @@ Widget? buildPdfSelectionContextMenu(
   ValueChanged<int>? onPointerDown,
   int sessionId = 0,
   bool followPdf = false,
-  bool mobile = false,
+  bool advanced = false,
   double opacity = 1.0,
   double blur = 0.0,
 }) {
@@ -112,7 +112,7 @@ Widget? buildPdfSelectionContextMenu(
   const screenPadding = 8.0;
   final paddingAbove = MediaQuery.paddingOf(context).top + screenPadding;
 
-  if (mobile) {
+  if (advanced) {
     final primary = <_ContextMenuAction>[
       ?copyAction,
       ?markAction,
@@ -126,7 +126,7 @@ Widget? buildPdfSelectionContextMenu(
     if (primary.isEmpty) return null;
 
     final iconCount = primary.length + (overflow.isNotEmpty ? 1 : 0);
-    final width = iconCount * _MobileSelectionContextMenuBody.buttonSize + 8;
+    final width = iconCount * _CompactSelectionContextMenuBody.buttonSize + 8;
 
     return Align(
       key: ValueKey('selection-context-menu-root-$sessionId'),
@@ -138,12 +138,12 @@ Widget? buildPdfSelectionContextMenu(
         onDismiss: params.dismissContextMenu,
         onPointerDown: onPointerDown,
         followPdf: false,
-        mobile: true,
+        advanced: true,
         width: width,
         borderRadius: 14,
         opacity: opacity,
         blur: blur,
-        child: _MobileSelectionContextMenuBody(
+        child: _CompactSelectionContextMenuBody(
           primaryActions: primary,
           overflowActions: overflow,
         ),
@@ -151,10 +151,7 @@ Widget? buildPdfSelectionContextMenu(
     );
   }
 
-  final annotationItems = <_ContextMenuAction>[
-    ?markAction,
-    ?annotateAction,
-  ];
+  final annotationItems = <_ContextMenuAction>[?markAction, ?annotateAction];
   final clipboardItems = <_ContextMenuAction>[?copyAction, ?selectAllAction];
   final groups = [
     if (annotationItems.isNotEmpty) annotationItems,

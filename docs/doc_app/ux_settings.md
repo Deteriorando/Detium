@@ -47,12 +47,20 @@ funcionais são:
   seleção ativa, em vez de mover a página.
 - **Abrir painel de anotações:** mostra o painel lateral (ou a folha inferior, no
   celular) de anotações assim que o PDF carrega.
-- **Menu de contexto:** escolha entre **Segue o PDF** (o menu acompanha o
-  trecho selecionado ao rolar ou mover o documento e pode sair da área visível
-  junto com ele, sem ficar preso nas bordas ou na toolbar) e **Fixo na tela**
-  (o menu permanece no mesmo ponto da tela, ignorando arrastos, e só fecha com
-  clique fora, ação escolhida ou `Esc`). O padrão é **Fixo na tela**; a
-  alteração vale na hora para o leitor aberto e fica persistida.
+- **Seleção avançada (somente desktop):** switch desligado por padrão. Quando
+  ligado, o computador usa o mesmo comportamento de seleção do celular: menu
+  de contexto compacto com ícones e alças de seleção personalizáveis. Desligado,
+  o visualizador mantém o menu amplo e o desenho nativo das alças do pdfrx. No
+  celular a seleção avançada é sempre obrigatória e o switch não é exibido.
+- **Menu de contexto (desktop com seleção avançada desligada):** escolha entre
+  **Segue o PDF** (o menu acompanha o trecho selecionado ao rolar ou mover o
+  documento e pode sair da área visível junto com ele, sem ficar preso nas
+  bordas ou na toolbar) e **Fixo na tela** (o menu permanece no mesmo ponto da
+  tela, ignorando arrastos, e só fecha com clique fora, ação escolhida ou
+  `Esc`). O padrão é **Fixo na tela**; a alteração vale na hora para o leitor
+  aberto e fica persistida. Com a **Seleção avançada** ligada a seção é
+  ocultada, pois o menu compacto é posicionado automaticamente ao redor da
+  seleção.
 - **Rolagem com o mouse:** a roda do mouse no leitor usa animação física suave;
   o slider **Distância por rolagem** ajusta de 10% a 100% (padrão 40%) o quanto a
   página avança a cada evento da roda. A velocidade efetiva usa escala de 3×
@@ -69,12 +77,12 @@ funcionais são:
   **Direita** em qual lado da tela a barra vertical de desenho fica
   centralizada verticalmente. A seção aparece apenas quando `isMobilePlatform`
   é verdadeiro e a alteração vale na hora para o leitor aberto.
-- **Alças de seleção de texto (somente mobile):** escolha entre **Circular**
-  (padrão), **Triangular** e **Quadrada** para os indicadores de ajuste da
-  seleção de texto no visualizador. A seção aparece apenas quando
-  `isMobilePlatform` é verdadeiro; nas opções de desktop ela não é exibida e o
-  visualizador mantém o desenho padrão do pdfrx. A alteração vale na hora para o
-  leitor aberto e fica persistida.
+- **Alças de seleção de texto:** escolha entre **Circular** (padrão),
+  **Triangular** e **Quadrada** para os indicadores de ajuste da seleção de
+  texto no visualizador. No celular a seção aparece sempre (seleção avançada
+  obrigatória); no desktop ela aparece quando a **Seleção avançada** está
+  ligada. Desligada no desktop, o visualizador mantém o desenho padrão do
+  pdfrx. A alteração vale na hora para o leitor aberto e fica persistida.
 - **Transparência dos componentes:** controla o quanto o fundo das camadas
   flutuantes deixa o PDF aparecer por trás. Veja a seção
   [Transparência dos componentes](#transparência-dos-componentes) abaixo.
@@ -160,9 +168,12 @@ Regras que valem nos dois modos:
   objeto `settings`. No Linux, fica em `~/.local/share/<app>/settings/`.
 - **Tolerância:** campos ausentes ou inválidos caem nos padrões (`light`,
   `blue`, arredondamento dos cartões `12` px, lista vazia de diretórios de
-  pesquisa, alça de seleção mobile `circular`, marca-texto `yellow`, menu de
-  contexto `fixedOnScreen`, transparência global ligada em 20%, desfoque global
-  desligado e desfoque padrão por componente, switches desligados). Valores de
+  pesquisa, `viewerAdvancedSelection` desligado no desktop, alça de seleção
+  `circular`, marca-texto `yellow`, menu de contexto `fixedOnScreen`,
+  transparência global ligada em 20%, desfoque global desligado e desfoque
+  padrão por componente, switches desligados). A chave legada
+  `mobileSelectionHandleShape` ainda é lida quando `selectionHandleShape` não
+  existe, migrando o valor salvo das versões anteriores. Valores de
   arredondamento fora de 0–24 px caem no padrão na leitura e são recusados pelo
   controller; valores de transparência fora de 0%–90%, valores de desfoque
   (global ou local) fora de 0–32 px e componentes desconhecidos em
@@ -178,16 +189,19 @@ Regras que valem nos dois modos:
   Diretórios de pesquisa**.
 - **Visualizador:** as opções de abertura são passadas ao `PdfViewerPage`, o
   botão `viewer-settings` da AppBar do leitor abre a tela separada, a cor do
-  marca-texto é convertida para `MarkingColor` no `app/`, o posicionamento do
+  marca-texto é convertida para `MarkingColor` no `app/` e o posicionamento do
   menu de contexto é espelhado em um `ValueNotifier<bool>` injetado no leitor
-  (atualizado na hora sem recarregar o PDF) e o formato mobile das alças de
-  seleção é convertido para `PdfSelectionHandleShape` em um
-  `ValueNotifier` aplicado somente quando `isMobilePlatform` (no desktop
-  `buildSelectionHandle` continua nulo). A aparência efetiva (opacidade e
-  desfoque) da barra, do painel de desempenho e do menu de seleção é calculada
-  no `app/` e espelhada em um `ValueNotifier<ViewerOverlayAppearance>`; a
-  opacidade e o desfoque do painel de anotações são aplicados direto no builder
-  que o app injeta no leitor.
+  (atualizado na hora sem recarregar o PDF). O `app/` resolve o
+  `PdfSelectionBehavior` a partir de `viewerAdvancedSelection`,
+  `selectionHandleShape` e da plataforma (`isMobilePlatform` força a seleção
+  avançada ativa), espelhando-o em um `ValueNotifier<PdfSelectionBehavior>`
+  injetado no leitor. Com a seleção avançada ativa, o visualizador usa o menu
+  compacto e converte o formato para `PdfSelectionHandleShape`; desligada no
+  desktop, mantém o menu amplo e `buildSelectionHandle` nulo. A aparência
+  efetiva (opacidade e desfoque) da barra, do painel de desempenho e do menu de
+  seleção é calculada no `app/` e espelhada em um
+  `ValueNotifier<ViewerOverlayAppearance>`; a opacidade e o desfoque do painel
+  de anotações são aplicados direto no builder que o app injeta no leitor.
 - **Injeção em testes:** `DetiumApp(settings: ...)` aceita um
   `SettingsController` alternativo.
 
@@ -214,15 +228,16 @@ O painel usa os valores persistidos em `settings.json` (`debugEnabled`,
 
 | Componente | Arquivo | Responsabilidade |
 |---|---|---|
-| Modelo de preferências | [`lib/features/settings/domain/app_settings.dart`](../../lib/features/settings/domain/app_settings.dart) | `AppSettings`, enums de tema, cor de destaque, cor do marca-texto, posição do menu de contexto, lado da barra de pintura mobile e `TransparentComponent`, com JSON tolerante, as regras global/local de transparência e de desfoque |
+| Modelo de preferências | [`lib/features/settings/domain/app_settings.dart`](../../lib/features/settings/domain/app_settings.dart) | `AppSettings`, enums de tema, cor de destaque, cor do marca-texto, posição do menu de contexto, seleção avançada, formato das alças de seleção, lado da barra de pintura mobile e `TransparentComponent`, com JSON tolerante, as regras global/local de transparência e de desfoque |
 | Controlador | [`lib/features/settings/domain/settings_controller.dart`](../../lib/features/settings/domain/settings_controller.dart) | Estado observável, alterações imediatas e gravações encadeadas |
 | Repositório | [`lib/features/settings/data/json_settings_repository.dart`](../../lib/features/settings/data/json_settings_repository.dart) | Leitura/gravação de `settings.json` |
 | Tela geral | [`lib/features/settings/presentation/settings_page.dart`](../../lib/features/settings/presentation/settings_page.dart) | AppBar **Configurações** e conteúdo geral do app |
 | Tela do visualizador | [`lib/features/settings/presentation/viewer_settings_page.dart`](../../lib/features/settings/presentation/viewer_settings_page.dart) | AppBar **Configurações do visualizador** e conteúdo do leitor |
 | Conteúdo do app | [`lib/features/settings/presentation/widgets/app_settings_view.dart`](../../lib/features/settings/presentation/widgets/app_settings_view.dart) | Tema, cor de destaque, atalho para o visualizador, arredondamento dos cartões de PDF e restauração dos padrões |
-| Conteúdo do visualizador | [`lib/features/settings/presentation/widgets/viewer_settings_view.dart`](../../lib/features/settings/presentation/widgets/viewer_settings_view.dart) | Opções de abertura, posição do menu de contexto, slider de rolagem do mouse, cor do marca-texto, lado da barra de pintura mobile, alças de seleção mobile, sliders de transparência (global e por componente), sliders de desfoque (global e por componente) e lista de recursos futuros |
+| Conteúdo do visualizador | [`lib/features/settings/presentation/widgets/viewer_settings_view.dart`](../../lib/features/settings/presentation/widgets/viewer_settings_view.dart) | Opções de abertura, seleção avançada (desktop), posição do menu de contexto, slider de rolagem do mouse, cor do marca-texto, lado da barra de pintura mobile, alças de seleção de texto, sliders de transparência (global e por componente), sliders de desfoque (global e por componente) e lista de recursos futuros |
 | Barra de pintura mobile | [`lib/features/settings/presentation/widgets/viewer_settings/drawing_bar_settings.dart`](../../lib/features/settings/presentation/widgets/viewer_settings/drawing_bar_settings.dart) | Seletor Esquerda/Direita exibido somente no mobile |
-| Alças de seleção mobile | [`lib/features/settings/presentation/widgets/viewer_settings/mobile_selection_handle_settings.dart`](../../lib/features/settings/presentation/widgets/viewer_settings/mobile_selection_handle_settings.dart) | Seletor Circular/Triangular/Quadrada exibido somente no mobile |
+| Seleção avançada (desktop) | [`lib/features/settings/presentation/widgets/viewer_settings/advanced_selection_settings.dart`](../../lib/features/settings/presentation/widgets/viewer_settings/advanced_selection_settings.dart) | Switch **Seleção avançada** exibido somente no desktop |
+| Alças de seleção de texto | [`lib/features/settings/presentation/widgets/viewer_settings/selection_handle_settings.dart`](../../lib/features/settings/presentation/widgets/viewer_settings/selection_handle_settings.dart) | Seletor Circular/Triangular/Quadrada exibido sempre no mobile e no desktop quando a seleção avançada está ligada |
 | Aparência das camadas | [`lib/features/viewer/domain/overlay_appearance.dart`](../../lib/features/viewer/domain/overlay_appearance.dart) | `ViewerOverlayAppearance`: opacidade e desfoque de barra, painel de desempenho e menu de seleção entregues ao leitor sem acoplá-lo às configurações |
 | Controlador de páginas | [`lib/app/controllers/app_pages_controller.dart`](../../lib/app/controllers/app_pages_controller.dart) | `AppPagesController`: mantém o `Navigator`, abre configurações e só entra no leitor após PDF validado |
 | Orquestração de anotações/marcações | [`lib/app/controllers/annotations_markings_orchestrator.dart`](../../lib/app/controllers/annotations_markings_orchestrator.dart) | `AnnotationsMarkingsOrchestrator`: diálogo, marcação vinculada, alternância livre, remoção em cascata e painel |

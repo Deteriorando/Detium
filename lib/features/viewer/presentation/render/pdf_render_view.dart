@@ -7,7 +7,6 @@ import 'package:flutter/foundation.dart' show ValueListenable;
 import 'package:material_ui/material_ui.dart';
 import 'package:pdfrx/pdfrx.dart';
 
-import '../../../../core/platform/app_platform.dart';
 import '../../../../core/widgets/floating_message.dart';
 import '../../domain/overlay_appearance.dart';
 import '../../domain/pdf_engine.dart';
@@ -16,7 +15,7 @@ import '../../../drawing/presentation/drawing_input_layer.dart';
 import '../../../drawing/presentation/drawing_paint.dart';
 import '../../../drawing/presentation/drawing_scope.dart';
 import '../../domain/selection/selection_markup.dart';
-import '../../domain/selection_handle_shape.dart';
+import '../../domain/selection_behavior.dart';
 import '../selection/pdf_selection_controller.dart';
 import '../selection/pdf_selection_menu.dart';
 import '../input/pdf_viewer_key_handler.dart';
@@ -76,8 +75,8 @@ class PdfRenderView extends StatefulWidget {
   /// Aparência do fundo das camadas flutuantes (usada pelo menu de seleção).
   final ValueListenable<ViewerOverlayAppearance>? overlayAppearance;
 
-  /// Formato das alças de seleção no mobile; ignorado no desktop.
-  final ValueListenable<PdfSelectionHandleShape>? selectionHandleShape;
+  /// Comportamento de seleção de texto (padrão ou avançado).
+  final ValueListenable<PdfSelectionBehavior>? selectionBehavior;
 
   final PdfSelectionController selectionController;
 
@@ -95,7 +94,7 @@ class PdfRenderView extends StatefulWidget {
     this.mouseScrollAmount,
     this.contextMenuFollowsPdf,
     this.overlayAppearance,
-    this.selectionHandleShape,
+    this.selectionBehavior,
   });
 
   @override
@@ -105,6 +104,8 @@ class PdfRenderView extends StatefulWidget {
 class _PdfRenderViewState extends State<PdfRenderView> {
   late String _signature;
   PdfSelectionController get _selection => widget.selectionController;
+  PdfSelectionBehavior get _selectionBehavior =>
+      widget.selectionBehavior?.value ?? const PdfSelectionBehavior.standard();
   late PdfViewerKeyHandler _keyHandler;
   late PdfRenderViewListeners _listeners;
 
@@ -137,11 +138,11 @@ class _PdfRenderViewState extends State<PdfRenderView> {
       onMarkingsChanged: _onMarkingsChanged,
       onScrollSettingsChanged: _onScrollSettingsChanged,
       onContextMenuSettingsChanged: _onContextMenuSettingsChanged,
-      onSelectionHandleSettingsChanged: _onSelectionHandleSettingsChanged,
+      onSelectionSettingsChanged: _onSelectionSettingsChanged,
       markingsListenable: widget.markingsListenable,
       mouseScrollAmount: widget.mouseScrollAmount,
       contextMenuFollowsPdf: widget.contextMenuFollowsPdf,
-      selectionHandleShape: widget.selectionHandleShape,
+      selectionBehavior: widget.selectionBehavior,
     );
 
     _listeners.attach();
@@ -156,7 +157,7 @@ class _PdfRenderViewState extends State<PdfRenderView> {
       markingsListenable: widget.markingsListenable,
       mouseScrollAmount: widget.mouseScrollAmount,
       contextMenuFollowsPdf: widget.contextMenuFollowsPdf,
-      selectionHandleShape: widget.selectionHandleShape,
+      selectionBehavior: widget.selectionBehavior,
     );
 
     final engineChanged = oldWidget.engine != widget.engine;
@@ -193,7 +194,7 @@ class _PdfRenderViewState extends State<PdfRenderView> {
     setState(() {});
   }
 
-  void _onSelectionHandleSettingsChanged() {
+  void _onSelectionSettingsChanged() {
     if (!mounted) return;
     setState(() {});
   }
@@ -225,7 +226,7 @@ class _PdfRenderViewState extends State<PdfRenderView> {
         final anchors = _selection.contextMenuAnchors(
           overlayContext,
           viewerController,
-          mobile: isMobilePlatform,
+          advanced: _selectionBehavior.advanced,
         );
         final params = PdfViewerContextMenuBuilderParams(
           isTextSelectionEnabled: _engine.isSelection,
@@ -253,7 +254,7 @@ class _PdfRenderViewState extends State<PdfRenderView> {
               onPointerDown: _selection.notePointerOnContextMenu,
               sessionId: _selection.contextMenuSessionId,
               followPdf: widget.contextMenuFollowsPdf?.value ?? false,
-              mobile: isMobilePlatform,
+              advanced: _selectionBehavior.advanced,
               opacity:
                   widget.overlayAppearance?.value.selectionMenuOpacity ??
                   ViewerOverlayAppearance.defaultSelectionMenuOpacity,
@@ -332,9 +333,7 @@ class _PdfRenderViewState extends State<PdfRenderView> {
         _buildSelectionContextOverlay(context, viewSize),
       ],
       mouseScrollAmount: widget.mouseScrollAmount?.value,
-      selectionHandleShape: isMobilePlatform
-          ? widget.selectionHandleShape?.value
-          : null,
+      selectionBehavior: _selectionBehavior,
       // O desenho vem por último para cobrir o marca-texto.
       pagePaintCallbacks: [
         ...?markingPaint,

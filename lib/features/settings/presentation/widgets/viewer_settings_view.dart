@@ -1,11 +1,12 @@
+import 'viewer_settings/advanced_selection_settings.dart';
 import 'viewer_settings/blur_settings.dart';
 import 'viewer_settings/context_menu_settings.dart';
 import 'viewer_settings/document_start_settings.dart';
 import 'viewer_settings/drawing_bar_settings.dart';
 import 'viewer_settings/highlight_settings.dart';
-import 'viewer_settings/mobile_selection_handle_settings.dart';
 import 'viewer_settings/mouse_scroll_settings.dart';
 import 'viewer_settings/planned_options_settings.dart';
+import 'viewer_settings/selection_handle_settings.dart';
 import 'viewer_settings/transparency_settings.dart';
 
 import 'package:material_ui/material_ui.dart';
@@ -24,6 +25,7 @@ class ViewerSettingsView extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final settings = controller.settings;
     return ListView(
       padding: const EdgeInsets.all(24),
       children: [
@@ -36,7 +38,14 @@ class ViewerSettingsView extends StatelessWidget {
                 DocumentStartSettings(controller: controller),
                 if (!isMobilePlatform) ...[
                   const SizedBox(height: 24),
-                  ContextMenuSettings(controller: controller),
+                  AdvancedSelectionSettings(controller: controller),
+                  if (settings.viewerAdvancedSelection) ...[
+                    const SizedBox(height: 24),
+                    SelectionHandleSettings(controller: controller),
+                  ] else ...[
+                    const SizedBox(height: 24),
+                    ContextMenuSettings(controller: controller),
+                  ],
                   const SizedBox(height: 24),
                   MouseScrollSettings(controller: controller),
                 ],
@@ -46,7 +55,7 @@ class ViewerSettingsView extends StatelessWidget {
                   const SizedBox(height: 24),
                   DrawingBarSettings(controller: controller),
                   const SizedBox(height: 24),
-                  MobileSelectionHandleSettings(controller: controller),
+                  SelectionHandleSettings(controller: controller),
                 ],
                 const SizedBox(height: 24),
                 TransparencySettings(controller: controller),

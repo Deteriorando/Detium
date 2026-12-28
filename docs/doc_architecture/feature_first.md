@@ -134,13 +134,14 @@ lib/
     │           │   ├── discovery_settings.dart
     │           │   └── viewer_entry_settings.dart
     │           └── viewer_settings/
+    │               ├── advanced_selection_settings.dart
     │               ├── blur_settings.dart
     │               ├── context_menu_settings.dart
     │               ├── document_start_settings.dart
     │               ├── highlight_settings.dart
-    │               ├── mobile_selection_handle_settings.dart
     │               ├── mouse_scroll_settings.dart
     │               ├── planned_options_settings.dart
+    │               ├── selection_handle_settings.dart
     │               └── transparency_settings.dart
     └── viewer/
         ├── data/
@@ -150,6 +151,7 @@ lib/
         │   ├── pdf_engine.dart
         │   ├── pdf_selection.dart
         │   ├── pdf_tool.dart
+        │   ├── selection_behavior.dart
         │   ├── selection_handle_shape.dart
         │   ├── performance/performance_metric.dart
         │   └── selection/
@@ -243,9 +245,12 @@ por `createPdfDiscovery()` apenas quando `supportsPdfDiscovery` é verdadeiro.
   `onOpenLibraryDocument`/`onOpenDiscoveredPdf` (`Future<String?>`, erro ou
   `null`) e mostra a espera bloqueante e o erro em card flutuante de aviso.
 - O `viewer` também recebe um `PdfPicker` injetável; ao trocar de PDF, usa o mesmo
-  fluxo bloqueante (seletor → validação → `PdfEngine.loadSelection`). O formato
-  das alças mobile chega ao viewer como `ValueListenable<PdfSelectionHandleShape>`
-  e só é aplicado no `PdfRenderView` quando `isMobilePlatform`.
+  fluxo bloqueante (seletor → validação → `PdfEngine.loadSelection`). O
+  comportamento de seleção chega ao viewer como
+  `ValueListenable<PdfSelectionBehavior>`, resolvido no `app/` com
+  `viewerAdvancedSelection`, formato das alças e `isMobilePlatform` (que força
+  a seleção avançada no celular). O `PdfRenderView` usa o comportamento para o
+  menu compacto e para `buildSelectionHandle` sem checar plataforma.
 - `core/database` cuida de abrir o SQLite e centraliza o schema compartilhado
   (`app_database_schema.dart`, versão 2, tabelas `reading_history` e `pdfs`) com
   migrações incrementais via `ALTER TABLE`, sem recriar tabelas ou apagar dados.
@@ -263,9 +268,10 @@ por `createPdfDiscovery()` apenas quando `supportsPdfDiscovery` é verdadeiro.
   `supportsPdfDiscovery` é verdadeiro. No Android `createPdfDiscovery()` retorna
   `null` e a Home mostra o estado indisponível sem controles de busca.
 - A UI compartilhada se adapta quando a diferença é pequena (ex.: a barra
-  flutuante rola horizontalmente em telas estreitas,
-  `ViewerSettingsView` oculta as seções de menu de contexto/rolagem com mouse e
-  exibe as alças de seleção só no celular). Quando o layout ou a interação
+  flutuante rola horizontalmente em telas estreitas; `ViewerSettingsView`
+  oculta no celular as seções específicas de desktop, mostra o switch
+  **Seleção avançada** só no desktop e exibe as alças de seleção sempre no
+  celular ou no desktop quando a seleção avançada está ligada). Quando o layout ou a interação
   divergem de verdade, o componente específico vai para `lib/mobile/` e é
   escolhido em um único ponto adaptativo: `PdfViewerPage` usa
   `MobileAnnotationsOverlay` no celular e `AnnotationsOverlay` no desktop;
