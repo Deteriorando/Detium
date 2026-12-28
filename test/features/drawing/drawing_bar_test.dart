@@ -134,6 +134,7 @@ void main() {
         find.descendant(of: scrollFinder, matching: find.byType(Scrollable)),
       );
       expect(scrollable.position.maxScrollExtent, greaterThan(0));
+      final penMaxScrollExtent = scrollable.position.maxScrollExtent;
       await tester.drag(scrollFinder, const Offset(0, -80));
       await tester.pump();
       expect(scrollable.position.pixels, greaterThan(0));
@@ -148,6 +149,37 @@ void main() {
       expect(fixture.controller.tool, DrawingTool.eraser);
       expect(fixture.engine.tool, PdfTool.draw);
       expect(find.byKey(const ValueKey('eraser-size-slider')), findsOneWidget);
+      expect(tester.getSize(bar), barSize);
+      expect(scrollable.position.maxScrollExtent, penMaxScrollExtent);
+      expect(tester.takeException(), isNull);
+    },
+  );
+
+  testWidgets(
+    'mantém o mesmo tamanho da barra ao alternar entre lápis e borracha',
+    (tester) async {
+      final fixture = await _pumpToolbar(tester);
+      await tester.tap(find.byKey(const ValueKey('drawing-button')));
+      await tester.pump();
+
+      final bar = find.byKey(const ValueKey('drawing-bar'));
+      final penSize = tester.getSize(bar);
+      expect(find.byKey(const ValueKey('eraser-size-slider')), findsNothing);
+
+      await tester.tap(find.byTooltip('Borracha'));
+      await tester.pump();
+
+      expect(fixture.controller.tool, DrawingTool.eraser);
+      expect(find.byKey(const ValueKey('eraser-size-slider')), findsOneWidget);
+      expect(tester.getSize(bar), penSize);
+      expect(tester.takeException(), isNull);
+
+      await tester.tap(find.byTooltip('Lápis'));
+      await tester.pump();
+
+      expect(fixture.controller.tool, DrawingTool.pen);
+      expect(find.byKey(const ValueKey('eraser-size-slider')), findsNothing);
+      expect(tester.getSize(bar), penSize);
       expect(tester.takeException(), isNull);
     },
   );

@@ -77,31 +77,40 @@ class DrawingBar extends StatelessWidget {
       activeColor: Colors.white,
       onChanged: controller.selectEraserRadius,
     );
-    final sizeControls = controller.tool == DrawingTool.eraser
-        ? [
-            if (vertical)
-              SizedBox(
-                width: 48,
-                height: 148,
-                child: RotatedBox(quarterTurns: 3, child: eraserSlider),
-              )
-            else
-              SizedBox(width: 170, child: eraserSlider),
-          ]
-        : [
-            for (final (index, width) in DrawingController.widths.indexed)
-              ToolbarButton(
-                icon: Icons.circle,
-                iconSize: 8.0 + index * 5,
-                tooltip: const [
-                  'Traço fino',
-                  'Traço médio',
-                  'Traço grosso',
-                ][index],
-                selected: width == controller.width,
-                onPressed: () => controller.selectWidth(width),
-              ),
-          ];
+    // O espaço dos controles de tamanho é reservado nos dois modos para que a
+    // barra não mude de dimensão ao alternar entre lápis e borracha.
+    final sizeControlsSize = vertical
+        ? const Size(48, 148)
+        : const Size(170, 48);
+    final widthButtons = [
+      for (final (index, width) in DrawingController.widths.indexed)
+        ToolbarButton(
+          icon: Icons.circle,
+          iconSize: 8.0 + index * 5,
+          tooltip: const ['Traço fino', 'Traço médio', 'Traço grosso'][index],
+          selected: width == controller.width,
+          onPressed: () => controller.selectWidth(width),
+        ),
+    ];
+    final sizeControls = SizedBox(
+      width: sizeControlsSize.width,
+      height: sizeControlsSize.height,
+      child: controller.tool == DrawingTool.eraser
+          ? (vertical
+                ? RotatedBox(quarterTurns: 3, child: eraserSlider)
+                : eraserSlider)
+          : (vertical
+                ? Column(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    spacing: 2,
+                    children: widthButtons,
+                  )
+                : Row(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    spacing: 2,
+                    children: widthButtons,
+                  )),
+    );
     final historyButtons = [
       ToolbarButton(
         icon: Icons.undo,
@@ -132,7 +141,7 @@ class DrawingBar extends StatelessWidget {
             const ToolbarDivider(axis: Axis.horizontal),
             ...colorButtons,
             const ToolbarDivider(axis: Axis.horizontal),
-            ...sizeControls,
+            sizeControls,
             const ToolbarDivider(axis: Axis.horizontal),
             ...historyButtons,
           ],
@@ -151,7 +160,7 @@ class DrawingBar extends StatelessWidget {
           const ToolbarDivider(),
           ...colorButtons,
           const ToolbarDivider(),
-          ...sizeControls,
+          sizeControls,
           const ToolbarDivider(),
           ...historyButtons,
         ],
