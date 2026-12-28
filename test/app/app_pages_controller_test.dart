@@ -11,6 +11,7 @@ import 'package:detium/features/annotations/domain/annotations_controller.dart';
 import 'package:detium/features/history/data/in_memory_history_repository.dart';
 import 'package:detium/features/history/domain/reading_history.dart';
 import 'package:detium/features/history/domain/reading_history_entry.dart';
+import 'package:detium/features/library/domain/library_document.dart';
 import 'package:detium/features/markings/domain/marking.dart';
 import 'package:detium/features/markings/domain/markings_controller.dart';
 import 'package:detium/features/settings/domain/app_settings.dart';
@@ -205,4 +206,67 @@ void main() {
     await tester.pumpWidget(const SizedBox());
     await tester.pump();
   });
+
+  testWidgets(
+    'abre documento da biblioteca pelo caminho salvo e retoma a página',
+    (tester) async {
+      final tempDir = await tester.runAsync(
+        () => Directory.systemTemp.createTemp('detium_library_open_'),
+      );
+      addTearDown(() async {
+        await tempDir!.delete(recursive: true);
+      });
+      final pdf = File('${tempDir!.path}/livro.pdf');
+      await tester.runAsync(() => pdf.writeAsBytes([1, 2, 3]));
+
+      final setup = await _setup();
+      addTearDown(setup.history.dispose);
+      addTearDown(setup.annotations.dispose);
+      addTearDown(setup.markings.dispose);
+      addTearDown(setup.settings.dispose);
+      addTearDown(setup.performance.dispose);
+      addTearDown(setup.scroll.dispose);
+      addTearDown(setup.followsPdf.dispose);
+      addTearDown(setup.appearance.dispose);
+
+      await setup.history.recordOpened(
+        path: '${tempDir.path}/./livro.pdf',
+        name: 'livro.pdf',
+        pageCount: 20,
+        pageNumber: 11,
+      );
+
+      await tester.pumpWidget(
+        MaterialApp(
+          navigatorKey: setup.pages.navigatorKey,
+          home: const Scaffold(body: Text('Home')),
+        ),
+      );
+
+      final result = await tester.runAsync(
+        () => setup.pages.openLibraryDocument(
+          LibraryDocument(
+            id: 1,
+            path: pdf.path,
+            name: 'livro.pdf',
+            isFavorite: true,
+            addedAt: DateTime(2026, 12, 21),
+          ),
+        ),
+      );
+      expect(result, isNull);
+      await tester.pump();
+      await tester.runAsync(
+        () => Future<void>.delayed(const Duration(milliseconds: 50)),
+      );
+      await tester.pump(const Duration(milliseconds: 100));
+
+      final viewer = tester.widget<PdfViewerPage>(find.byType(PdfViewerPage));
+      expect(viewer.initialSelection.path, pdf.path);
+      expect(viewer.initialPage, 11);
+
+      await tester.pumpWidget(const SizedBox());
+      await tester.pump();
+    },
+  );
 }

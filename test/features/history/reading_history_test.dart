@@ -135,6 +135,68 @@ void main() {
       expect(await repository.loadAll(), isEmpty);
     });
 
+    test('associa páginas e remoções pelo caminho normalizado', () async {
+      await history.load();
+      await history.recordOpened(
+        path: '/tmp/dir/../a.pdf',
+        name: 'a.pdf',
+        pageCount: 10,
+        pageNumber: 2,
+      );
+      await history.updateProgress(
+        path: '/tmp/a.pdf',
+        pageNumber: 6,
+        pageCount: 10,
+      );
+
+      expect(history.findByPath('/tmp/./a.pdf')?.resumePage, 6);
+
+      now = now.add(const Duration(minutes: 1));
+      await history.recordOpened(
+        path: '/tmp//a.pdf',
+        name: 'a.pdf',
+        pageCount: 10,
+        pageNumber: 7,
+      );
+      expect(history.entries, hasLength(1));
+      expect(history.entries.single.path, '/tmp/dir/../a.pdf');
+      expect(history.entries.single.resumePage, 7);
+
+      await history.remove('/tmp/a.pdf');
+      expect(history.entries, isEmpty);
+      expect(await repository.loadAll(), isEmpty);
+    });
+
+    test('descarta duplicatas do mesmo documento ao carregar', () async {
+      await repository.save(
+        ReadingHistoryEntry(
+          path: '/tmp/dir/../a.pdf',
+          name: 'a.pdf',
+          pageCount: 10,
+          lastPage: 2,
+          lastOpenedAt: DateTime(2026, 12, 18, 9),
+        ),
+        maxEntries: 20,
+      );
+      await repository.save(
+        ReadingHistoryEntry(
+          path: '/tmp/a.pdf',
+          name: 'a.pdf',
+          pageCount: 10,
+          lastPage: 8,
+          lastOpenedAt: DateTime(2026, 12, 18, 10),
+        ),
+        maxEntries: 20,
+      );
+
+      await history.load();
+
+      expect(history.entries, hasLength(1));
+      expect(history.entries.single.path, '/tmp/a.pdf');
+      expect(history.entries.single.resumePage, 8);
+      expect(await repository.loadAll(), hasLength(1));
+    });
+
     test(
       'progresso é persistido e sobrevive a um novo ReadingHistory',
       () async {

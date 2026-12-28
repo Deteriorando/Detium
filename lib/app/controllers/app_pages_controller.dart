@@ -89,7 +89,10 @@ class AppPagesController {
         unawaited(
           navigator.push(
             MaterialPageRoute<void>(
-              builder: (_) => _buildViewerPage(selection: selection),
+              builder: (_) => _buildViewerPage(
+                selection: selection,
+                initialPage: _resumePageFor(selection.path),
+              ),
             ),
           ),
         );
@@ -108,7 +111,14 @@ class AppPagesController {
   }
 
   /// Valida um caminho local e só entra no leitor se for um PDF acessível.
-  Future<String?> openPath(String path, {String? name}) async {
+  ///
+  /// Abre pelo caminho salvo e retoma a última página do documento no
+  /// histórico, mesmo que o registro tenha sido criado por outra seção da Home.
+  Future<String?> openPath(
+    String path, {
+    String? name,
+    int? initialPage,
+  }) async {
     final navigator = navigatorKey.currentState;
     if (navigator == null) return 'Não foi possível abrir o PDF.';
 
@@ -120,7 +130,10 @@ class AppPagesController {
     unawaited(
       navigator.push(
         MaterialPageRoute<void>(
-          builder: (_) => _buildViewerPage(selection: result),
+          builder: (_) => _buildViewerPage(
+            selection: result,
+            initialPage: initialPage ?? _resumePageFor(result.path),
+          ),
         ),
       ),
     );
@@ -128,26 +141,17 @@ class AppPagesController {
   }
 
   /// Valida o arquivo do histórico antes de entrar no leitor.
-  Future<String?> openRecent(ReadingHistoryEntry entry) async {
-    final navigator = navigatorKey.currentState;
-    if (navigator == null) return 'Não foi possível abrir o PDF.';
-
-    final result = await validatePdfPath(entry.path, name: entry.name);
-    if (!navigator.mounted) return null;
-    if (result is PdfSelectionFailure) return result.message;
-    if (result is! PdfSelectionSuccess) return null;
-
-    unawaited(
-      navigator.push(
-        MaterialPageRoute<void>(
-          builder: (_) => _buildViewerPage(
-            selection: result,
-            initialPage: entry.resumePage,
-          ),
-        ),
-      ),
+  Future<String?> openRecent(ReadingHistoryEntry entry) {
+    return openPath(
+      entry.path,
+      name: entry.name,
+      initialPage: entry.resumePage,
     );
-    return null;
+  }
+
+  int _resumePageFor(String path) {
+    final entry = historyRecorder.history.findByPath(path);
+    return entry?.resumePage ?? 1;
   }
 
   void _push(WidgetBuilder builder) {

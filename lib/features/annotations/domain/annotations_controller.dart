@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/foundation.dart';
 
+import '../../../core/files/file_path_identity.dart';
 import '../../markings/domain/marking.dart';
 import 'annotation.dart';
 import 'annotations_repository.dart';
@@ -30,9 +31,15 @@ class AnnotationsController extends ChangeNotifier {
   List<Annotation> get annotations => List.unmodifiable(_annotations);
 
   /// Anotações de um documento específico, mais recentes primeiro.
+  ///
+  /// O caminho é comparado normalizado para que a mesma obra recupere suas
+  /// anotações independentemente de separadores ou segmentos relativos.
   List<Annotation> forDocument(String documentPath) {
+    final key = normalizeFilePath(documentPath);
     return List.unmodifiable(
-      _annotations.where((a) => a.documentPath == documentPath),
+      _annotations.where(
+        (annotation) => normalizeFilePath(annotation.documentPath) == key,
+      ),
     );
   }
 
@@ -77,7 +84,7 @@ class AnnotationsController extends ChangeNotifier {
     final trimmedName = name.trim();
     final annotation = Annotation(
       id: '${createdAt.microsecondsSinceEpoch}-${_idSequence++}',
-      documentPath: documentPath,
+      documentPath: _savedDocumentPath(documentPath),
       documentName: documentName,
       name: trimmedName.isEmpty ? 'Anotação' : trimmedName,
       description: description.trim(),
@@ -145,6 +152,18 @@ class AnnotationsController extends ChangeNotifier {
     } catch (error) {
       debugPrint('Falha ao fechar repositório de anotações: $error');
     }
+  }
+
+  /// Reaproveita o caminho já salvo para o mesmo documento, evitando variantes
+  /// do mesmo arquivo nos registros.
+  String _savedDocumentPath(String path) {
+    final key = normalizeFilePath(path);
+    for (final annotation in _annotations) {
+      if (normalizeFilePath(annotation.documentPath) == key) {
+        return annotation.documentPath;
+      }
+    }
+    return path;
   }
 
   void _sort() {

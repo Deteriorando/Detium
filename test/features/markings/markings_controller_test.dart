@@ -348,6 +348,47 @@ void main() {
     },
   );
 
+  test(
+    'MarkingsController recupera e limpa marcações pelo caminho normalizado',
+    () async {
+      final controller = MarkingsController(repository: _DelayedRepository([]));
+      addTearDown(controller.dispose);
+      await controller.load();
+      final first = await controller.add(
+        documentPath: '/doc/dir/../a.pdf',
+        documentName: 'a.pdf',
+        mode: MarkingMode.free,
+        text: 'Primeiro trecho',
+        page: 1,
+        spans: const [],
+      );
+      final second = await controller.add(
+        documentPath: '/doc//a.pdf',
+        documentName: 'a.pdf',
+        mode: MarkingMode.free,
+        text: 'Segundo trecho',
+        page: 2,
+        spans: const [],
+      );
+      final other = await controller.add(
+        documentPath: '/doc/b.pdf',
+        documentName: 'b.pdf',
+        mode: MarkingMode.free,
+        text: 'Outro documento',
+        page: 1,
+        spans: const [],
+      );
+
+      expect(second.documentPath, '/doc/dir/../a.pdf');
+      expect(controller.forDocument('/doc/./a.pdf'), [second, first]);
+      expect(controller.entriesForDocument('/doc/a.pdf'), hasLength(2));
+
+      expect(await controller.removeForDocument('/doc/a.pdf'), 2);
+      expect(controller.entriesForDocument('/doc/a.pdf'), isEmpty);
+      expect(controller.forDocument('/doc/b.pdf'), [other]);
+    },
+  );
+
   test('Marking ignora retângulos inválidos sem perder o trecho válido', () {
     final json = _marking().toJson();
     json['spans'] = [

@@ -24,7 +24,8 @@ Ao abrir o app, o usuário vê a **Home** (não mais o visualizador vazio):
    histórico.
 4. **Minha biblioteca** — seção com os PDFs cadastrados na biblioteca (SQLite).
    Cada cartão mostra o nome, o caminho (oculto no mobile), abre o documento no
-   visualizador e traz a estrela para marcar/desmarcar como favorito.
+   visualizador pelo caminho salvo (retomando a última página lida, quando
+   houver histórico) e traz a estrela para marcar/desmarcar como favorito.
 5. **PDFs encontrados** — seção de descoberta automática, disponível somente no
    desktop Linux/Windows. Permite iniciar/cancelar uma busca nos diretórios
    configurados em **Configurações → Diretórios de pesquisa**; os resultados são
@@ -34,7 +35,8 @@ Ao abrir o app, o usuário vê a **Home** (não mais o visualizador vazio):
 6. **Favoritos** — seção que reutiliza os mesmos cartões e o mesmo componente de
    Minha biblioteca, filtrando somente os documentos com `is_favorite = 1`. A
    estrela marca/desmarca o documento e a mudança aparece imediatamente nas
-   duas seções, sem criar um segundo registro.
+   duas seções, sem criar um segundo registro. Abrir por Favoritos usa o mesmo
+   caminho salvo e recupera os mesmos dados do documento.
 7. **Recentes** — lista dos últimos PDFs abertos (até 20), ordenados pelo último
    acesso, cada item em um card arredondado com borda sutil e com:
    - nome do arquivo;
@@ -49,10 +51,16 @@ Ao abrir o app, o usuário vê a **Home** (não mais o visualizador vazio):
    tela inteira (inclusive AppBar), com `AbsorbPointer`/`ExcludeFocus` e `PopScope`
    impedindo cliques, foco, atalhos e voltar. Toques repetidos não abrem outro seletor.
 
-Ao tocar em um item, o arquivo é validado antes da navegação e o visualizador abre
-direto na **última página lida**. Se o arquivo não existir mais no caminho salvo, a
-Home permanece aberta e mostra o aviso em um card flutuante com fade. Falhas de
-seleção/validação também aparecem no card flutuante na Home.
+Ao tocar em um item de **Minha biblioteca**, **Favoritos** ou **Recentes**, o
+arquivo é validado antes da navegação e o visualizador abre pelo **caminho salvo**
+direto na **última página lida**. O histórico é localizado pelo caminho
+normalizado (`normalizeFilePath`), então registros do mesmo PDF criados com
+separadores ou segmentos relativos diferentes continuam associados ao mesmo
+documento. Anotações, marcações e desenhos também são filtrados pelo caminho
+normalizado, recuperando tudo que pertence ao PDF independentemente da seção de
+origem. Se o arquivo não existir mais no caminho salvo, a Home permanece aberta e
+mostra o aviso em um card flutuante com fade. Falhas de seleção/validação também
+aparecem no card flutuante na Home.
 
 ## Organização das seções e cartões
 

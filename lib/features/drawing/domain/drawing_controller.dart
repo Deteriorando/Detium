@@ -1,5 +1,6 @@
 import 'package:flutter/foundation.dart';
 
+import '../../../core/files/file_path_identity.dart';
 import 'drawing_stroke.dart';
 import 'drawings_repository.dart';
 
@@ -46,8 +47,13 @@ class DrawingController extends ChangeNotifier {
   double get eraserRadius => _eraserRadius;
   bool get canUndo => _history.isNotEmpty;
 
-  Iterable<DrawingStroke> forDocument(String path) =>
-      _strokes.where((stroke) => stroke.documentPath == path);
+  /// Traços do documento, comparando o caminho normalizado.
+  Iterable<DrawingStroke> forDocument(String path) {
+    final key = normalizeFilePath(path);
+    return _strokes.where(
+      (stroke) => normalizeFilePath(stroke.documentPath) == key,
+    );
+  }
 
   Future<void> load() => _loading ??= _load();
 
@@ -84,7 +90,7 @@ class DrawingController extends ChangeNotifier {
 
   Future<void> add(DrawingStroke stroke) {
     _remember(List.of(_strokes));
-    _strokes.add(stroke);
+    _strokes.add(_withSavedPath(stroke));
     return _commit();
   }
 
@@ -92,10 +98,14 @@ class DrawingController extends ChangeNotifier {
   /// que o gesto todo vire um único passo de desfazer.
   void eraseAt(String path, int page, DrawingPoint point, double radius) {
     final before = List.of(_strokes);
+    final key = normalizeFilePath(path);
     var changed = false;
     for (var i = _strokes.length - 1; i >= 0; i--) {
       final stroke = _strokes[i];
-      if (stroke.documentPath != path || stroke.page != page) continue;
+      if (normalizeFilePath(stroke.documentPath) != key ||
+          stroke.page != page) {
+        continue;
+      }
       final rest = stroke.erase(point, radius);
       if (rest.length == 1 && identical(rest.single, stroke)) continue;
       _strokes.replaceRange(i, i + 1, rest);
@@ -115,7 +125,9 @@ class DrawingController extends ChangeNotifier {
   }
 
   Future<void> clearPage(String path, int page) {
-    bool onPage(DrawingStroke s) => s.documentPath == path && s.page == page;
+    final key = normalizeFilePath(path);
+    bool onPage(DrawingStroke s) =>
+        normalizeFilePath(s.documentPath) == key && s.page == page;
     if (!_strokes.any(onPage)) return _writes;
     _remember(List.of(_strokes));
     _strokes.removeWhere(onPage);
@@ -129,6 +141,25 @@ class DrawingController extends ChangeNotifier {
       ..clear()
       ..addAll(previous);
     return _commit();
+  }
+
+  /// Reaproveita o caminho já salvo para o mesmo documento nos novos traços.
+  DrawingStroke _withSavedPath(DrawingStroke stroke) {
+    final key = normalizeFilePath(stroke.documentPath);
+    for (final existing in _strokes) {
+      if (normalizeFilePath(existing.documentPath) == key) {
+        final savedPath = existing.documentPath;
+        if (savedPath == stroke.documentPath) return stroke;
+        return DrawingStroke(
+          documentPath: savedPath,
+          page: stroke.page,
+          argb: stroke.argb,
+          width: stroke.width,
+          points: stroke.points,
+        );
+      }
+    }
+    return stroke;
   }
 
   void _remember(List<DrawingStroke> snapshot) {

@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/foundation.dart';
 
+import '../../../core/files/file_path_identity.dart';
 import 'reading_history_entry.dart';
 import 'reading_history_repository.dart';
 
@@ -28,20 +29,55 @@ class ReadingHistory extends ChangeNotifier {
   List<ReadingHistoryEntry> get entries => List.unmodifiable(_entries);
   bool get isLoading => _isLoading;
 
+  /// Procura o registro do documento pelo caminho normalizado.
+  ReadingHistoryEntry? findByPath(String path) {
+    final key = normalizeFilePath(path);
+    for (final entry in _entries) {
+      if (normalizeFilePath(entry.path) == key) return entry;
+    }
+    return null;
+  }
+
   /// Carrega os registros persistidos, mais recentes primeiro.
   Future<void> load() async {
     try {
       final loaded = await _repository.loadAll();
-      final merged = <String, ReadingHistoryEntry>{
-        for (final entry in loaded) entry.path: entry,
-        // Um registro criado enquanto o banco carregava não pode ser perdido.
-        for (final entry in _entries) entry.path: entry,
-      };
+      final merged = <String, ReadingHistoryEntry>{};
+      final stalePaths = <String>{};
+      for (final entry in loaded) {
+        final key = normalizeFilePath(entry.path);
+        final existing = merged[key];
+        if (existing == null) {
+          merged[key] = entry;
+        } else if (entry.lastOpenedAt.isAfter(existing.lastOpenedAt)) {
+          stalePaths.add(existing.path);
+          merged[key] = entry;
+        } else {
+          stalePaths.add(entry.path);
+        }
+      }
+      // Um registro criado enquanto o banco carregava não pode ser perdido.
+      for (final entry in _entries) {
+        final key = normalizeFilePath(entry.path);
+        final previous = merged[key];
+        if (previous != null && previous.path != entry.path) {
+          stalePaths.add(previous.path);
+        }
+        merged[key] = entry;
+      }
       final ordered = merged.values.toList()
         ..sort((a, b) => b.lastOpenedAt.compareTo(a.lastOpenedAt));
       _entries
         ..clear()
         ..addAll(ordered.take(maxEntries));
+      for (final path in stalePaths) {
+        if (ordered.any((entry) => entry.path == path)) continue;
+        try {
+          await _repository.delete(path);
+        } catch (error) {
+          debugPrint('Falha ao remover entrada duplicada do histórico: $error');
+        }
+      }
     } catch (error) {
       debugPrint('Falha ao carregar histórico de leitura: $error');
     } finally {
@@ -57,28 +93,40 @@ class ReadingHistory extends ChangeNotifier {
     required int pageCount,
     required int pageNumber,
   }) {
+    final key = normalizeFilePath(path);
+    final existing = _entries
+        .where((entry) => normalizeFilePath(entry.path) == key)
+        .toList(growable: false);
+    // Mantém o caminho já salvo para o mesmo documento e evita duplicatas.
+    final targetPath = existing.isEmpty ? path : existing.first.path;
     final safePageCount = pageCount < 0 ? 0 : pageCount;
     final entry = ReadingHistoryEntry(
-      path: path,
+      path: targetPath,
       name: name,
       pageCount: safePageCount,
       lastPage: _clampPage(pageNumber, safePageCount),
       lastOpenedAt: _now(),
     );
 
-    _entries.removeWhere((e) => e.path == path);
+    final stalePaths = <String>{
+      for (final old in existing)
+        if (old.path != targetPath) old.path,
+    };
+    _entries.removeWhere((e) => normalizeFilePath(e.path) == key);
     _entries.insert(0, entry);
     final removed = <ReadingHistoryEntry>[];
     if (_entries.length > maxEntries) {
       removed.addAll(_entries.sublist(maxEntries));
       _entries.removeRange(maxEntries, _entries.length);
     }
+    stalePaths.addAll(removed.map((old) => old.path));
+    stalePaths.remove(targetPath);
     _notify();
 
     return _enqueue(() async {
       await _repository.save(entry, maxEntries: maxEntries);
-      for (final old in removed) {
-        await _repository.delete(old.path);
+      for (final oldPath in stalePaths) {
+        await _repository.delete(oldPath);
       }
     });
   }
@@ -89,7 +137,10 @@ class ReadingHistory extends ChangeNotifier {
     required int pageNumber,
     required int pageCount,
   }) {
-    final index = _entries.indexWhere((e) => e.path == path);
+    final key = normalizeFilePath(path);
+    final index = _entries.indexWhere(
+      (entry) => normalizeFilePath(entry.path) == key,
+    );
     if (index < 0) return Future<void>.value();
 
     final current = _entries[index];
@@ -111,10 +162,18 @@ class ReadingHistory extends ChangeNotifier {
 
   /// Remove um livro do histórico.
   Future<void> remove(String path) {
-    final before = _entries.length;
-    _entries.removeWhere((e) => e.path == path);
-    if (_entries.length != before) _notify();
-    return _enqueue(() => _repository.delete(path));
+    final key = normalizeFilePath(path);
+    final removedPaths = [
+      for (final entry in _entries)
+        if (normalizeFilePath(entry.path) == key) entry.path,
+    ];
+    _entries.removeWhere((e) => normalizeFilePath(e.path) == key);
+    if (removedPaths.isNotEmpty) _notify();
+    return _enqueue(() async {
+      for (final removedPath in removedPaths) {
+        await _repository.delete(removedPath);
+      }
+    });
   }
 
   /// Aguarda as gravações pendentes e fecha o repositório.

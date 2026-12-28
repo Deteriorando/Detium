@@ -214,7 +214,11 @@ por `createPdfDiscovery()` apenas quando `supportsPdfDiscovery` é verdadeiro.
   `app/controllers/`:
   - `AppPagesController` mantém o `Navigator`, abre configurações e só empurra a
     `PdfViewerPage` depois que o seletor devolve um `PdfSelectionSuccess` ou que um
-    caminho recente, da biblioteca ou encontrado passa em `validatePdfPath`;
+    caminho recente, da biblioteca ou encontrado passa em `validatePdfPath`; ao
+    abrir por caminho salvo, resolve a página inicial em
+    `ReadingHistory.findByPath` (caminho normalizado). Os controllers de
+    histórico, anotações, marcações e desenhos usam a mesma normalização de
+    `core/files/file_path_identity.dart` para comparar o documento entre seções;
   - `AnnotationsMarkingsOrchestrator` cuida do diálogo de anotação, da criação da
     marcação vinculada, da alternância da marcação livre, da remoção em cascata e
     da pintura das marcações;

@@ -128,12 +128,16 @@ Implementações:
 - `HomePage` exibe **Minha biblioteca** e **Favoritos** usando o mesmo
   `LibraryDocumentCard` (`PdfSquareCard`), com estrela que chama
   `toggleFavorite`; os cartões chamam `onOpenLibraryDocument`.
-- `AppPagesController.openLibraryDocument` valida o caminho e abre o
-  visualizador pelo mesmo fluxo de `openPath`; `openDiscoveredPdf` faz o mesmo
-  para um resultado temporário.
+- `AppPagesController.openLibraryDocument` valida o caminho salvo e abre o
+  visualizador pelo mesmo fluxo de `openPath`, que também consulta
+  `ReadingHistory.findByPath` (caminho normalizado) para retomar a última página
+  lida; `openDiscoveredPdf` faz o mesmo para um resultado temporário e
+  `openRecent` reaproveita o fluxo passando o caminho do registro.
 - `ReadingHistoryRecorder` registra toda abertura de PDF (inclusive as que
   vieram da descoberta) chamando `library.addFromPath`, garantindo que o
-  documento aberto apareça na biblioteca.
+  documento aberto apareça na biblioteca. Biblioteca e histórico preservam o
+  caminho já salvo quando o mesmo PDF é reconhecido pelo caminho normalizado,
+  evitando duplicatas e mantendo anotações, marcações e desenhos associados.
 - `PdfDiscoveryController` consulta `library.isDuplicate` antes de exibir um
   resultado e só chama `addDocument` quando o usuário aciona **Adicionar à
   biblioteca**.

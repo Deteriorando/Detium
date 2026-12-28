@@ -156,7 +156,10 @@ Formato:
 
 - `load()` lê uma única vez e mescla o que já estava em memória, evitando perder
   marcações criadas enquanto o arquivo era lido.
-- `forDocument(path)` filtra as marcações do documento aberto.
+- `forDocument(path)` e `entriesForDocument(path)` filtram o documento aberto
+  comparando o caminho normalizado (`normalizeFilePath`); o mesmo critério vale
+  para `removeForDocument` e `takeOverFreeAreas`, e novas marcações reaproveitam
+  o caminho salvo do mesmo documento.
 - `forAnnotation(annotationId)` filtra as marcações vinculadas.
 - `add(...)` gera o id, normaliza texto/página, atualiza a lista na hora e enfileira
   a gravação.

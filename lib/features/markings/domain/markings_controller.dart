@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/foundation.dart';
 
+import '../../../core/files/file_path_identity.dart';
 import 'marking.dart';
 import 'marking_entry.dart';
 import 'markings_repository.dart';
@@ -39,10 +40,14 @@ class MarkingsController extends ChangeNotifier {
   List<MarkingEntry> get entries => List.unmodifiable(_entries);
 
   /// Marcações válidas de um documento específico, mais recentes primeiro.
+  ///
+  /// O caminho é comparado normalizado para recuperar os dados da obra mesmo
+  /// quando salvos com separadores ou segmentos relativos diferentes.
   List<Marking> forDocument(String documentPath) {
     return List.unmodifiable([
       for (final entry in _entries)
-        if (entry.documentPath == documentPath && entry.marking != null)
+        if (_matchesDocument(entry.documentPath, documentPath) &&
+            entry.marking != null)
           entry.marking!,
     ]);
   }
@@ -54,7 +59,7 @@ class MarkingsController extends ChangeNotifier {
   List<MarkingEntry> entriesForDocument(String documentPath) {
     return List.unmodifiable([
       for (final entry in _entries)
-        if (entry.documentPath == documentPath) entry,
+        if (_matchesDocument(entry.documentPath, documentPath)) entry,
     ]);
   }
 
@@ -189,7 +194,7 @@ class MarkingsController extends ChangeNotifier {
     final createdAt = _now();
     final marking = Marking(
       id: '${createdAt.microsecondsSinceEpoch}-${_idSequence++}',
-      documentPath: documentPath,
+      documentPath: _savedDocumentPath(documentPath),
       documentName: documentName,
       mode: mode,
       annotationId: annotationId,
@@ -232,7 +237,7 @@ class MarkingsController extends ChangeNotifier {
     final before = _entries.length;
     _entries.removeWhere(
       (entry) =>
-          entry.documentPath == documentPath &&
+          _matchesDocument(entry.documentPath, documentPath) &&
           entry.marking?.mode != MarkingMode.annotation,
     );
     final removed = before - _entries.length;
@@ -251,7 +256,7 @@ class MarkingsController extends ChangeNotifier {
       final free = _entries[index].marking;
       if (free == null ||
           free.mode != MarkingMode.free ||
-          free.documentPath != linked.documentPath) {
+          !_matchesDocument(free.documentPath, linked.documentPath)) {
         continue;
       }
       final remaining = subtractMarkedAreas(
@@ -350,6 +355,21 @@ class MarkingsController extends ChangeNotifier {
     final before = _entries.length;
     _entries.removeWhere(test);
     return _entries.length != before;
+  }
+
+  /// Reaproveita o caminho já salvo para o mesmo documento.
+  String _savedDocumentPath(String path) {
+    for (final entry in _entries) {
+      if (_matchesDocument(entry.documentPath, path)) {
+        return entry.documentPath!;
+      }
+    }
+    return path;
+  }
+
+  bool _matchesDocument(String? savedPath, String currentPath) {
+    return savedPath != null &&
+        normalizeFilePath(savedPath) == normalizeFilePath(currentPath);
   }
 
   int _compareEntries(MarkingEntry a, MarkingEntry b) {

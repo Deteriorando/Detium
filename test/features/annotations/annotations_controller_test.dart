@@ -227,6 +227,29 @@ void main() {
       ]);
     });
 
+    test('recupera anotações pelo caminho normalizado do documento', () async {
+      await controller.load();
+      final first = await controller.add(
+        documentPath: '/livros/./a.pdf',
+        documentName: 'a.pdf',
+        name: 'Primeira',
+        text: 'A',
+        page: 2,
+      );
+      expect(controller.forDocument('/livros/a.pdf'), [first]);
+
+      final second = await controller.add(
+        documentPath: '/livros//a.pdf',
+        documentName: 'a.pdf',
+        name: 'Segunda',
+        text: 'B',
+        page: 3,
+      );
+      expect(second.documentPath, '/livros/./a.pdf');
+      expect(controller.forDocument('/outro/../livros/a.pdf'), [second, first]);
+      expect(controller.forDocument('/livros/b.pdf'), isEmpty);
+    });
+
     test(
       'preserva anotações criadas enquanto o carregamento termina',
       () async {

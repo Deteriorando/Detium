@@ -53,4 +53,28 @@ void main() {
     await controller.undo();
     expect(controller.forDocument('/a.pdf').single.points, hasLength(2));
   });
+
+  test('recupera, apaga e limpa traços pelo caminho normalizado', () async {
+    final controller = create();
+    await controller.add(_stroke);
+    await controller.add(
+      const DrawingStroke(
+        documentPath: '/pasta/../a.pdf',
+        page: 1,
+        argb: 0xFF111111,
+        width: 2,
+        points: [DrawingPoint(0, 100), DrawingPoint(100, 100)],
+      ),
+    );
+
+    expect(controller.forDocument('/a.pdf'), hasLength(2));
+    expect(controller.forDocument('/a.pdf').last.documentPath, '/a.pdf');
+
+    controller.eraseAt('/./a.pdf', 1, const DrawingPoint(50, 0), 5);
+    await controller.endErase();
+    expect(controller.forDocument('/pasta/../a.pdf'), hasLength(3));
+
+    await controller.clearPage('/a.pdf', 1);
+    expect(controller.forDocument('/a.pdf'), isEmpty);
+  });
 }

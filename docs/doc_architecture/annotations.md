@@ -66,7 +66,10 @@ abstract interface class AnnotationsRepository {
 - `load()` lê o repositório uma única vez (guarda `_loadFuture`), mescla o que já
   estava em memória com o carregado (evita perder anotações criadas durante a
   leitura) e ordena por `createdAt` decrescente.
-- `forDocument(documentPath)` filtra a lista para o painel do documento atual.
+- `forDocument(documentPath)` filtra a lista para o painel do documento atual
+  comparando o caminho normalizado (`normalizeFilePath`); ao criar uma nova
+  anotação para um documento já registrado, o caminho salvo existente é
+  reaproveitado para manter a mesma identidade entre as seções da Home.
 - `add(...)` gera o id com `microsecondsSinceEpoch` + contador, normaliza título,
   descrição e texto, aplica a cor e a página, atualiza a lista na hora e enfileira a
   gravação. Se o carregamento inicial ainda não terminou, espera por ele antes de
