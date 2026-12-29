@@ -117,6 +117,7 @@ void main() {
     );
     await tester.pumpAndSettle();
 
+    expect(find.byKey(const ValueKey('auto-pdf-search')), findsOneWidget);
     expect(find.text('Diretórios de pesquisa'), findsOneWidget);
     expect(
       find.byKey(const ValueKey('discovery-no-directories')),
@@ -138,9 +139,12 @@ void main() {
       '/escolhido',
     ]);
 
-    await tester.ensureVisible(find.byType(Switch).first);
+    final recursiveSwitch = find.byKey(
+      const ValueKey('discovery-directory-recursive-/docs'),
+    );
+    await tester.ensureVisible(recursiveSwitch);
     await tester.pumpAndSettle();
-    await tester.tap(find.byType(Switch).first);
+    await tester.tap(recursiveSwitch);
     await tester.pumpAndSettle();
     expect(controller.settings.discoveryDirectories.first.recursive, isTrue);
 
@@ -162,6 +166,8 @@ void main() {
     );
     await tester.pumpAndSettle();
 
+    expect(find.byKey(const ValueKey('auto-pdf-search')), findsOneWidget);
+    expect(find.text('Busca automática de PDFs'), findsOneWidget);
     expect(find.text('Diretórios de pesquisa'), findsNothing);
     expect(
       find.byKey(const ValueKey('discovery-directory-path')),

@@ -12,6 +12,7 @@ class AppSettings {
     this.accentColor = AppAccentColor.blue,
     this.pdfCardCornerRadius = defaultPdfCardCornerRadius,
     this.discoveryDirectories = const [],
+    this.autoPdfSearchEnabled = false,
     this.selectionHandleShape = SelectionHandleShape.circular,
     this.viewerAdvancedSelection = false,
     this.viewerDrawingBarSide = ViewerDrawingBarSide.left,
@@ -83,6 +84,9 @@ class AppSettings {
 
   /// Diretórios usados na descoberta de PDFs, em ordem de prioridade.
   final List<DiscoveryDirectory> discoveryDirectories;
+
+  /// Pesquisa PDFs automaticamente ao abrir o app (desativada por padrão).
+  final bool autoPdfSearchEnabled;
 
   /// Formato das alças de seleção de texto da seleção avançada.
   final SelectionHandleShape selectionHandleShape;
@@ -180,6 +184,7 @@ class AppSettings {
     AppAccentColor? accentColor,
     double? pdfCardCornerRadius,
     List<DiscoveryDirectory>? discoveryDirectories,
+    bool? autoPdfSearchEnabled,
     SelectionHandleShape? selectionHandleShape,
     bool? viewerAdvancedSelection,
     ViewerDrawingBarSide? viewerDrawingBarSide,
@@ -207,6 +212,7 @@ class AppSettings {
       accentColor: accentColor ?? this.accentColor,
       pdfCardCornerRadius: pdfCardCornerRadius ?? this.pdfCardCornerRadius,
       discoveryDirectories: discoveryDirectories ?? this.discoveryDirectories,
+      autoPdfSearchEnabled: autoPdfSearchEnabled ?? this.autoPdfSearchEnabled,
       selectionHandleShape: selectionHandleShape ?? this.selectionHandleShape,
       viewerAdvancedSelection:
           viewerAdvancedSelection ?? this.viewerAdvancedSelection,
@@ -248,6 +254,7 @@ class AppSettings {
       'discoveryDirectories': [
         for (final directory in discoveryDirectories) directory.toJson(),
       ],
+      'autoPdfSearchEnabled': autoPdfSearchEnabled,
       'selectionHandleShape': selectionHandleShape.name,
       'viewerAdvancedSelection': viewerAdvancedSelection,
       'viewerDrawingBarSide': viewerDrawingBarSide.name,
@@ -298,6 +305,7 @@ class AppSettings {
       discoveryDirectories: _parseDiscoveryDirectories(
         json['discoveryDirectories'],
       ),
+      autoPdfSearchEnabled: json['autoPdfSearchEnabled'] == true,
       selectionHandleShape: SelectionHandleShape.fromJson(
         json['selectionHandleShape'] ?? json['mobileSelectionHandleShape'],
       ),
@@ -448,6 +456,7 @@ class AppSettings {
               other.discoveryDirectories,
               discoveryDirectories,
             ) &&
+            other.autoPdfSearchEnabled == autoPdfSearchEnabled &&
             other.selectionHandleShape == selectionHandleShape &&
             other.viewerAdvancedSelection == viewerAdvancedSelection &&
             other.viewerDrawingBarSide == viewerDrawingBarSide &&
@@ -483,6 +492,7 @@ class AppSettings {
     accentColor,
     pdfCardCornerRadius,
     Object.hashAll(discoveryDirectories),
+    autoPdfSearchEnabled,
     selectionHandleShape,
     viewerAdvancedSelection,
     viewerDrawingBarSide,

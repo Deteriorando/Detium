@@ -141,6 +141,9 @@ class _DiscoverySettingsState extends State<DiscoverySettings> {
                                     style: theme.textTheme.bodySmall,
                                   ),
                                   Switch(
+                                    key: ValueKey(
+                                      'discovery-directory-recursive-${directory.path}',
+                                    ),
                                     value: directory.recursive,
                                     materialTapTargetSize:
                                         MaterialTapTargetSize.shrinkWrap,

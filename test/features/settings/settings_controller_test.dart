@@ -193,6 +193,11 @@ void main() {
       var notifications = 0;
       controller.addListener(() => notifications++);
 
+      await controller.setAutoPdfSearchEnabled(true);
+      expect(controller.settings.autoPdfSearchEnabled, isTrue);
+      await controller.setAutoPdfSearchEnabled(false);
+      expect(controller.settings.autoPdfSearchEnabled, isFalse);
+
       await controller.setPdfCardCornerRadius(18.4);
       expect(controller.settings.pdfCardCornerRadius, 18.0);
       await controller.setPdfCardCornerRadius(25);
@@ -206,7 +211,7 @@ void main() {
         controller.settings.selectionHandleShape,
         SelectionHandleShape.square,
       );
-      expect(notifications, 3);
+      expect(notifications, 5);
       expect(repository.stored, controller.settings);
     },
   );

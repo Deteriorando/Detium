@@ -1,13 +1,18 @@
 import 'dart:async';
+import 'dart:io' show Platform;
 
 import 'package:material_ui/material_ui.dart';
 
+import '../core/platform/app_capabilities.dart';
 import '../core/platform/app_platform.dart';
 import '../features/annotations/data/annotations_repository_factory.dart';
 import '../features/annotations/domain/annotations_controller.dart';
 import '../features/discovery/data/directory_picker.dart';
+import '../features/discovery/data/pdf_access.dart';
 import '../features/discovery/data/pdf_discovery_factory.dart';
 import '../features/discovery/domain/pdf_discovery_controller.dart';
+import '../features/discovery/domain/pdf_search_coordinator.dart';
+import '../features/discovery/presentation/pdf_search_settings.dart';
 import '../features/history/data/history_repository_factory.dart';
 import '../features/history/domain/reading_history.dart';
 import '../features/home/presentation/home_page.dart';
@@ -49,6 +54,7 @@ class DetiumApp extends StatefulWidget {
     this.library,
     this.discoveryController,
     this.pickDirectory,
+    this.pdfAccess = const PdfAccess(),
     this.updateController,
   });
 
@@ -80,6 +86,9 @@ class DetiumApp extends StatefulWidget {
   /// Seletor de diretórios injetável (testes).
   final PickDirectoryCallback? pickDirectory;
 
+  /// Permissão de leitura de PDFs injetável (testes).
+  final PdfAccess pdfAccess;
+
   /// Controlador de atualizações injetável (testes). Em produção é criado
   /// apenas nas plataformas com atualização automática suportada.
   final UpdateController? updateController;
@@ -102,6 +111,7 @@ class _DetiumAppState extends State<DetiumApp> {
   late final bool _ownsLibrary;
   PdfDiscoveryController? _discoveryController;
   bool _ownsDiscovery = false;
+  PdfSearchCoordinator? _pdfSearch;
   late final ValueNotifier<PerformanceMetricsConfig> _performanceConfig;
   late final ValueNotifier<double> _mouseScrollAmount;
   late final ValueNotifier<bool> _contextMenuFollowsPdf;
@@ -173,6 +183,15 @@ class _DetiumAppState extends State<DetiumApp> {
         );
         _ownsDiscovery = true;
       }
+    }
+    final discoveryController = _discoveryController;
+    if (discoveryController != null && supportsPdfDiscovery) {
+      _pdfSearch = PdfSearchCoordinator(
+        settings: _settingsController,
+        discovery: discoveryController,
+        access: widget.pdfAccess,
+        isAndroid: Platform.isAndroid,
+      );
     }
 
     _performanceConfig = ValueNotifier(_readPerformanceConfig());
@@ -409,6 +428,7 @@ class _DetiumAppState extends State<DetiumApp> {
     if (_ownsMarkings) _markings.dispose();
     if (widget.drawings == null) _drawings.dispose();
     if (_ownsLibrary) _library.dispose();
+    _pdfSearch?.dispose();
     if (_ownsDiscovery) _discoveryController?.dispose();
     _settingsController.removeListener(_syncPerformanceConfig);
     _settingsController.removeListener(_syncMouseScrollAmount);
@@ -479,8 +499,12 @@ class _DetiumAppState extends State<DetiumApp> {
         );
       },
     );
+    final pdfSearch = _pdfSearch;
+    final content = pdfSearch == null
+        ? app
+        : PdfSearchScope(coordinator: pdfSearch, child: app);
     final updateController = _updateController;
-    if (updateController == null) return app;
-    return UpdateScope(controller: updateController, child: app);
+    if (updateController == null) return content;
+    return UpdateScope(controller: updateController, child: content);
   }
 }

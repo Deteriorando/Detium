@@ -4,8 +4,11 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'package:detium/core/platform/app_platform.dart';
+import 'package:detium/features/discovery/data/pdf_access.dart';
 import 'package:detium/features/discovery/domain/pdf_discovery.dart';
 import 'package:detium/features/discovery/domain/pdf_discovery_controller.dart';
+import 'package:detium/features/discovery/domain/pdf_search_coordinator.dart';
+import 'package:detium/features/discovery/presentation/pdf_search_settings.dart';
 import 'package:detium/features/history/data/in_memory_history_repository.dart';
 import 'package:detium/features/history/domain/reading_history.dart';
 import 'package:detium/features/history/domain/reading_history_entry.dart';
@@ -48,10 +51,13 @@ class _HomeFakeDiscovery implements PdfDiscovery {
   _HomeFakeDiscovery(this.events);
 
   final List<PdfDiscoveryEvent> events;
+  final List<PdfDiscoveryRequest> requests = [];
 
   @override
-  Stream<PdfDiscoveryEvent> discover(PdfDiscoveryRequest request) =>
-      Stream<PdfDiscoveryEvent>.fromIterable(events);
+  Stream<PdfDiscoveryEvent> discover(PdfDiscoveryRequest request) {
+    requests.add(request);
+    return Stream<PdfDiscoveryEvent>.fromIterable(events);
+  }
 }
 
 Future<SettingsController> _homeSettingsController() async {
@@ -404,7 +410,7 @@ void main() {
     },
   );
 
-  testWidgets('Home no Android oculta controles de descoberta automática', (
+  testWidgets('Home no Android desativada mostra como ativar a busca', (
     WidgetTester tester,
   ) async {
     setDebugAppPlatformFamily(AppPlatformFamily.mobile);
@@ -428,6 +434,7 @@ void main() {
       library: library,
     );
     addTearDown(discovery.dispose);
+    var openedSettings = 0;
 
     await tester.pumpWidget(
       MaterialApp(
@@ -438,6 +445,7 @@ void main() {
           discoveryController: discovery,
           onOpenPdf: () async => null,
           onOpenRecent: (_) async => null,
+          onOpenSettings: () => openedSettings++,
         ),
       ),
     );
@@ -446,11 +454,214 @@ void main() {
     expect(find.text('Minha biblioteca'), findsOneWidget);
     expect(find.text('PDFs encontrados'), findsOneWidget);
     expect(find.text('Favoritos'), findsOneWidget);
-    expect(find.text('Descoberta automática indisponível.'), findsOneWidget);
+    expect(find.text('Busca automática desativada.'), findsOneWidget);
+    expect(find.textContaining('Ative em Configurações'), findsOneWidget);
     expect(find.text('Diretórios de pesquisa'), findsNothing);
     expect(find.text('Pesquisar PDFs'), findsNothing);
     expect(find.byKey(const ValueKey('start-discovery-search')), findsNothing);
     expect(find.byKey(const ValueKey('add-discovery-directory')), findsNothing);
+
+    final openSettings = find.byKey(const ValueKey('open-discovery-settings'));
+    await tester.ensureVisible(openSettings);
+    await tester.pumpAndSettle();
+    await tester.tap(openSettings);
+    await tester.pump();
+    expect(openedSettings, 1);
+  });
+
+  testWidgets('Home no Android pesquisa no armazenamento do celular', (
+    WidgetTester tester,
+  ) async {
+    setDebugAppPlatformFamily(AppPlatformFamily.mobile);
+    addTearDown(() => setDebugAppPlatformFamily(null));
+    final history = ReadingHistory(
+      repository: InMemoryReadingHistoryRepository(),
+    );
+    addTearDown(history.dispose);
+    await history.load();
+    final library = LibraryController(
+      repository: InMemoryLibraryRepository(),
+      inspector: _HomeFakeInspector(),
+    );
+    addTearDown(library.dispose);
+    await library.load();
+    final settings = await _homeSettingsController();
+    addTearDown(settings.dispose);
+    await settings.setAutoPdfSearchEnabled(true);
+    final fakeDiscovery = _HomeFakeDiscovery(const []);
+    final discovery = PdfDiscoveryController(
+      discovery: fakeDiscovery,
+      library: library,
+    );
+    addTearDown(discovery.dispose);
+    final coordinator = PdfSearchCoordinator(
+      settings: settings,
+      discovery: discovery,
+      isAndroid: true,
+      access: PdfAccess(isGranted: () async => true, request: () async => true),
+    );
+    addTearDown(coordinator.dispose);
+    await tester.pump();
+
+    await tester.pumpWidget(
+      MaterialApp(
+        home: PdfSearchScope(
+          coordinator: coordinator,
+          child: HomePage(
+            history: history,
+            library: library,
+            settingsController: settings,
+            discoveryController: discovery,
+            onOpenPdf: () async => null,
+            onOpenRecent: (_) async => null,
+          ),
+        ),
+      ),
+    );
+    await tester.pump();
+
+    final searchButton = find.byKey(const ValueKey('start-discovery-search'));
+    expect(tester.widget<FilledButton>(searchButton).onPressed, isNotNull);
+    await tester.tap(searchButton);
+    await tester.pumpAndSettle();
+
+    expect(fakeDiscovery.requests, isNotEmpty);
+    for (final request in fakeDiscovery.requests) {
+      expect(request.directories, PdfSearchCoordinator.androidDirectories);
+    }
+    expect(find.textContaining('Sem permissão'), findsNothing);
+  });
+
+  testWidgets('Home no Android mostra como reativar permissão revogada', (
+    WidgetTester tester,
+  ) async {
+    setDebugAppPlatformFamily(AppPlatformFamily.mobile);
+    addTearDown(() => setDebugAppPlatformFamily(null));
+    final history = ReadingHistory(
+      repository: InMemoryReadingHistoryRepository(),
+    );
+    addTearDown(history.dispose);
+    await history.load();
+    final library = LibraryController(
+      repository: InMemoryLibraryRepository(),
+      inspector: _HomeFakeInspector(),
+    );
+    addTearDown(library.dispose);
+    await library.load();
+    final settings = await _homeSettingsController();
+    addTearDown(settings.dispose);
+    final fakeDiscovery = _HomeFakeDiscovery(const []);
+    final discovery = PdfDiscoveryController(
+      discovery: fakeDiscovery,
+      library: library,
+    );
+    addTearDown(discovery.dispose);
+    var granted = false;
+    final coordinator = PdfSearchCoordinator(
+      settings: settings,
+      discovery: discovery,
+      isAndroid: true,
+      access: PdfAccess(
+        isGranted: () async => granted,
+        request: () async => granted,
+      ),
+    );
+    addTearDown(coordinator.dispose);
+    await settings.setAutoPdfSearchEnabled(true);
+    await tester.runAsync(() => Future<void>.delayed(Duration.zero));
+
+    await tester.pumpWidget(
+      MaterialApp(
+        home: PdfSearchScope(
+          coordinator: coordinator,
+          child: HomePage(
+            history: history,
+            library: library,
+            settingsController: settings,
+            discoveryController: discovery,
+            onOpenPdf: () async => null,
+            onOpenRecent: (_) async => null,
+          ),
+        ),
+      ),
+    );
+    await tester.pump();
+
+    expect(find.textContaining('Sem permissão'), findsOneWidget);
+    expect(find.byKey(const ValueKey('restore-pdf-access')), findsOneWidget);
+    expect(fakeDiscovery.requests, isEmpty);
+
+    granted = true;
+    final restore = find.byKey(const ValueKey('restore-pdf-access'));
+    await tester.ensureVisible(restore);
+    await tester.pumpAndSettle();
+    await tester.tap(restore);
+    await tester.pumpAndSettle();
+
+    expect(find.textContaining('Sem permissão'), findsNothing);
+    expect(fakeDiscovery.requests, hasLength(1));
+  });
+
+  testWidgets('Home desktop com busca automática sem pastas pede cadastro', (
+    WidgetTester tester,
+  ) async {
+    setDebugAppPlatformFamily(AppPlatformFamily.desktop);
+    addTearDown(() => setDebugAppPlatformFamily(null));
+    final history = ReadingHistory(
+      repository: InMemoryReadingHistoryRepository(),
+    );
+    addTearDown(history.dispose);
+    await history.load();
+    final library = LibraryController(
+      repository: InMemoryLibraryRepository(),
+      inspector: _HomeFakeInspector(),
+    );
+    addTearDown(library.dispose);
+    await library.load();
+    final settings = await _homeSettingsController();
+    addTearDown(settings.dispose);
+    await settings.setAutoPdfSearchEnabled(true);
+    final discovery = PdfDiscoveryController(
+      discovery: _HomeFakeDiscovery(const []),
+      library: library,
+    );
+    addTearDown(discovery.dispose);
+    final coordinator = PdfSearchCoordinator(
+      settings: settings,
+      discovery: discovery,
+      isAndroid: false,
+    );
+    addTearDown(coordinator.dispose);
+
+    await tester.pumpWidget(
+      MaterialApp(
+        home: PdfSearchScope(
+          coordinator: coordinator,
+          child: HomePage(
+            history: history,
+            library: library,
+            settingsController: settings,
+            discoveryController: discovery,
+            onOpenPdf: () async => null,
+            onOpenRecent: (_) async => null,
+          ),
+        ),
+      ),
+    );
+    await tester.pump();
+
+    expect(
+      find.textContaining('Cadastre uma pasta em Configurações'),
+      findsOneWidget,
+    );
+    expect(
+      tester
+          .widget<FilledButton>(
+            find.byKey(const ValueKey('start-discovery-search')),
+          )
+          .onPressed,
+      isNull,
+    );
   });
 
   testWidgets(

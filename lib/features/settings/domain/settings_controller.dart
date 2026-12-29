@@ -114,6 +114,10 @@ class SettingsController extends ChangeNotifier {
     );
   }
 
+  Future<void> setAutoPdfSearchEnabled(bool value) {
+    return _apply(_settings.copyWith(autoPdfSearchEnabled: value));
+  }
+
   Future<void> setSelectionHandleShape(SelectionHandleShape shape) {
     return _apply(_settings.copyWith(selectionHandleShape: shape));
   }

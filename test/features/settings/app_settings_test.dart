@@ -14,6 +14,7 @@ void main() {
       AppSettings.defaultPdfCardCornerRadius,
     );
     expect(settings.discoveryDirectories, isEmpty);
+    expect(settings.autoPdfSearchEnabled, isFalse);
     expect(settings.selectionHandleShape, SelectionHandleShape.circular);
     expect(settings.viewerAdvancedSelection, isFalse);
     expect(settings.viewerDrawingBarSide, ViewerDrawingBarSide.left);
@@ -84,6 +85,7 @@ void main() {
         DiscoveryDirectory(path: '/documentos/estudos', recursive: true),
         DiscoveryDirectory(path: '/downloads', recursive: false),
       ],
+      autoPdfSearchEnabled: true,
       selectionHandleShape: SelectionHandleShape.triangular,
       viewerAdvancedSelection: true,
       viewerDrawingBarSide: ViewerDrawingBarSide.right,
@@ -108,6 +110,7 @@ void main() {
       {'path': '/documentos/estudos', 'recursive': true},
       {'path': '/downloads', 'recursive': false},
     ]);
+    expect(settings.toJson()['autoPdfSearchEnabled'], true);
     expect(settings.toJson()['selectionHandleShape'], 'triangular');
     expect(settings.toJson()['viewerAdvancedSelection'], true);
     expect(settings.toJson()['viewerDrawingBarSide'], 'right');
@@ -125,6 +128,7 @@ void main() {
       'accentColor': 42,
       'pdfCardCornerRadius': 99,
       'discoveryDirectories': 'não é lista',
+      'autoPdfSearchEnabled': 'sim',
       'selectionHandleShape': 'hexagonal',
       'viewerAdvancedSelection': 'sim',
       'viewerDrawingBarSide': 'centro',
@@ -142,6 +146,20 @@ void main() {
     });
 
     expect(settings, const AppSettings());
+  });
+
+  test('busca automática começa desativada em configurações antigas', () {
+    expect(AppSettings.fromJson({}).autoPdfSearchEnabled, isFalse);
+    expect(
+      AppSettings.fromJson({'autoPdfSearchEnabled': 1}).autoPdfSearchEnabled,
+      isFalse,
+    );
+    expect(
+      const AppSettings()
+          .copyWith(autoPdfSearchEnabled: true)
+          .autoPdfSearchEnabled,
+      isTrue,
+    );
   });
 
   test('lê a chave legada mobileSelectionHandleShape', () {

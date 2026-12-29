@@ -4,7 +4,7 @@ import 'dart:io';
 import '../../../core/files/file_path_identity.dart';
 import '../domain/pdf_discovery.dart';
 
-/// Descoberta de PDFs em Linux/Windows usando `dart:io`.
+/// Descoberta de PDFs em Android/Linux/Windows usando `dart:io`.
 ///
 /// A varredura é assíncrona, respeita a ordem e a recursividade de cada
 /// diretório, deduplica caminhos normalizados de diretórios sobrepostos,

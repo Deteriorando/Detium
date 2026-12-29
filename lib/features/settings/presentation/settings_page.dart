@@ -4,8 +4,8 @@ import '../domain/settings_controller.dart';
 import 'viewer_settings_page.dart';
 import 'widgets/app_settings_view.dart';
 
-/// Tela de configurações gerais do Detium (tema, cor de destaque, cartões e
-/// diretórios de pesquisa no desktop).
+/// Tela de configurações gerais do Detium (tema, cor de destaque, cartões,
+/// busca automática de PDFs e diretórios de pesquisa no desktop).
 ///
 /// As opções do visualizador ficam em uma tela separada,
 /// [ViewerSettingsPage], acessível pela seção **Visualizador** desta tela e

@@ -9,6 +9,8 @@ import '../../../core/widgets/floating_message.dart';
 import '../../../core/widgets/waiting_messages.dart';
 import '../../discovery/domain/pdf_discovery.dart';
 import '../../discovery/domain/pdf_discovery_controller.dart';
+import '../../discovery/domain/pdf_search_coordinator.dart';
+import '../../discovery/presentation/pdf_search_settings.dart';
 import '../../history/domain/reading_history.dart';
 import '../../history/domain/reading_history_entry.dart';
 import '../../library/domain/library_controller.dart';
@@ -54,7 +56,7 @@ class HomePage extends StatefulWidget {
   /// Preferências do app (arredondamento e diretórios de pesquisa).
   final SettingsController? settingsController;
 
-  /// Controlador da descoberta; nulo quando indisponível (mobile).
+  /// Controlador da descoberta; nulo quando indisponível (iOS/macOS).
   final PdfDiscoveryController? discoveryController;
 
   final OpenLibraryDocumentCallback? onOpenLibraryDocument;
@@ -97,8 +99,26 @@ class _HomePageState extends State<HomePage> {
   }
 
   void _startSearch() {
+    final search = PdfSearchScope.maybeOf(context);
     final controller = widget.discoveryController;
     final settings = widget.settingsController;
+    final isAndroid = search?.isAndroid ?? isMobilePlatform;
+    if (isAndroid) {
+      if (search != null) {
+        unawaited(search.search());
+        return;
+      }
+      if (controller == null) return;
+      if (settings?.settings.autoPdfSearchEnabled != true) {
+        showFloatingMessage(
+          context,
+          'Ative a busca automática de PDFs em Configurações.',
+        );
+        return;
+      }
+      unawaited(controller.search(PdfSearchCoordinator.androidDirectories));
+      return;
+    }
     if (controller == null || settings == null) return;
     final directories = settings.settings.discoveryDirectories;
     if (directories.isEmpty) {
@@ -143,7 +163,9 @@ class _HomePageState extends State<HomePage> {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final pdfSearch = PdfSearchScope.maybeOf(context);
     final listenables = <Listenable>[
+      pdfSearch ?? const AlwaysStoppedAnimation(0),
       widget.history,
       widget.library ?? const AlwaysStoppedAnimation(0),
       widget.settingsController ?? const AlwaysStoppedAnimation(0),
@@ -222,7 +244,7 @@ class _HomePageState extends State<HomePage> {
                                 const SizedBox(height: 28),
                                 _buildLibrarySection(theme),
                                 const SizedBox(height: 28),
-                                _buildDiscoverySection(theme),
+                                _buildDiscoverySection(theme, pdfSearch),
                                 const SizedBox(height: 28),
                                 _buildFavoritesSection(theme),
                                 const SizedBox(height: 28),
@@ -324,9 +346,14 @@ class _HomePageState extends State<HomePage> {
     );
   }
 
-  Widget _buildDiscoverySection(ThemeData theme) {
+  Widget _buildDiscoverySection(
+    ThemeData theme,
+    PdfSearchCoordinator? pdfSearch,
+  ) {
     final discovery = widget.discoveryController;
-    final available = supportsPdfDiscovery && discovery != null;
+    final settings = widget.settingsController;
+    final isAndroid = pdfSearch?.isAndroid ?? isMobilePlatform;
+    final available = discovery != null && (isAndroid || supportsPdfDiscovery);
     if (!available) {
       return _HomeSection(
         title: 'PDFs encontrados',
@@ -337,15 +364,47 @@ class _HomePageState extends State<HomePage> {
             description: isMobilePlatform
                 ? 'No celular, importe PDFs manualmente pelo botão '
                       '"Abrir PDF".'
-                : 'A descoberta de PDFs está disponível no Linux e no '
-                      'Windows.',
+                : 'A descoberta de PDFs está disponível no Android, no Linux '
+                      'e no Windows.',
           ),
         ),
       );
     }
 
-    final settings = widget.settingsController;
-    final directories = settings?.settings.discoveryDirectories ?? const [];
+    final autoEnabled = isAndroid
+        ? (pdfSearch?.enabled ??
+              settings?.settings.autoPdfSearchEnabled ??
+              false)
+        : true;
+    if (isAndroid && !autoEnabled) {
+      return _HomeSection(
+        title: 'PDFs encontrados',
+        child: _sectionInset(
+          _EmptySection(
+            icon: Icons.search_off,
+            title: 'Busca automática desativada.',
+            description:
+                'Ative em Configurações para encontrar os PDFs do celular.',
+            action: widget.onOpenSettings == null
+                ? null
+                : OutlinedButton.icon(
+                    key: const ValueKey('open-discovery-settings'),
+                    onPressed: widget.onOpenSettings,
+                    icon: const Icon(Icons.settings_outlined),
+                    label: const Text('Abrir configurações'),
+                  ),
+          ),
+        ),
+      );
+    }
+
+    final directories = isAndroid
+        ? PdfSearchCoordinator.androidDirectories
+        : settings?.settings.discoveryDirectories ?? const [];
+    final desktopAutoWithoutDirectories =
+        !isAndroid &&
+        settings?.settings.autoPdfSearchEnabled == true &&
+        directories.isEmpty;
     return _HomeSection(
       title: 'PDFs encontrados',
       child: Column(
@@ -376,6 +435,40 @@ class _HomePageState extends State<HomePage> {
                       ),
                   ],
                 ),
+                if (desktopAutoWithoutDirectories) ...[
+                  const SizedBox(height: 10),
+                  const _StatusNotice(
+                    icon: Icons.folder_outlined,
+                    text:
+                        'Cadastre uma pasta em Configurações para a busca '
+                        'automática de PDFs.',
+                  ),
+                ],
+                if (isAndroid && (pdfSearch?.permissionMissing ?? false)) ...[
+                  const SizedBox(height: 10),
+                  const _StatusNotice(
+                    icon: Icons.lock_outline,
+                    text:
+                        'Sem permissão para acessar os arquivos. Permita o '
+                        'acesso novamente para pesquisar.',
+                  ),
+                  Wrap(
+                    spacing: 4,
+                    children: [
+                      TextButton(
+                        key: const ValueKey('restore-pdf-access'),
+                        onPressed: () => unawaited(pdfSearch!.restoreAccess()),
+                        child: const Text('Permitir acesso'),
+                      ),
+                      TextButton(
+                        key: const ValueKey('open-pdf-access-settings'),
+                        onPressed: () =>
+                            unawaited(pdfSearch!.openSystemSettings()),
+                        child: const Text('Abrir configurações'),
+                      ),
+                    ],
+                  ),
+                ],
                 if (discovery.isRunning) ...[
                   const SizedBox(height: 12),
                   const LinearProgressIndicator(),
@@ -413,7 +506,8 @@ class _HomePageState extends State<HomePage> {
                     text: 'Erro durante a pesquisa: ${discovery.error}',
                   ),
                 ],
-                if (discovery.issues.isNotEmpty) ...[
+                // Pastas bloqueadas pelo Android não são listadas.
+                if (!isAndroid && discovery.issues.isNotEmpty) ...[
                   const SizedBox(height: 10),
                   for (final issue in discovery.issues)
                     Padding(
@@ -451,22 +545,24 @@ class _HomePageState extends State<HomePage> {
               !discovery.wasCancelled &&
               discovery.error == null)
             _sectionInset(
-              const _EmptySection(
+              _EmptySection(
                 icon: Icons.search_off,
                 title: 'Nenhum PDF encontrado.',
-                description:
-                    'Tente outro diretório ou ative incluir subpastas.',
+                description: isAndroid
+                    ? 'Use "Abrir PDF" para escolher um arquivo.'
+                    : 'Tente outro diretório ou ative incluir subpastas.',
               ),
             )
           else
             _sectionInset(
-              const _EmptySection(
+              _EmptySection(
                 icon: Icons.folder_copy_outlined,
                 title: 'Nenhum PDF encontrado ainda.',
-                description:
-                    'Configure os diretórios em Configurações e inicie uma '
-                    'pesquisa para localizar PDFs sem adicioná-los '
-                    'automaticamente à biblioteca.',
+                description: isAndroid
+                    ? 'Toque em "Pesquisar PDFs" para procurar no celular.'
+                    : 'Configure os diretórios em Configurações e inicie uma '
+                          'pesquisa para localizar PDFs sem adicioná-los '
+                          'automaticamente à biblioteca.',
               ),
             ),
         ],
@@ -561,11 +657,13 @@ class _EmptySection extends StatelessWidget {
     required this.icon,
     required this.title,
     required this.description,
+    this.action,
   });
 
   final IconData icon;
   final String title;
   final String description;
+  final Widget? action;
 
   @override
   Widget build(BuildContext context) {
@@ -589,6 +687,7 @@ class _EmptySection extends StatelessWidget {
               color: theme.colorScheme.outline,
             ),
           ),
+          if (action != null) ...[const SizedBox(height: 10), action!],
         ],
       ),
     );

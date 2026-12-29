@@ -3,6 +3,8 @@ import 'dart:async';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../../core/platform/app_capabilities.dart';
+import '../../../../core/platform/app_platform.dart';
+import '../../../discovery/presentation/pdf_search_settings.dart';
 import '../../../update/domain/update_controller.dart';
 import '../../domain/settings_controller.dart';
 import 'general_settings/appearance_settings.dart';
@@ -28,6 +30,7 @@ class AppSettingsView extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final updateController = UpdateScope.maybeOf(context);
+    final pdfSearch = PdfSearchScope.maybeOf(context);
     final buttonResetSettings = Align(
       alignment: Alignment.centerLeft,
       child: OutlinedButton.icon(
@@ -51,7 +54,15 @@ class AppSettingsView extends StatelessWidget {
               children: [
                 AppearanceSettings(controller: controller),
 
-                if (supportsPdfDiscovery) ...[
+                if (supportsPdfDiscovery || pdfSearch != null) ...[
+                  const SizedBox(height: 24),
+                  PdfSearchSettings(
+                    controller: controller,
+                    coordinator: pdfSearch,
+                  ),
+                ],
+
+                if (supportsPdfDiscovery && !isMobilePlatform) ...[
                   const SizedBox(height: 24),
                   DiscoverySettings(
                     controller: controller,

@@ -30,6 +30,9 @@ class PdfDiscoveryController extends ChangeNotifier {
   List<DiscoveredPdf> get results => List.unmodifiable(_results);
   List<PdfDiscoveryIssue> get issues => List.unmodifiable(_issues);
   bool get isRunning => _isRunning;
+
+  /// Identifica a execução atual; muda a cada [search] ou [clear].
+  int get runId => _runId;
   bool get hasSearched => _hasSearched;
   bool get wasCancelled => _wasCancelled;
   bool get limitReached => _limitReached;
