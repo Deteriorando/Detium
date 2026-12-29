@@ -2,6 +2,9 @@
 
 # Guia de desenvolvimento
 
+> Para o passo a passo de build local e do GitHub Actions, incluindo
+> publicação de releases, veja [Builds e GitHub Actions](builds.md).
+
 ## Pré-requisitos
 
 | Ferramenta | Versão usada | Observação |
@@ -31,6 +34,7 @@ flutter analyze                 # análise estática
 flutter test                    # testes
 flutter build linux --release
 flutter build windows --release
+flutter build apk --release
 ./tool/build_appimage.sh        # AppImage Linux x86_64 em build/Detium-<versão>-x86_64.AppImage
 ./tool/build_and_copy_appimage.sh  # gera a AppImage e copia para <Área de trabalho>/build
 ./tool/build_release.sh         # gera APK + AppImage em build/dist e copia para <Área de trabalho>/build
@@ -125,18 +129,16 @@ configurado pela variável de ambiente `ISCC`.
 
 ### GitHub Actions
 
-O workflow `.github/workflows/windows.yml` gera o instalador em um runner
-`windows-latest`, sem precisar de uma máquina Windows local:
+Os workflows em `.github/workflows/` geram AppImage Linux (`linux.yml`), APK
+Android (`android.yml`) e instalador Windows (`windows.yml`), tanto por execução
+manual (`workflow_dispatch`, pelo botão **Run workflow** na aba **Actions**)
+quanto por push de tag `v*`. Eles publicam artifacts que podem ser baixados na
+execução; a criação da release no GitHub é manual. O passo a passo está em
+[Builds e GitHub Actions](builds.md).
 
-- execução manual (`workflow_dispatch`, pelo botão **Run workflow** na aba
-  **Actions**) ou push de tag `v*`;
-- instala Flutter 3.50.3 e Inno Setup, quando necessário;
-- roda `flutter pub get` e `tool/build_windows.ps1`;
-- publica `Detium-<versão>-windows-setup.exe` e `SHA256SUMS-windows.txt` no
-  artefato `Detium-<versão>-windows`, disponível na execução do workflow.
-
-O instalador gerado continua sem assinatura digital; o aviso do SmartScreen só
-é removido com um certificado de code signing configurado no runner.
+O instalador Windows gerado continua sem assinatura digital; o aviso do
+SmartScreen só é removido com um certificado de code signing configurado no
+runner.
 
 ## Estrutura
 

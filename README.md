@@ -116,6 +116,8 @@ docs/                                 # Documentação técnica
 ## Documentação
 
 A documentação técnica está localizada no diretório [`docs/`](docs/README.md).
+Para gerar builds locais ou pelo GitHub Actions, veja o
+[Guia de builds e GitHub Actions](docs/dev/builds.md).
 
 Ela contém informações sobre arquitetura, renderização, concorrência, gerenciamento de memória e especificações da interface, incluindo as [anotações de texto](docs/doc_app/ux_annotations.md), as [marcações de texto](docs/doc_app/ux_markings.md) e suas implementações ([anotações](docs/doc_architecture/annotations.md) e [marcações](docs/doc_architecture/markings.md)).
 

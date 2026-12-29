@@ -1,0 +1,92 @@
+name: Build Linux AppImage
+
+on:
+  workflow_dispatch:
+  push:
+    tags:
+      - 'v*'
+
+permissions:
+  contents: read
+
+jobs:
+  build-linux:
+    name: Linux x86_64 AppImage
+    runs-on: ubuntu-24.04
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: Set up Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          flutter-version: '3.50.3'
+          cache: true
+
+      - name: Install Linux build dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install --yes \
+            clang \
+            cmake \
+            libgtk-3-dev \
+            liblzma-dev \
+            libnotify-dev \
+            ninja-build \
+            pkg-config
+
+      - name: Read version from pubspec.yaml
+        id: version
+        shell: bash
+        run: |
+          version="$(
+            sed -n 's/^version:[[:space:]]*\([^+[:space:]]*\).*/\1/p' pubspec.yaml |
+              head -n 1
+          )"
+          if [[ -z "$version" ]]; then
+            echo "Versão não encontrada em pubspec.yaml." >&2
+            exit 1
+          fi
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+          echo "Versão: $version"
+
+      - name: Get dependencies
+        run: flutter pub get
+
+      - name: Build AppImage
+        run: |
+          ./tool/build_appimage.sh \
+            -o "build/dist/Detium-${{ steps.version.outputs.version }}-x86_64.AppImage"
+
+      - name: Generate SHA-256 checksum
+        shell: bash
+        run: |
+          set -euo pipefail
+          version="${{ steps.version.outputs.version }}"
+          file="Detium-${version}-x86_64.AppImage"
+          artifact="build/dist/$file"
+          if [[ ! -f "$artifact" ]]; then
+            echo "AppImage não encontrada em $artifact." >&2
+            exit 1
+          fi
+          cd build/dist
+          sha256sum "$file" > SHA256SUMS-linux.txt
+          hash="$(awk '{print $1}' SHA256SUMS-linux.txt)"
+          echo "SHA-256: $hash  $file"
+          {
+            echo "### AppImage Linux"
+            echo
+            echo "- Arquivo: \`$file\`"
+            echo "- SHA-256: \`$hash\`"
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Upload Linux AppImage artifact
+        uses: actions/upload-artifact@v7
+        with:
+          name: Detium-${{ steps.version.outputs.version }}-linux
+          path: |
+            build/dist/Detium-${{ steps.version.outputs.version }}-x86_64.AppImage
+            build/dist/SHA256SUMS-linux.txt
+          if-no-files-found: error

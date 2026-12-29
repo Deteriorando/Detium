@@ -38,6 +38,8 @@ básico, o projeto contempla ideias como desenho, marcação, zoom e lupa.
 
 ### 🔧 Desenvolvimento
 - [Guia de desenvolvimento](dev/setup.md) — ambiente, comandos, convenções
+- [Builds e GitHub Actions](dev/builds.md) — build local e geração/publicação
+  manual de artefatos para Android, Linux e Windows
 
 ### 📦 Notas de versão
 - [Detium 0.8.0](release-notes/0.8.0.md)
