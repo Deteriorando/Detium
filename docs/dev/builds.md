@@ -101,14 +101,82 @@ cp build/app/outputs/flutter-apk/app-release.apk build/dist/Detium-0.8.0.apk
 Ou use `./tool/build_release.sh --skip-appimage --no-copy`, que cria
 `build/dist/Detium-<versão>.apk`.
 
-> **Assinatura:** hoje `android/app/build.gradle.kts` assina o build de release
-> com a chave de debug (`signingConfigs.getByName("debug")`). Isso serve para
-> instalar e testar manualmente, mas não é adequado para distribuir
-> atualizações: cada máquina/runner do GitHub Actions pode gerar uma chave de
-> debug diferente, e o Android recusa uma atualização assinada com chave
-> diferente da versão instalada. Para publicar atualizações, é necessário
-> configurar uma keystore de release fixa (guardada fora do repositório e
-> passada por segredos do GitHub Actions).
+#### Assinatura Android (keystore)
+
+O Gradle lê a keystore de release nesta ordem:
+
+1. `android/key.properties` (build local; arquivo ignorado pelo Git);
+2. variáveis de ambiente `ANDROID_KEYSTORE_PATH`,
+   `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_ALIAS` e `ANDROID_KEY_PASSWORD`
+   (usadas pelo GitHub Actions);
+3. se nada estiver configurado, usa a chave de debug apenas como fallback para
+   desenvolvimento.
+
+Gere a keystore fora do repositório (se ainda não tiver uma):
+
+```bash
+mkdir -p ~/keys
+keytool -genkeypair -v \
+  -keystore ~/keys/detium-release.jks \
+  -alias detium \
+  -keyalg RSA \
+  -keysize 2048 \
+  -validity 10000
+```
+
+Crie `android/key.properties` apontando para o caminho absoluto do arquivo:
+
+```properties
+storePassword=SUA_SENHA
+keyPassword=SUA_SENHA
+keyAlias=detium
+storeFile=/home/seu-usuario/keys/detium-release.jks
+```
+
+No Windows, use barras normais no caminho, por exemplo
+`C:/Users/SeuUsuario/keys/detium-release.jks`. Nunca envie a keystore, o
+`key.properties` ou as senhas para o repositório; guarde um backup seguro,
+porque sem a mesma chave não é possível atualizar instalações existentes.
+
+No GitHub, cadastre em **Settings → Secrets and variables → Actions**:
+
+- `ANDROID_KEYSTORE_BASE64`: a keystore codificada em Base64;
+- `ANDROID_KEYSTORE_PASSWORD`: senha da keystore;
+- `ANDROID_KEY_ALIAS`: alias criado no `keytool` (ex.: `detium`);
+- `ANDROID_KEY_PASSWORD`: senha da chave.
+
+Para gerar o Base64:
+
+```bash
+# Linux
+base64 -w0 ~/keys/detium-release.jks
+
+# macOS
+base64 -i ~/keys/detium-release.jks | tr -d '\n'
+```
+
+```powershell
+# Windows PowerShell
+[Convert]::ToBase64String([IO.File]::ReadAllBytes("$HOME\keys\detium-release.jks"))
+```
+
+O workflow `android.yml` valida os quatro secrets, decodifica a keystore em
+`$RUNNER_TEMP` e define `ANDROID_KEYSTORE_PATH` antes de rodar
+`flutter build apk --release`. Se algum secret faltar, o build falha com uma
+mensagem clara em vez de gerar um APK assinado com debug.
+
+Para conferir a assinatura do APK gerado localmente:
+
+```bash
+keytool -list -v -keystore ~/keys/detium-release.jks -alias detium
+
+$ANDROID_HOME/build-tools/$(ls "$ANDROID_HOME/build-tools" | sort -V | tail -1)/apksigner \
+  verify --print-certs build/app/outputs/flutter-apk/app-release.apk
+```
+
+O SHA-256 do certificado do APK precisa ser o mesmo entre versões para a
+atualização automática ser aceita. Lembre também de aumentar o build number no
+`pubspec.yaml` (ex.: `version: 0.8.1+3`).
 
 ### Windows (instalador x64)
 
@@ -328,9 +396,10 @@ Get-FileHash -Algorithm SHA256 .\Detium-0.8.0-windows-setup.exe
 ```
 
 No Windows, execute o instalador baixado; se o SmartScreen avisar, clique em
-**Mais informações → Executar assim mesmo**. No Android, o APK é assinado com
-chave de debug (veja a observação na seção Android) e o aparelho pode pedir para
-permitir instalação de apps desconhecidos.
+**Mais informações → Executar assim mesmo**. No Android, o APK gerado pelo
+workflow é assinado com a keystore configurada nos secrets; se você gerou
+localmente sem `android/key.properties`, ele terá o fallback de debug. O
+aparelho pode pedir para permitir instalação de apps desconhecidos.
 
 ## 5. Problemas comuns
 
@@ -339,6 +408,7 @@ permitir instalação de apps desconhecidos.
 | Workflow não aparece na aba Actions | O arquivo precisa estar na branch padrão; faça commit e push antes. |
 | Botão **Run workflow** não aparece | O workflow não tem `workflow_dispatch` ou ainda não está na branch padrão. |
 | Build Android falha por licença/SDK | Rode `flutter doctor --android-licenses` localmente; no Actions o workflow já aceita as licenças. Confira também se o Android SDK tem o platform exigido por `compileSdk` em `android/app/build.gradle.kts`. |
+| Build Android falha pedindo secrets | Cadastre `ANDROID_KEYSTORE_BASE64`, `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_ALIAS` e `ANDROID_KEY_PASSWORD` em **Settings → Secrets and variables → Actions**. |
 | AppImage não gera no Linux | Confirme host x86_64, dependências (`libnotify-dev`, GTK 3 etc.) e acesso à internet para baixar `appimagetool`. |
 | Erro de glibc em Linux mais antigo | A AppImage é gerada em Ubuntu 24.04; para compatibilidade com distros mais antigas, gere em uma base mais antiga. |
 | Atualização Android recusa o APK | Assinatura diferente da versão instalada. Use uma keystore de release fixa e aumente o `versionCode` (`+N` em `pubspec.yaml`). |
