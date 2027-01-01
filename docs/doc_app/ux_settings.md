@@ -17,6 +17,11 @@ Todas as alterações são aplicadas na hora e persistidas no mesmo arquivo:
 
 ## Tela Configurações (app)
 
+A tela tem duas abas: **Geral** (preferências abaixo) e **Sobre** (informações
+do aplicativo).
+
+### Aba Geral
+
 Preferências gerais do aplicativo:
 
 - **Aparência → Tema:** `Sistema`, `Claro` ou `Escuro`, usando o `ThemeMode` do
@@ -35,13 +40,16 @@ Preferências gerais do aplicativo:
   fica persistida em `discoveryDirectories`; a seção aparece apenas quando
   `supportsPdfDiscovery` é verdadeiro (Linux/Windows) e fica oculta no Android.
 - **Visualizador:** atalho que abre a tela separada de configurações do leitor.
-- **Sobre o aplicativo (desktop e mobile):** exibe a versão instalada, o
-  criador do app e um texto informativo editável. O texto fica em
-  `lib/features/settings/domain/app_information.dart` como template e aceita as
-  variáveis `{{app}}`, `{{version}}`, `{{creator}}` e `{{platform}}`, além de
-  trechos entre colchetes para preencher depois.
 - **Restaurar padrões:** devolve todas as preferências (inclusive as do
   visualizador) ao padrão de fábrica.
+
+### Aba Sobre
+
+Disponível no desktop e no mobile, separada das preferências visuais:
+exibe a versão instalada, o criador do app e um texto informativo editável. O
+texto fica em `lib/features/settings/domain/app_information.dart` como template
+e aceita as variáveis `{{app}}`, `{{version}}`, `{{creator}}` e
+`{{platform}}`, além de trechos entre colchetes para preencher depois.
 
 ## Tela Configurações do visualizador
 
@@ -236,9 +244,10 @@ O painel usa os valores persistidos em `settings.json` (`debugEnabled`,
 | Modelo de preferências | [`lib/features/settings/domain/app_settings.dart`](../../lib/features/settings/domain/app_settings.dart) | `AppSettings`, enums de tema, cor de destaque, cor do marca-texto, posição do menu de contexto, seleção avançada, formato das alças de seleção, lado da barra de pintura mobile e `TransparentComponent`, com JSON tolerante, as regras global/local de transparência e de desfoque |
 | Controlador | [`lib/features/settings/domain/settings_controller.dart`](../../lib/features/settings/domain/settings_controller.dart) | Estado observável, alterações imediatas e gravações encadeadas |
 | Repositório | [`lib/features/settings/data/json_settings_repository.dart`](../../lib/features/settings/data/json_settings_repository.dart) | Leitura/gravação de `settings.json` |
-| Tela geral | [`lib/features/settings/presentation/settings_page.dart`](../../lib/features/settings/presentation/settings_page.dart) | AppBar **Configurações** e conteúdo geral do app |
+| Tela geral | [`lib/features/settings/presentation/settings_page.dart`](../../lib/features/settings/presentation/settings_page.dart) | AppBar **Configurações** com as abas **Geral** e **Sobre** |
 | Tela do visualizador | [`lib/features/settings/presentation/viewer_settings_page.dart`](../../lib/features/settings/presentation/viewer_settings_page.dart) | AppBar **Configurações do visualizador** e conteúdo do leitor |
-| Conteúdo do app | [`lib/features/settings/presentation/widgets/app_settings_view.dart`](../../lib/features/settings/presentation/widgets/app_settings_view.dart) | Tema, cor de destaque, atalho para o visualizador, arredondamento dos cartões de PDF e restauração dos padrões |
+| Conteúdo do app | [`lib/features/settings/presentation/widgets/app_settings_view.dart`](../../lib/features/settings/presentation/widgets/app_settings_view.dart) | Conteúdo da aba **Geral**: tema, cor de destaque, atalho para o visualizador, arredondamento dos cartões de PDF e restauração dos padrões |
+| Conteúdo da aba Sobre | [`lib/features/settings/presentation/widgets/general_settings/app_information_settings.dart`](../../lib/features/settings/presentation/widgets/general_settings/app_information_settings.dart) | Versão instalada, criador e texto-template do app na aba **Sobre** |
 | Conteúdo do visualizador | [`lib/features/settings/presentation/widgets/viewer_settings_view.dart`](../../lib/features/settings/presentation/widgets/viewer_settings_view.dart) | Opções de abertura, seleção avançada (desktop), posição do menu de contexto, slider de rolagem do mouse, cor do marca-texto, lado da barra de pintura mobile, alças de seleção de texto, sliders de transparência (global e por componente), sliders de desfoque (global e por componente) e lista de recursos futuros |
 | Barra de pintura mobile | [`lib/features/settings/presentation/widgets/viewer_settings/drawing_bar_settings.dart`](../../lib/features/settings/presentation/widgets/viewer_settings/drawing_bar_settings.dart) | Seletor Esquerda/Direita exibido somente no mobile |
 | Seleção avançada (desktop) | [`lib/features/settings/presentation/widgets/viewer_settings/advanced_selection_settings.dart`](../../lib/features/settings/presentation/widgets/viewer_settings/advanced_selection_settings.dart) | Switch **Seleção avançada** exibido somente no desktop |
@@ -251,9 +260,9 @@ O painel usa os valores persistidos em `settings.json` (`debugEnabled`,
 
 ## Sobre e doações
 
-A seção **Sobre o aplicativo** já faz parte das configurações gerais no desktop
-e no mobile, com versão instalada, criador e o texto-modelo com variáveis
-definido em
+A aba **Sobre**, separada das preferências visuais, já faz parte das
+configurações gerais no desktop e no mobile, com versão instalada, criador e o
+texto-modelo com variáveis definido em
 [`app_information.dart`](../../lib/features/settings/domain/app_information.dart).
 
 A documentação de produto original também previa uma seção de **Doações** (cards

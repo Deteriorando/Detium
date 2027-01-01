@@ -7,7 +7,6 @@ import '../../../../core/platform/app_platform.dart';
 import '../../../discovery/presentation/pdf_search_settings.dart';
 import '../../../update/domain/update_controller.dart';
 import '../../domain/settings_controller.dart';
-import 'general_settings/app_information_settings.dart';
 import 'general_settings/appearance_settings.dart';
 import 'general_settings/debug_metrics_settings.dart';
 import 'general_settings/debug_settings.dart';
@@ -83,8 +82,6 @@ class AppSettingsView extends StatelessWidget {
                   _UpdateSettingsSection(controller: updateController),
                 ],
 
-                const SizedBox(height: 24),
-                const AppInformationSettings(),
                 const SizedBox(height: 24),
                 DebugSettings(controller: controller),
                 const SizedBox(height: 24),

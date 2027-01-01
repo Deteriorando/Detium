@@ -46,8 +46,11 @@ void main() {
     );
 
     expect(find.text('Configurações'), findsOneWidget);
-    expect(find.byType(TabBar), findsNothing);
+    expect(find.byType(TabBar), findsOneWidget);
+    expect(find.byKey(const ValueKey('settings-tab-general')), findsOneWidget);
+    expect(find.byKey(const ValueKey('settings-tab-about')), findsOneWidget);
     expect(find.text('Aparência'), findsOneWidget);
+    expect(find.text('Sobre o aplicativo'), findsNothing);
     expect(find.text('Cor de destaque'), findsOneWidget);
     expect(find.text('Arredondamento dos cartões de PDF'), findsOneWidget);
 
@@ -88,14 +91,23 @@ void main() {
       final controller = await _controller();
 
       await tester.pumpWidget(
-        MaterialApp(home: SettingsPage(controller: controller)),
+        MaterialApp(
+          home: SettingsPage(key: ValueKey(family), controller: controller),
+        ),
       );
+      await tester.pumpAndSettle();
+
+      expect(find.text('Aparência'), findsOneWidget);
+      expect(find.text('Sobre o aplicativo'), findsNothing);
+
+      await tester.tap(find.byKey(const ValueKey('settings-tab-about')));
       await tester.pumpAndSettle();
 
       expect(find.text('Sobre o aplicativo'), findsOneWidget);
       expect(find.byKey(const ValueKey('about-version')), findsOneWidget);
       expect(find.byKey(const ValueKey('about-creator')), findsOneWidget);
       expect(find.byKey(const ValueKey('about-text')), findsOneWidget);
+      expect(find.text('Aparência'), findsNothing);
 
       await tester.pumpWidget(const SizedBox.shrink());
       controller.dispose();
