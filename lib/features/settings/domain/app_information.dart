@@ -28,16 +28,18 @@ Versão: {{version}}
 Criado por: {{creator}}
 Plataforma: {{platform}}
 
-Descrição:
-[Escreva aqui a descrição do aplicativo.]
-
-Recursos:
-- [Liste aqui os recursos ou diferenciais que você quiser destacar.]
+Descrição: Este é um aplicativo que foca em leitura offline e com bons recursos de uso e que dê uma boa experiência ao usuário.
 
 Links:
 - Repositório: https://github.com/Deteriorando/Detium
-- Site: [adicione um site, se houver]
-- Contato: [adicione um contato, se houver]
+
+Contatos:
+- Discord: .deteriorando
+- Twitter: @DeteSincero
+
+Caso queira contribuir para o projeto considere fazer uma doação
+
+Pix: arthurgamer9999yt@gmail.com
 ''';
 
   /// Aplica as variáveis disponíveis ao [aboutTemplate].
