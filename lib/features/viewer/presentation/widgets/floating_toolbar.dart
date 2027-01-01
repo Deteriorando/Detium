@@ -40,7 +40,6 @@ class _FloatingToolbarState extends State<FloatingToolbar> {
   static final Object _pageJumpGroup = Object();
 
   bool _pageJumpOpen = false;
-  bool _drawingBarOpen = false;
 
   void _togglePageJump() {
     setState(() => _pageJumpOpen = !_pageJumpOpen);
@@ -85,8 +84,6 @@ class _FloatingToolbarState extends State<FloatingToolbar> {
             pageJumpGroup: _pageJumpGroup,
             onTogglePageJump: _togglePageJump,
             drawingTool: drawing?.tool,
-            onToggleDrawingBar: () =>
-                setState(() => _drawingBarOpen = !_drawingBarOpen),
           ),
         ),
       ),
@@ -94,7 +91,8 @@ class _FloatingToolbarState extends State<FloatingToolbar> {
 
     final showPageJump = _pageJumpOpen && engine.pageCount > 0;
     final path = engine.pdfFile?.path;
-    final drawingBar = _drawingBarOpen && drawing != null && path != null
+    final drawingBar =
+        engine.tool == PdfTool.draw && drawing != null && path != null
         ? DrawingBar(
             controller: drawing,
             documentPath: path,

@@ -12,7 +12,6 @@ class FloatingToolbarActions extends StatelessWidget {
     required this.pageJumpGroup,
     required this.onTogglePageJump,
     this.drawingTool,
-    this.onToggleDrawingBar,
   });
 
   final PdfEngine engine;
@@ -21,7 +20,6 @@ class FloatingToolbarActions extends StatelessWidget {
 
   /// Ferramenta de desenho atual; nulo esconde os botões de desenho.
   final DrawingTool? drawingTool;
-  final VoidCallback? onToggleDrawingBar;
 
   @override
   Widget build(BuildContext context) {
@@ -54,10 +52,9 @@ class FloatingToolbarActions extends StatelessWidget {
                   ? 'Usar borracha'
                   : 'Desenhar',
               selected: engine.tool == PdfTool.draw,
-              onPressed: () {
-                engine.setTool(PdfTool.draw);
-                onToggleDrawingBar?.call();
-              },
+              onPressed: () => engine.setTool(
+                engine.tool == PdfTool.draw ? PdfTool.pan : PdfTool.draw,
+              ),
             ),
           const ToolbarDivider(),
           ToolbarButton(

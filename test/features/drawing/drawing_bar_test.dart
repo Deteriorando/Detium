@@ -95,8 +95,36 @@ void main() {
     await tester.tap(find.byKey(const ValueKey('drawing-button')));
     await tester.pump();
 
+    expect(fixture.engine.tool, PdfTool.pan);
     expect(find.byKey(const ValueKey('drawing-bar')), findsNothing);
   });
+
+  testWidgets(
+    'barra de pintura some ao trocar para mover ou selecionar texto',
+    (tester) async {
+      final fixture = await _pumpToolbar(tester);
+
+      await tester.tap(find.byKey(const ValueKey('drawing-button')));
+      await tester.pump();
+      expect(fixture.engine.tool, PdfTool.draw);
+      expect(find.byKey(const ValueKey('drawing-bar')), findsOneWidget);
+
+      await tester.tap(find.byTooltip('Mover (arrastar página)'));
+      await tester.pump();
+      expect(fixture.engine.tool, PdfTool.pan);
+      expect(find.byKey(const ValueKey('drawing-bar')), findsNothing);
+
+      await tester.tap(find.byKey(const ValueKey('drawing-button')));
+      await tester.pump();
+      expect(fixture.engine.tool, PdfTool.draw);
+      expect(find.byKey(const ValueKey('drawing-bar')), findsOneWidget);
+
+      await tester.tap(find.byTooltip('Selecionar texto'));
+      await tester.pump();
+      expect(fixture.engine.tool, PdfTool.selection);
+      expect(find.byKey(const ValueKey('drawing-bar')), findsNothing);
+    },
+  );
 
   testWidgets(
     'no mobile a barra de pintura fica vertical, flutuante e com rolagem limitada',
