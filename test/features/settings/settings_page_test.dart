@@ -75,6 +75,34 @@ void main() {
     expect(controller.settings, const AppSettings());
   });
 
+  testWidgets('tela App mostra informações do app no desktop e no mobile', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(1200, 4000);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+
+    for (final family in AppPlatformFamily.values) {
+      setDebugAppPlatformFamily(family);
+      final controller = await _controller();
+
+      await tester.pumpWidget(
+        MaterialApp(home: SettingsPage(controller: controller)),
+      );
+      await tester.pumpAndSettle();
+
+      expect(find.text('Sobre o aplicativo'), findsOneWidget);
+      expect(find.byKey(const ValueKey('about-version')), findsOneWidget);
+      expect(find.byKey(const ValueKey('about-creator')), findsOneWidget);
+      expect(find.byKey(const ValueKey('about-text')), findsOneWidget);
+
+      await tester.pumpWidget(const SizedBox.shrink());
+      controller.dispose();
+    }
+    setDebugAppPlatformFamily(null);
+  });
+
   testWidgets('tela App abre a tela separada do visualizador', (tester) async {
     final controller = await _controller();
     addTearDown(controller.dispose);

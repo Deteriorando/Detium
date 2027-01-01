@@ -141,10 +141,15 @@ São duas telas independentes:
   **Arredondamento dos cartões de PDF** (0–24 px, padrão 12 px), seção
   `DiscoverySettings` **Diretórios de pesquisa** (visível só quando
   `supportsPdfDiscovery`; caminho manual, seletor de pasta, subpastas e
-  remoção), atalho **Configurações do visualizador** e botão **Restaurar
-  padrões**. O atalho empurra `ViewerSettingsPage` com o mesmo controlador e
-  `pickDirectory` é repassado de `DetiumApp`/`AppPagesController` até a seção
-  de diretórios.
+  remoção), atalho **Configurações do visualizador**, seção **Sobre o
+  aplicativo**, depuração e botão **Restaurar padrões**. A seção **Sobre o
+  aplicativo** (`AppInformationSettings`) aparece no desktop e no mobile e
+  mostra a versão instalada (lida do `UpdateController` quando disponível e,
+  como alternativa, de `PackageInfo`), o criador e um texto editável definido
+  em `AppInformation.aboutTemplate`, com as variáveis `{{app}}`, `{{version}}`,
+  `{{creator}}` e `{{platform}}`. O atalho empurra `ViewerSettingsPage` com o
+  mesmo controlador e `pickDirectory` é repassado de
+  `DetiumApp`/`AppPagesController` até a seção de diretórios.
 - `ViewerSettingsPage` — título **Configurações do visualizador**, corpo
   `ViewerSettingsView`: `SwitchListTile`s de abertura, a seção desktop
   **Seleção de texto** com o switch **Seleção avançada**
@@ -167,8 +172,8 @@ São duas telas independentes:
 As seções ficam em `presentation/widgets/`:
 
 - `general_settings/`: `appearance_settings.dart`, `discovery_settings.dart`,
-  `viewer_entry_settings.dart`, `debug_settings.dart` e
-  `debug_metrics_settings.dart`.
+  `viewer_entry_settings.dart`, `app_information_settings.dart`,
+  `debug_settings.dart` e `debug_metrics_settings.dart`.
 - `viewer_settings/`: `document_start_settings.dart`,
   `advanced_selection_settings.dart`, `context_menu_settings.dart`,
   `mouse_scroll_settings.dart`, `highlight_settings.dart`,
@@ -306,7 +311,8 @@ blur ultrapasse a forma e apareça como um quadrado nas bordas.
 | `test/app_settings_test.dart` | Padrões, `copyWith`, JSON completo, tolerância a campos inválidos, desfoque global/local, arredondamento dos cartões, diretórios de descoberta (ordem/deduplicação), seleção avançada, alça de seleção e migração da chave legada, rótulos |
 | `test/settings_controller_test.dart` | Carga, alterações com notificação/persistência, no-op sem mudança, desfoque global/local, raio dos cartões, diretórios (adicionar/remover/recursividade), seleção avançada, alça de seleção e restauração dos padrões |
 | `test/json_settings_repository_test.dart` | Caminho do arquivo, formato, persistência entre instâncias, arquivo vazio/corrompido e formato plano |
-| `test/settings_page_test.dart` | Tela geral (tema, cor, arredondamento dos cartões, restaurar, depuração), abertura da tela do visualizador, ajustes no leitor (inclusive posição do menu de contexto, slider de rolagem do mouse, desfoque global/local, seleção avançada e alças de seleção no desktop, lado da barra de pintura e seções desktop ocultas no celular), botão `viewer-settings` da AppBar e aplicação do tema no `MaterialApp` |
+| `test/settings_page_test.dart` | Tela geral (tema, cor, arredondamento dos cartões, restaurar, depuração, seção Sobre no desktop e no mobile), abertura da tela do visualizador, ajustes no leitor (inclusive posição do menu de contexto, slider de rolagem do mouse, desfoque global/local, seleção avançada e alças de seleção no desktop, lado da barra de pintura e seções desktop ocultas no celular), botão `viewer-settings` da AppBar e aplicação do tema no `MaterialApp` |
+| `test/app_information_test.dart` | Template do **Sobre** com substituição de variáveis, seção no mobile e fallback de versão |
 | `test/pdf_selection_controller_test.dart` | Seleção rápida, alças fora do toque (detecção de toque, estado do arraste), menu de contexto (posição fixa, seguindo o PDF, caixa mobile com ícones e três pontinhos, posicionamento acima/abaixo/centro e desfoque), temas e atalhos |
 | `test/pdf_selection_handles_test.dart` | Sobreposição das alças: posicionamento LTR/RTL, formatos, conversão global→documento e início/atualização/fim do arraste |
 | `test/overlay_appearance_test.dart` | `OverlayBlur` condicional, recorte arredondado/retangular e aplicação do desfoque na barra, no painel de desempenho e no painel de anotações |

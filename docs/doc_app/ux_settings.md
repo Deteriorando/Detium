@@ -35,6 +35,11 @@ Preferências gerais do aplicativo:
   fica persistida em `discoveryDirectories`; a seção aparece apenas quando
   `supportsPdfDiscovery` é verdadeiro (Linux/Windows) e fica oculta no Android.
 - **Visualizador:** atalho que abre a tela separada de configurações do leitor.
+- **Sobre o aplicativo (desktop e mobile):** exibe a versão instalada, o
+  criador do app e um texto informativo editável. O texto fica em
+  `lib/features/settings/domain/app_information.dart` como template e aceita as
+  variáveis `{{app}}`, `{{version}}`, `{{creator}}` e `{{platform}}`, além de
+  trechos entre colchetes para preencher depois.
 - **Restaurar padrões:** devolve todas as preferências (inclusive as do
   visualizador) ao padrão de fábrica.
 
@@ -244,8 +249,13 @@ O painel usa os valores persistidos em `settings.json` (`debugEnabled`,
 | Registro do histórico | [`lib/app/controllers/reading_history_recorder.dart`](../../lib/app/controllers/reading_history_recorder.dart) | `ReadingHistoryRecorder`: abertura e progresso do leitor no `ReadingHistory` |
 | Desfoque das camadas | [`lib/features/viewer/presentation/widgets/overlay_blur.dart`](../../lib/features/viewer/presentation/widgets/overlay_blur.dart) | `OverlayBlur`: aplica `BackdropFilter` com o sigma configurado e sempre recorta o filtro pela forma (`ClipRRect` no arredondamento ou `ClipRect`) |
 
-## Sobre e doações (planejado)
+## Sobre e doações
 
-A documentação de produto original também previa seções de **Sobre** e
-**Doações** (cards do desenvolvedor, links e QR Code Pix no desktop). Essas
-seções ainda não fazem parte das telas implementadas.
+A seção **Sobre o aplicativo** já faz parte das configurações gerais no desktop
+e no mobile, com versão instalada, criador e o texto-modelo com variáveis
+definido em
+[`app_information.dart`](../../lib/features/settings/domain/app_information.dart).
+
+A documentação de produto original também previa uma seção de **Doações** (cards
+do desenvolvedor, links e QR Code Pix no desktop). Ela ainda não faz parte das
+telas implementadas.
