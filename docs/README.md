@@ -42,6 +42,7 @@ básico, o projeto contempla ideias como desenho, marcação, zoom e lupa.
   manual de artefatos para Android, Linux e Windows
 
 ### 📦 Notas de versão
+- [Detium 1.0.0](release-notes/1.0.0.md)
 - [Detium 0.9.0](release-notes/0.9.0.md)
 - [Detium 0.8.0](release-notes/0.8.0.md)
 - [Detium 0.6.0](release-notes/0.6.0.md)
