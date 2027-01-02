@@ -15,10 +15,10 @@ configurar tudo em uma máquina local.
 | Windows x64 | Windows | `.\tool\build_windows.ps1` | `Detium-<versão>-windows-setup.exe` | `.github/workflows/windows.yml` |
 | iOS | macOS com Xcode | `flutter build ios --release` | `Runner.app` (requer assinatura Apple) | sem workflow |
 
-A versão dos arquivos vem de `pubspec.yaml`. Por exemplo, `version: 0.8.0+2`
-gera arquivos com `0.8.0` no nome; o `+2` é o número de build usado pelo Android
+A versão dos arquivos vem de `pubspec.yaml`. Por exemplo, `version: 1.0.0+4`
+gera arquivos com `1.0.0` no nome; o `+4` é o número de build usado pelo Android
 (`versionCode`) e pelo Windows. Ao publicar uma atualização, aumente os dois
-quando necessário (`version: 0.8.1+3`, por exemplo).
+quando necessário (`version: 1.0.1+5`, por exemplo).
 
 ## 1. Build local
 
@@ -95,7 +95,7 @@ já com o nome usado na distribuição, rode na raiz do projeto:
 
 ```bash
 mkdir -p build/dist
-cp build/app/outputs/flutter-apk/app-release.apk build/dist/Detium-0.8.0.apk
+cp build/app/outputs/flutter-apk/app-release.apk build/dist/Detium-1.0.0.apk
 ```
 
 Ou use `./tool/build_release.sh --skip-appimage --no-copy`, que cria
@@ -176,7 +176,7 @@ $ANDROID_HOME/build-tools/$(ls "$ANDROID_HOME/build-tools" | sort -V | tail -1)/
 
 O SHA-256 do certificado do APK precisa ser o mesmo entre versões para a
 atualização automática ser aceita. Lembre também de aumentar o build number no
-`pubspec.yaml` (ex.: `version: 0.8.1+3`).
+`pubspec.yaml` (ex.: `version: 1.0.1+5`).
 
 ### Windows (instalador x64)
 
@@ -292,25 +292,25 @@ gh run download <id-da-execucao> -D build/actions
 
 O `gh run download` cria uma pasta com o nome de cada artifact dentro de
 `build/actions`, por exemplo
-`build/actions/Detium-0.8.0-android/Detium-0.8.0.apk`.
+`build/actions/Detium-1.0.0-android/Detium-1.0.0.apk`.
 
 ### Passo 3: rodar por tag (opcional)
 
 Os três workflows também disparam quando uma tag `v*` é enviada:
 
 ```bash
-git tag -a v0.8.0 -m "Detium 0.8.0"
-git push origin v0.8.0
+git tag -a v1.0.0 -m "Detium 1.0.0"
+git push origin v1.0.0
 ```
 
 Isso inicia os três builds de uma vez. Boas práticas:
 
-- a tag deve corresponder à versão em `pubspec.yaml` (`v0.8.0` para
-  `version: 0.8.0+...`);
+- a tag deve corresponder à versão em `pubspec.yaml` (`v1.0.0` para
+  `version: 1.0.0+...`);
 - não reutilize uma tag já publicada; crie uma nova versão no `pubspec.yaml` e
   uma nova tag;
 - se precisar apagar uma tag enviada por engano:
-  `git push origin :refs/tags/v0.8.0` e `git tag -d v0.8.0`.
+  `git push origin :refs/tags/v1.0.0` e `git tag -d v1.0.0`.
 
 O push da tag só dispara os builds. Ele **não cria automaticamente uma release**
 no GitHub; a release é publicada manualmente no passo 5.
@@ -335,12 +335,12 @@ usa para conferir o download.
 
 1. Baixe os artifacts desejados na execução do Actions e descompacte os `.zip`.
 2. No repositório, abra **Releases** e clique em **Draft a new release**.
-3. Escolha ou crie a tag (por exemplo, `v0.8.0`) e dê um título.
+3. Escolha ou crie a tag (por exemplo, `v1.0.0`) e dê um título.
 4. Cole as notas de versão (pode usar o arquivo em `docs/release-notes/`).
 5. Anexe os arquivos na seção **Attach binaries**:
-   - `Detium-0.8.0.apk`;
-   - `Detium-0.8.0-x86_64.AppImage`;
-   - `Detium-0.8.0-windows-setup.exe`.
+   - `Detium-1.0.0.apk`;
+   - `Detium-1.0.0-x86_64.AppImage`;
+   - `Detium-1.0.0-windows-setup.exe`.
 
    Os arquivos `SHA256SUMS-*.txt` são opcionais na release; servem para
    conferência manual.
@@ -354,22 +354,22 @@ Baixe os artifacts e anexe-os a uma release:
 ```bash
 gh run download <id-da-execucao> -D build/actions
 
-gh release create v0.8.0 \
-  build/actions/Detium-0.8.0-android/Detium-0.8.0.apk \
-  build/actions/Detium-0.8.0-linux/Detium-0.8.0-x86_64.AppImage \
-  build/actions/Detium-0.8.0-windows/Detium-0.8.0-windows-setup.exe \
-  --title "Detium 0.8.0" \
-  --notes-file docs/release-notes/0.8.0.md
+gh release create v1.0.0 \
+  build/actions/Detium-1.0.0-android/Detium-1.0.0.apk \
+  build/actions/Detium-1.0.0-linux/Detium-1.0.0-x86_64.AppImage \
+  build/actions/Detium-1.0.0-windows/Detium-1.0.0-windows-setup.exe \
+  --title "Detium 1.0.0" \
+  --notes-file docs/release-notes/1.0.0.md
 ```
 
 Se quiser revisar antes de publicar, use `--draft`. Para anexar arquivos a uma
 release que já existe:
 
 ```bash
-gh release upload v0.8.0 caminho/do/arquivo
+gh release upload v1.0.0 caminho/do/arquivo
 ```
 
-Atenção: criar a release com a tag `v0.8.0` também pode disparar os workflows de
+Atenção: criar a release com a tag `v1.0.0` também pode disparar os workflows de
 tag se ela ainda não existir; nesse caso, espere os builds terminarem e depois
 faça upload dos arquivos na release (ou crie antes como rascunho).
 
@@ -380,19 +380,19 @@ permissão de execução no Linux. Confira o SHA-256 antes de instalar:
 
 ```bash
 # Linux
-cd build/actions/Detium-0.8.0-linux
+cd build/actions/Detium-1.0.0-linux
 sha256sum -c SHA256SUMS-linux.txt
-chmod +x Detium-0.8.0-x86_64.AppImage
-./Detium-0.8.0-x86_64.AppImage
+chmod +x Detium-1.0.0-x86_64.AppImage
+./Detium-1.0.0-x86_64.AppImage
 
 # Android (com aparelho conectado e depuração USB ativa)
-adb install -r ../Detium-0.8.0-android/Detium-0.8.0.apk
+adb install -r ../Detium-1.0.0-android/Detium-1.0.0.apk
 ```
 
 ```powershell
 # Windows
-cd build\actions\Detium-0.8.0-windows
-Get-FileHash -Algorithm SHA256 .\Detium-0.8.0-windows-setup.exe
+cd build\actions\Detium-1.0.0-windows
+Get-FileHash -Algorithm SHA256 .\Detium-1.0.0-windows-setup.exe
 ```
 
 No Windows, execute o instalador baixado; se o SmartScreen avisar, clique em

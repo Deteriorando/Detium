@@ -93,7 +93,7 @@ ambos para `build` dentro da Área de trabalho (ou para o diretório indicado po
   igual ou mais nova que a da máquina de build (aqui, Linux Mint 22.3 / Ubuntu
   24.04). Para distribuir em distros mais antigas, gere em uma base mais antiga.
 - Para executar em sistemas sem FUSE 2:
-  `./Detium-0.6.0-x86_64.AppImage --appimage-extract-and-run`.
+  `./Detium-1.0.0-x86_64.AppImage --appimage-extract-and-run`.
 
 ## Instalador Windows (x64)
 
@@ -146,66 +146,40 @@ runner.
 lib/
 ├── main.dart                         # runApp(const DetiumApp())
 ├── app/
-│   ├── app.dart                      # DetiumApp: composição, tema e ciclo de vida
-│   └── controllers/                  # páginas, anotações/marcações e histórico
+│   ├── app.dart                      # DetiumApp: composição e ciclo de vida
+│   ├── app_theme.dart                # tema claro/escuro e modo de tema
+│   └── controllers/                  # páginas, anotações/marcações, histórico,
+│                                     # bindings de preferências e diálogo de atualização
 ├── core/
-│   ├── database/app_database.dart    # SQLite (sqflite no mobile, FFI no desktop)
-│   ├── platform/app_platform.dart    # detecção central desktop/mobile
-│   ├── storage/atomic_file.dart      # Escrita atômica (tmp + rename) dos JSONs
-│   └── widgets/                      # BlockingWaitOverlay e mensagens de espera
+│   ├── database/                     # SQLite compartilhado e schema
+│   ├── files/                        # hash SHA-256 e identidade de caminhos
+│   ├── memory/                       # liberação de memória nativa (Linux)
+│   ├── platform/                     # detecção desktop/mobile e capacidades
+│   ├── storage/atomic_file.dart      # escrita atômica (tmp + rename) dos JSONs
+│   └── widgets/                      # espera bloqueante, mensagens e overlays
 ├── mobile/                           # exclusivo Android/iOS
 │   ├── annotations/                  # folha inferior e painel compacto
 │   └── platform/                     # fábrica nativa do SQLite
 └── features/
-    ├── annotations/
-    │   ├── data/                     # JSON local e fábrica do repositório
-    │   ├── domain/                   # Annotation, controller e contrato do repositório
-    │   └── presentation/
-    │       └── widgets/              # card, diálogo e painel lateral direito
-    ├── markings/
-    │   ├── data/                     # JSON local e fábrica do repositório
-    │   └── domain/                   # Marking, enums, controller e contrato
-    ├── settings/
-    │   ├── data/                     # JSON local e fábrica do repositório
-    │   ├── domain/                   # AppSettings, enums e controller
-    │   └── presentation/
-    │       ├── settings_page.dart    # configurações gerais do app
-    │       ├── viewer_settings_page.dart # configurações do visualizador
-    │       └── widgets/              # seções, conteúdo do app e do visualizador
-    ├── home/
-    │   └── presentation/
-    │       ├── home_page.dart
-    │       └── widgets/recent_book_tile.dart
-    ├── history/
-    │   ├── data/                     # SQLite local e fábrica do repositório
-    │   └── domain/                   # ReadingHistory, entry e contrato do repositório
+    ├── annotations/                  # JSON local: domain, data e widgets
+    ├── discovery/                    # descoberta manual/automática, permissão e settings
+    ├── drawing/                      # desenho livre e borracha (JSON)
+    ├── history/                      # histórico de leitura (SQLite)
+    ├── home/                         # Home e seções (biblioteca, descoberta, recentes)
+    ├── library/                      # biblioteca e favoritos (SQLite)
+    ├── markings/                     # marcações/marca-texto (JSON)
+    ├── settings/                     # preferências, Configurações e Visualizador
+    ├── update/                       # verificação, download e instalação de updates
     └── viewer/
         ├── data/                     # pdf_file_picker.dart (seletor e validação)
-        ├── domain/
-        │   ├── pdf_engine.dart       # PdfEngine (ChangeNotifier)
-        │   ├── pdf_selection.dart    # resultado do seletor/validação
-        │   ├── marking_overlay.dart  # contrato de pintura das marcações
-        │   ├── pdf_tool.dart         # enum PdfTool
-        │   └── selection/
-        │       ├── selection_markup.dart     # texto + geometria da seleção
-        │       ├── click_sequence.dart       # contagem de cliques múltiplos
-        │       └── text_selection_range.dart # linha/parágrafo por geometria
+        ├── domain/                   # engine, ferramentas, seleção, performance
         └── presentation/
             ├── viewer_page.dart
-            ├── pdf_render_view.dart
-            ├── pdf_viewer_params.dart
-            ├── pdf_viewer_key_handler.dart
-            ├── pdf_engine_provider.dart
-            ├── keyboard_zoom.dart    # atalhos Ctrl/Cmd + / - / 0
-            ├── selection/
-            │   ├── pdf_selection_controller.dart
-            │   └── pdf_selection_menu.dart
-            └── widgets/
-                ├── floating_toolbar.dart
-                ├── pdf_viewer_states.dart
-                ├── toolbar_button.dart
-                ├── toolbar_overlay.dart
-                └── viewer_app_bar.dart
+            ├── input/                # atalhos de teclado
+            ├── performance/          # monitor e painel de desempenho
+            ├── render/               # PdfRenderView, parâmetros, alças e listeners
+            ├── selection/            # controller, menu, geometria e arraste de alças
+            └── widgets/              # barra, overlays, AppBar e estados
 docs/                                 # esta documentação
 test/                                 # testes de widget, domínio, engine e SQLite
 packaging/linux/                      # AppRun, .desktop e ícone da AppImage
@@ -217,23 +191,26 @@ tool/build_windows.ps1                # build e instalador Windows em build\, em
 tool/build_windows.bat                # atalho para build_windows.ps1
 ```
 
-Dependências novas para o histórico: `sqflite_common_ffi` + `sqlite3` (banco no
-desktop), `sqflite` (banco no Android/iOS), `path_provider` (diretório de suporte)
-e `path` (junção de caminhos). O build Linux empacota `libsqlite3.so` junto do
-bundle.
+Dependências do histórico: `sqflite_common_ffi` + `sqlite3` (banco no desktop),
+`sqflite` (banco no Android/iOS), `path_provider` (diretório de suporte) e `path`
+(junção de caminhos). O build Linux empacota `libsqlite3.so` junto do bundle.
 
-As anotações usam o mesmo `path_provider`/`path`, gravando JSON
-(`<suporte>/annotations/annotations.json`) com `dart:convert`/`dart:io`. As marcações
-seguem o mesmo padrão em `<suporte>/markings/markings.json`. As configurações usam
-`<suporte>/settings/settings.json`. Detalhes em
+Anotações, marcações, desenhos e configurações usam JSON local em
+`<suporte>/annotations/annotations.json`, `<suporte>/markings/markings.json`,
+`<suporte>/drawings/drawings.json` e `<suporte>/settings/settings.json`
+(`path_provider`, `path` e escrita atômica). Biblioteca e histórico compartilham o
+SQLite em `<suporte>/database/detium.db`. As atualizações automáticas usam
+`http`, `crypto`, `package_info_plus`, `local_notifier`,
+`flutter_local_notifications`, `permission_handler` e `open_filex`. Detalhes em
 [Anotações de texto](../doc_app/ux_annotations.md),
 [Marcações de texto](../doc_app/ux_markings.md),
-[Configurações](../doc_app/ux_settings.md) e nas implementações
+[Configurações](../doc_app/ux_settings.md),
+[Descoberta de PDFs](../doc_architecture/discovery.md) e nas implementações
 ([anotações](../doc_architecture/annotations.md),
-[marcações](../doc_architecture/markings.md) e
-[configurações](../doc_architecture/settings.md)).
-
-Arquitetura feature-first: [Feature-first](../doc_architecture/feature_first.md).
+[marcações](../doc_architecture/markings.md),
+[configurações](../doc_architecture/settings.md),
+[descoberta](../doc_architecture/discovery.md) e
+[feature-first](../doc_architecture/feature_first.md)).
 
 ## Documentação
 

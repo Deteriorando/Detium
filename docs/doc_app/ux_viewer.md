@@ -2,7 +2,7 @@
 
 # Módulo de Visualização do PDF e Ferramentas (Viewer Feature)
 
-> **Status:** ✅ funcional (MVP). A Home lista biblioteca, PDFs encontrados (desktop), favoritos e recentes; o visualizador abre PDFs, retoma a última página pelo histórico, navega páginas, aplica zoom, alterna entre mover e selecionar texto, salva anotações em um painel lateral direito destaca trechos com marca-texto livre ou vinculado às anotações e lista as marcações do documento.
+> **Status:** ✅ funcional (versão 1.0). A Home lista biblioteca, PDFs encontrados (manual no desktop e busca automática no Android/Linux/Windows), favoritos e recentes; o visualizador abre PDFs, retoma a última página pelo histórico, navega páginas, aplica zoom, alterna entre mover, selecionar texto e desenhar (lápis/borracha), salva anotações em um painel lateral direito, destaca trechos com marca-texto livre ou vinculado às anotações e lista as marcações do documento.
 > O restante desta página separa o que **já existe** do que é **visão de produto**.
 
 ## ✅ Estado atual (implementado)
@@ -18,6 +18,7 @@
 | Barra flutuante | Pílula com blur (`BackdropFilter`) configurável e fundo com transparência configurável, aparece somente com documento aberto; o botão de desenho ativa/desativa a ferramenta **Desenhar** e a barra de pintura aparece somente enquanto ela está selecionada, sumindo ao trocar para **Mover**, **Selecionar texto** ou ao desligar o desenho; no mobile, a barra de pintura é vertical, com rolagem interna e centralizada verticalmente no lado esquerdo (padrão) ou direito; alternar entre lápis e borracha mantém o mesmo tamanho da barra |
 | Ferramenta mover (pan) | Desativa a seleção de texto; a navegação usa scroll/arrasto do viewer, com roda do mouse animada por física suave e distância configurável |
 | Ferramenta seleção | `textSelectionParams.enabled: true`; arrastar seleciona texto (inclusive entre páginas), duplo clique seleciona a palavra, triplo clique seleciona a linha, quatro cliques selecionam o parágrafo e o clique simples limpa a seleção já no `pointer up` (sem esperar o timeout de duplo clique do `GestureDetector`); cliques no menu de contexto, arrastos, cancelamentos e long press preservam a seleção. O comportamento visual e o menu seguem o `PdfSelectionBehavior` resolvido pelo app: **Seleção avançada** ativa no mobile (obrigatória) e opcional no desktop |
+| Desenho (lápis/borracha) | O botão **Desenhar** da barra flutuante ativa a ferramenta de desenho; a barra de pintura aparece somente enquanto ela está selecionada e some ao voltar para **Mover**/**Selecionar texto** ou desligar o desenho. A barra permite escolher lápis ou borracha, cor, espessura do lápis, raio da borracha e desfazer; os traços são persistidos em `<suporte>/drawings/drawings.json` e repintados sobre o PDF em qualquer zoom |
 | Seleção por linha/parágrafo | Triplo/quádruplo clique convertem o ponto clicado para coordenadas da página, carregam o texto estruturado do `pdfrx` (`PdfPageTextCache`) e aplicam `setTextSelectionPointRange`; a linha visual vai até a quebra `\n` e o parágrafo é delimitado por linha vazia, espaçamento vertical maior, mudança de alinhamento/indentação ou linha anterior curta. No caso de parágrafos longos em várias linhas, a linha só é considerada curta quando sobra mais que `max(3 × altura da linha, 20% da largura da coluna)`, evitando cortar o parágrafo por pequenas variações de largura; o intervalo sempre abrange o parágrafo inteiro, mesmo iniciado no meio, e respeita pontuação/espaços internos e limites entre blocos |
 | Alças de seleção (seleção avançada) | O formato das alças é configurável em **Configurações do visualizador → Alças de seleção de texto** (Circular padrão, Triangular ou Quadrada) e é compartilhado entre toque e mouse/caneta. No celular a configuração aparece sempre (seleção avançada obrigatória); no desktop aparece junto da **Seleção avançada** e só é aplicada quando ela está ligada. Em toque o pdfrx chama `PdfTextSelectionParams.buildSelectionHandle`; fora do toque (mouse, caneta ou seleção por teclado), como o pdfrx não desenha alças para esses ponteiros, a sobreposição `PdfSelectionHandleOverlay` usa o mesmo desenho e permite arrastar cada alça com `setTextSelectionPointRange`, inclusive atravessando a outra ponta. Desligada no desktop, `buildSelectionHandle` permanece nulo (desenho padrão do pdfrx) e não há sobreposição de alças |
 | Copiar texto | Menu de contexto (botão direito) e `Ctrl/Cmd+C` copiam a seleção mantendo-a ativa, com aviso "Texto copiado." em card flutuante com fade; `Ctrl/Cmd+A` seleciona tudo e `Esc` limpa; PDFs sem permissão de cópia mostram "Este PDF não permite copiar texto." |
@@ -53,6 +54,10 @@
 | Controller de seleção | [`lib/features/viewer/presentation/selection/pdf_selection_controller.dart`](../../lib/features/viewer/presentation/selection/pdf_selection_controller.dart) | Estado/ações de seleção: cliques múltiplos, limpeza imediata no `pointer up` do clique simples (ignorando arrastos, long press, cancelamentos e cliques no menu de contexto), supressão do tap que limparia a seleção, linha/parágrafo, copiar, selecionar tudo, limpar, `selectedText()` e `selectedMarkup()` (texto + geometria por página); recebe callbacks de mensagem/clipboard para ser testável; identifica cada abertura do menu de contexto por sessão; expõe as âncoras da seleção e o arraste das alças compartilhadas (`beginSelectionHandleDrag`/`updateSelectionHandleDrag`/`endSelectionHandleDrag`) e decide entre alças nativas de toque e a sobreposição do app |
 | Atalhos do leitor | [`lib/features/viewer/presentation/input/pdf_viewer_key_handler.dart`](../../lib/features/viewer/presentation/input/pdf_viewer_key_handler.dart) | Traduz teclas do `PdfViewer` em zoom (`input/keyboard_zoom.dart`), `Esc` para limpar seleção e `Ctrl/Cmd+C`/`A` para copiar/selecionar tudo |
 | Geometria da seleção | [`lib/features/viewer/domain/selection/selection_markup.dart`](../../lib/features/viewer/domain/selection/selection_markup.dart) | `SelectionMarkup`/`SelectionSpan`: texto selecionado e retângulos em coordenadas do PDF |
+| Geometria da seleção (cálculo) | [`lib/features/viewer/presentation/selection/selection_geometry.dart`](../../lib/features/viewer/presentation/selection/selection_geometry.dart) | Âncoras do menu e das alças, mapeamento documento→texto e seleção de linha/parágrafo |
+| Arraste de alças | [`lib/features/viewer/presentation/selection/selection_handle_drag_controller.dart`](../../lib/features/viewer/presentation/selection/selection_handle_drag_controller.dart) | Estado e aplicação assíncrona do arraste das alças nativas e da sobreposição |
+| Desenho (estado) | [`lib/features/drawing/domain/drawing_controller.dart`](../../lib/features/drawing/domain/drawing_controller.dart) | `DrawingController` (`ChangeNotifier`): ferramentas, cor, espessura, borracha, desfazer e persistência por documento |
+| Desenho (apresentação) | [`lib/features/drawing/presentation/`](../../lib/features/drawing/presentation/) | `DrawingBar`, `DrawingInputLayer`, `DrawingPaint` e `DrawingScope` |
 | Contrato de pintura | [`lib/features/markings/domain/marking_overlay.dart`](../../lib/features/markings/domain/marking_overlay.dart) | `MarkingOverlaySpan` e `MarkingOverlayBuilder`: o viewer recebe marcações sem importar a feature `markings` |
 | Menu de contexto | [`lib/features/viewer/presentation/selection/pdf_selection_menu.dart`](../../lib/features/viewer/presentation/selection/pdf_selection_menu.dart) | `buildPdfSelectionContextMenu`: painel com `Align` na raiz, posição configurável (`followPdf`) para acompanhar o documento sem prender o menu nas bordas ou na toolbar, ou ficar congelada na tela por sessão, fechamento por `TapRegion` em clique fora (ignorando arrasto) ou ação, cores de `ColorScheme`, omissão de cópia sem permissão e inclusão condicional de cada ação; no desktop padrão, botões com ícone e rótulo e divisor entre os grupos de anotações ("Marcar"/"Anotar") e cópia/seleção ("Copiar"/"Selecionar tudo"); na seleção avançada (`advanced: true`), caixa compacta somente com ícones ("Copiar", "Marcar", "Selecionar tudo" e três pontinhos com "Anotar") e posicionamento automático acima, abaixo ou centralizado na área visível da seleção |
 | Anotações (modelo/estado) | [`lib/features/annotations/domain/annotation.dart`](../../lib/features/annotations/domain/annotation.dart) e [`annotations_controller.dart`](../../lib/features/annotations/domain/annotations_controller.dart) | `Annotation` (JSON) e `AnnotationsController` (`ChangeNotifier`) com fila de gravação e filtro por documento |
@@ -60,14 +65,14 @@
 | Anotações (painel) | [`lib/features/annotations/presentation/widgets/`](../../lib/features/annotations/presentation/widgets/) | `AnnotationsPanel` (camada lateral direita abaixo da AppBar), `AnnotationCard` e `AnnotationNameDialog` (todos os componentes da feature) |
 | Marcações (modelo/estado) | [`lib/features/markings/domain/marking.dart`](../../lib/features/markings/domain/marking.dart) e [`markings_controller.dart`](../../lib/features/markings/domain/markings_controller.dart) | `Marking`/`MarkingMode`/`MarkingColor` e `MarkingsController` com fila de gravação, filtro por documento e remoção por anotação |
 | Marcações (persistência) | [`lib/features/markings/data/json_markings_repository.dart`](../../lib/features/markings/data/json_markings_repository.dart) | Grava/lê `<suporte>/markings/markings.json`; não há repositório de produção em memória |
-| Renderização | [`lib/features/viewer/presentation/render/pdf_render_view.dart`](../../lib/features/viewer/presentation/render/pdf_render_view.dart) | Ciclo de vida/assinatura estrutural, uso de `PdfViewer.file`, `initialPageNumber`, tema de seleção, `PdfSelectionBehavior` para menu/alças, listeners de ponteiro (`down`/`move`/`up`/`cancel`) para seleção rápida e marcação de cliques no menu de contexto |
+| Renderização | [`lib/features/viewer/presentation/render/pdf_render_view.dart`](../../lib/features/viewer/presentation/render/pdf_render_view.dart) | Ciclo de vida/assinatura estrutural, uso de `PdfViewer.file`, `initialPageNumber`, tema de seleção, `PdfSelectionBehavior` para menu/alças, listeners de ponteiro (`down`/`move`/`up`/`cancel`) para seleção rápida, pintura de marcações/desenho via `pagePaintCallbacks` e camada `DrawingInputLayer` quando a ferramenta **Desenhar** está ativa |
 | Parâmetros do viewer | [`lib/features/viewer/presentation/render/pdf_viewer_params.dart`](../../lib/features/viewer/presentation/render/pdf_viewer_params.dart) | `buildPdfViewerParams` (cache, seleção via `PdfSelectionBehavior`, atalhos, menu e ciclo de vida do documento) e `buildMarkingPaintCallbacks` (`pagePaintCallbacks`) |
 | AppBar do leitor | [`lib/features/viewer/presentation/widgets/viewer_app_bar.dart`](../../lib/features/viewer/presentation/widgets/viewer_app_bar.dart) | `ViewerAppBar`: nome do arquivo e lápis que ativa/desativa anotações, ouvindo engine e estado do painel |
 | Barra sobre o PDF | [`lib/features/viewer/presentation/widgets/toolbar_overlay.dart`](../../lib/features/viewer/presentation/widgets/toolbar_overlay.dart) | `ToolbarOverlay`: posiciona a `FloatingToolbar` somente quando há documento aberto e repassa a opacidade e o desfoque do fundo |
 | Aparência das camadas | [`lib/features/viewer/domain/overlay_appearance.dart`](../../lib/features/viewer/domain/overlay_appearance.dart) | `ViewerOverlayAppearance`: opacidade e desfoque de barra, painel de desempenho e menu de seleção, injetada pelo `app/` via `ValueListenable` em `PdfViewerPage` |
 | Desfoque das camadas | [`lib/features/viewer/presentation/widgets/overlay_blur.dart`](../../lib/features/viewer/presentation/widgets/overlay_blur.dart) | `OverlayBlur`: `BackdropFilter` condicional usado pela barra, painel de desempenho, menu de seleção e painel de anotações, sempre recortado pela forma (`ClipRRect` no arredondamento ou `ClipRect`) para o desfoque não ultrapassar a borda |
 | Estados do viewer | [`lib/features/viewer/presentation/widgets/pdf_viewer_states.dart`](../../lib/features/viewer/presentation/widgets/pdf_viewer_states.dart) | `PdfViewerLoadingState` e `PdfViewerEmptyState` (estado vazio e erro com ação de abrir outro PDF) |
-| Home | [`lib/features/home/presentation/home_page.dart`](../../lib/features/home/presentation/home_page.dart) | Tela inicial, "Abrir PDF" e lista de recentes |
+| Home | [`lib/features/home/presentation/home_page.dart`](../../lib/features/home/presentation/home_page.dart) | Tela inicial, "Abrir PDF" e composição das seções de biblioteca, descoberta, favoritos e recentes |
 | Histórico | [`lib/features/history/domain/reading_history.dart`](../../lib/features/history/domain/reading_history.dart) | Estado/persistência do histórico (SQLite local) |
 | Barra | [`lib/features/viewer/presentation/widgets/floating_toolbar.dart`](../../lib/features/viewer/presentation/widgets/floating_toolbar.dart) | Barra flutuante, grupos de botões, indicador de página clicável |
 | Botões | [`lib/features/viewer/presentation/widgets/toolbar_button.dart`](../../lib/features/viewer/presentation/widgets/toolbar_button.dart) | `ToolbarButton` (com animação opcional de pulso), `ToolbarLabel`, `ToolbarDivider` |
@@ -148,13 +153,15 @@ Detalhes em [Marcações de texto](ux_markings.md) e
 ### Limitações conhecidas
 
 - **Sem abas**: apenas um documento por vez.
-- **Histórico validado no desktop Linux**: o histórico persistente ainda precisa
-  de validação no Android/iOS (acesso estável ao arquivo e SQLite no mobile).
+- **Histórico validado no desktop Linux/Windows e Android**: a persistência
+  SQLite no mobile foi validada em aparelho Android; a validação em iOS ainda
+  depende de teste manual no aparelho.
 - **Zoom não é restaurado** ao retomar pelo histórico (apenas a página).
 - **Pan é passivo**: a ferramenta "mover" só desativa a seleção; não há arrasto livre
   da página com o mouse (a rolagem é a do viewer).
 - **Marca-texto**: marcação livre e vinculada, escolha de cores e lista de
-  marcações já existem; ainda não há borracha nem edição.
+  marcações já existem; as marcações de texto ainda não têm borracha nem edição
+  (a borracha existente é do desenho livre, em `features/drawing`).
 - **Seleção por linha/parágrafo é por página e heurística**: triplo/quádruplo clique
   não atravessa páginas; o parágrafo é inferido por quebras de linha e geometria dos
   caracteres (linha vazia, espaçamento, indentação ou linha curta com limiar
@@ -191,7 +198,8 @@ No ambiente mobile, a ergonomia do toque e a memória muscular guiaram a criaç�
 **Implementado hoje:**
 
 - Estilo pílula com `BackdropFilter` (vidro fosco), borda sutil e sombra.
-- Grupos separados por divisores: `[mover] [selecionar] [marcar] | [−] 100% [+] | [◀] 3 / 12 [▶]`.
+- Grupos separados por divisores: `[mover] [selecionar] [desenhar] | [−] 100% [+] | [◀] 3 / 12 [▶]`.
+- Botão **Desenhar** com barra de pintura contextual para lápis, borracha, cores, espessura, raio da borracha e desfazer.
 - Botão desabilitado (opacidade reduzida) quando a ação não é possível
   (zoom no limite, primeira/última página).
 - Clique no percentual restaura o zoom para 100%.
@@ -200,8 +208,8 @@ No ambiente mobile, a ergonomia do toque e a memória muscular guiaram a criaç�
   continuar funcionando quando o foco está nos botões.
 - Scroll horizontal automático quando a tela é estreita.
 
-**Planejado:** escolha de cores para o marca-texto, borracha e canvas de desenho
-livre; posição configurável (base ou topo) e ocultação automática no Modo Zen.
+**Planejado:** posição configurável da barra (base ou topo) e ocultação
+automática no Modo Zen.
 
 ### 📱 Ergonomia Mobile (planejado)
 
@@ -218,7 +226,7 @@ O usuário poderá alternar entre duas propostas de interação nas configuraç�
 - [x] Seleção avançada compartilhada entre mobile e desktop, com alças de seleção personalizáveis (JSON)
 - [x] Seleção de parágrafo abrangendo o parágrafo inteiro com testes dedicados
 - [ ] Sumário, miniaturas e edição de anotações (exclusão pelo card já implementada)
-- [ ] Escolha de cores, borracha e desenho livre
+- [x] Desenho livre com lápis, cores, espessura, borracha e desfazer
 - [ ] Modo Zen
 - [ ] Arrastar e soltar arquivo na janela
 - [ ] Abrir o PDF de exemplo em `test/fixtures/pdftest.pdf`

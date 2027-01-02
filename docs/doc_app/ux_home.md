@@ -2,9 +2,10 @@
 
 # Módulo Home
 
-> **Status:** ✅ implementado no desktop (Linux/Windows) e no mobile, com
-> biblioteca, descoberta de PDFs (somente desktop), favoritos, seções
-> empilhadas verticalmente e fileiras horizontais de cartões quadrados.
+> **Status:** ✅ implementado no desktop (Linux/Windows) e no mobile (Android),
+> com biblioteca, descoberta de PDFs (manual no desktop e busca automática no
+> Android/Linux/Windows), favoritos, seções empilhadas verticalmente e fileiras
+> horizontais de cartões quadrados.
 
 ## Estado atual
 
@@ -13,10 +14,12 @@ Ao abrir o app, o usuário vê a **Home** (não mais o visualizador vazio):
 1. **Identidade** — título **Detium** em uma AppBar com a cor de destaque do app
    (azul por padrão) e a frase "Leia melhor. Anote. Volte.".
 2. **Configurações** — ícone de engrenagem na AppBar abre a tela de
-   configurações gerais do app (tema, cor de destaque, arredondamento dos
-   cartões e, no desktop, diretórios de pesquisa), que também tem um atalho
-   para a tela separada **Configurações do visualizador**. Essa tela do leitor
-   também é aberta pelo botão de configuração na AppBar do próprio visualizador.
+   configurações gerais do app, dividida nas abas **Geral** (tema, cor de
+   destaque, arredondamento dos cartões, busca automática de PDFs, diretórios
+   de pesquisa no desktop, atualizações e depuração) e **Sobre** (versão,
+   criador e texto informativo). A aba Geral tem um atalho para a tela separada
+   **Configurações do visualizador**, que também é aberta pelo botão de
+   configuração na AppBar do próprio visualizador.
 3. **Ação principal** — botão **Abrir PDF**, que abre o seletor de arquivos e, só
    depois que o arquivo é escolhido e passa nas verificações (extensão `.pdf`,
    existência e arquivo não vazio), entra no visualizador. Cancelar ou falhar
@@ -26,12 +29,13 @@ Ao abrir o app, o usuário vê a **Home** (não mais o visualizador vazio):
    Cada cartão mostra o nome, o caminho (oculto no mobile), abre o documento no
    visualizador pelo caminho salvo (retomando a última página lida, quando
    houver histórico) e traz a estrela para marcar/desmarcar como favorito.
-5. **PDFs encontrados** — seção de descoberta automática, disponível somente no
-   desktop Linux/Windows. Permite iniciar/cancelar uma busca nos diretórios
-   configurados em **Configurações → Diretórios de pesquisa**; os resultados são
-   temporários e só entram na biblioteca por ação explícita. No Android a seção
-   mostra o estado "Descoberta automática indisponível." e não exibe controles
-   de busca.
+5. **PDFs encontrados** — seção de descoberta disponível no Android, Linux e
+   Windows. No desktop, permite iniciar/cancelar uma busca nos diretórios
+   configurados em **Configurações → Geral → Diretórios de pesquisa**. No
+   Android, usa a busca automática opcional sobre o armazenamento do aparelho,
+   pedindo permissão de acesso; a seção também permite iniciar/cancelar a busca
+   manual e orienta a ativar o recurso nas configurações. Os resultados são
+   temporários e só entram na biblioteca por ação explícita.
 6. **Favoritos** — seção que reutiliza os mesmos cartões e o mesmo componente de
    Minha biblioteca, filtrando somente os documentos com `is_favorite = 1`. A
    estrela marca/desmarca o documento e a mudança aparece imediatamente nas
@@ -113,14 +117,19 @@ existirem; hoje o cartão exibe o ícone de PDF e o nome do arquivo.
 
 ## Descoberta de PDFs
 
-Disponível nas versões desktop **Linux e Windows** e desativada no **Android**
-(que continua importando PDFs manualmente pelo botão **Abrir PDF**). A
-capacidade é centralizada em `supportsPdfDiscovery`, em
-`lib/core/platform/app_capabilities.dart`; a UI não acessa `dart:io`.
+Disponível no **Android, Linux e Windows**. A capacidade é centralizada em
+`supportsPdfDiscovery`, em `lib/core/platform/app_capabilities.dart`; a UI não
+acessa `dart:io`. No Android, a busca usa o armazenamento compartilhado
+(`/storage/emulated/0`, recursivo) e exige permissão do sistema; no desktop,
+usa os diretórios cadastrados individualmente.
 
 Na seção **PDFs encontrados** o usuário pode iniciar **Pesquisar PDFs** e
-cancelar uma busca em andamento. Os diretórios são administrados na tela geral
-**Configurações → Diretórios de pesquisa**, onde o usuário pode:
+cancelar uma busca em andamento. No Android, quando a busca automática está
+ativada, o app pesquisa uma vez ao abrir (ou quando o recurso é ligado) via
+`PdfSearchCoordinator`; se a permissão for negada ou revogada, a seção mostra
+os botões **Permitir acesso** e **Abrir configurações** e não executa a
+varredura. No desktop, os diretórios são administrados na tela geral
+**Configurações → Geral → Diretórios de pesquisa**, onde o usuário pode:
 
 - adicionar um diretório digitando o caminho ou usando o seletor de pastas
   (`pickDiscoveryDirectory`, via `file_picker`);
@@ -128,9 +137,13 @@ cancelar uma busca em andamento. Os diretórios são administrados na tela geral
   configurável individualmente);
 - remover um diretório cadastrado.
 
-A Home exibe os controles de busca somente no desktop e quando há diretórios
-configurados o botão **Pesquisar PDFs** fica habilitado; sem diretórios, o botão
-aparece desabilitado e a orientação é configurá-los em **Configurações**.
+No desktop, quando há diretórios configurados o botão **Pesquisar PDFs** fica
+habilitado; sem diretórios, o botão aparece desabilitado e a orientação é
+configurá-los em **Configurações**. A opção **Busca automática de PDFs** fica na
+seção de mesmo nome da aba Geral e começa desativada; no Android ela pede
+permissão ao usuário antes de ligar. Desligar a busca automática cancela a
+execução automática em andamento e, no Android, limpa os resultados temporários,
+mantendo a busca manual disponível no desktop.
 
 Os diretórios ficam salvos nas configurações JSON
 (`discoveryDirectories`), na ordem em que foram cadastrados; essa ordem define a
@@ -165,15 +178,20 @@ Comportamento da descoberta:
 
 Estados exibidos na área de descoberta:
 
-- nenhum diretório cadastrado (botão de pesquisa desabilitado);
+- nenhum diretório cadastrado no desktop (botão de pesquisa desabilitado);
+- busca automática desativada no Android, com atalho para **Abrir
+  configurações**;
+- permissão ausente/revogada no Android, com **Permitir acesso** e **Abrir
+  configurações**;
 - pesquisa em andamento com `LinearProgressIndicator` e contagem de resultados;
 - pesquisa cancelada, com resultados preservados;
 - limite máximo de resultados atingido;
 - nenhum PDF encontrado;
-- diretório indisponível ou sem permissão (um aviso por problema);
+- diretório indisponível ou sem permissão (um aviso por problema, sem listar
+  pastas bloqueadas no Android);
 - PDFs encontrados em fileira horizontal de cartões;
 - erro durante a pesquisa;
-- plataforma sem suporte (mobile): "Descoberta automática indisponível." sem
+- plataforma sem suporte (iOS/macOS): "Descoberta automática indisponível." sem
   controles de busca.
 
 Detalhes de implementação em
@@ -194,9 +212,9 @@ Detalhes de implementação em
   descarregada ao fechar o PDF ou sair do visualizador. As listas em memória são
   atualizadas na hora e as gravações no SQLite são encadeadas em segundo plano; por
   padrão o `sqflite_common_ffi` executa as consultas em um isolate separado.
-- **Plataformas:** no desktop Linux o caminho local é estável e o histórico
-  persiste entre execuções. O mobile ainda depende de validação do acesso ao
-  arquivo e da persistência SQLite nesses alvos.
+- **Plataformas:** o histórico persiste entre execuções no desktop Linux,
+  Windows e Android (SQLite). A validação em iOS ainda depende de teste manual
+  no aparelho.
 - **Injeção:** `DetiumApp(history: ..., pickPdf: ..., library: ...,
   discoveryController: ..., pickDirectory: ...)` permite injetar histórico,
   seletor, biblioteca, descoberta e seletor de diretórios alternativos em testes.
@@ -205,7 +223,11 @@ Detalhes de implementação em
 
 | Componente | Arquivo | Responsabilidade |
 |---|---|---|
-| Tela Home | [`lib/features/home/presentation/home_page.dart`](../../lib/features/home/presentation/home_page.dart) | Layout em seções verticais, biblioteca, descoberta, favoritos, recentes, estados vazios/loading, espera bloqueante e avisos |
+| Tela Home | [`lib/features/home/presentation/home_page.dart`](../../lib/features/home/presentation/home_page.dart) | Layout em seções verticais, estado de espera bloqueante, abertura/remoção de documentos e composição das seções |
+| Seção Biblioteca/Favoritos | [`lib/features/home/presentation/widgets/home_library_section.dart`](../../lib/features/home/presentation/widgets/home_library_section.dart) | Seção reutilizada por Minha biblioteca e Favoritos, com loading, vazio e fileira de cartões |
+| Seção PDFs encontrados | [`lib/features/home/presentation/widgets/home_discovery_section.dart`](../../lib/features/home/presentation/widgets/home_discovery_section.dart) | Controles, permissão, estados e resultados da descoberta de PDFs |
+| Seção Recentes | [`lib/features/home/presentation/widgets/home_recents_section.dart`](../../lib/features/home/presentation/widgets/home_recents_section.dart) | Lista de recentes, loading, vazio e remoção de itens |
+| Peças de seção | [`lib/features/home/presentation/widgets/home_section.dart`](../../lib/features/home/presentation/widgets/home_section.dart) | `HomeSection`, margem lateral, loading, estado vazio, aviso de status e vazio do histórico |
 | Fileira horizontal | [`lib/features/home/presentation/widgets/card_rail.dart`](../../lib/features/home/presentation/widgets/card_rail.dart) | `ListView.separated` horizontal com quantidade de cartões adaptada à largura |
 | Cartão base | [`lib/features/home/presentation/widgets/pdf_square_card.dart`](../../lib/features/home/presentation/widgets/pdf_square_card.dart) | Cartão quadrado com raio configurável, ícone, nome, subtítulo e ação no canto |
 | Cartão da biblioteca/favoritos | [`lib/features/home/presentation/widgets/library_document_card.dart`](../../lib/features/home/presentation/widgets/library_document_card.dart) | Reutilizado por Minha biblioteca e Favoritos; estrela de favorito e abertura |
@@ -213,8 +235,11 @@ Detalhes de implementação em
 | Item recente | [`lib/features/home/presentation/widgets/recent_book_tile.dart`](../../lib/features/home/presentation/widgets/recent_book_tile.dart) | Card arredondado com nome, caminho, progresso, data relativa e remover |
 | Biblioteca | [`lib/features/library/domain/library_controller.dart`](../../lib/features/library/domain/library_controller.dart) | Estado observável, favoritos, cadastro/remoção e deduplicação por caminho/metadados/hash |
 | Descoberta (estado) | [`lib/features/discovery/domain/pdf_discovery_controller.dart`](../../lib/features/discovery/domain/pdf_discovery_controller.dart) | Pesquisa, cancelamento, resultados temporários, avisos, limite e adição explícita à biblioteca |
-| Descoberta (serviço) | [`lib/features/discovery/data/io_pdf_discovery.dart`](../../lib/features/discovery/data/io_pdf_discovery.dart) | Varredura assíncrona em Linux/Windows com `dart:io`, cabeçalho `%PDF-`, limite e cancelamento |
-| Capacidade | [`lib/core/platform/app_capabilities.dart`](../../lib/core/platform/app_capabilities.dart) | `supportsPdfDiscovery`: ponto único que libera descoberta somente em Linux/Windows no desktop |
+| Descoberta (serviço) | [`lib/features/discovery/data/io_pdf_discovery.dart`](../../lib/features/discovery/data/io_pdf_discovery.dart) | Varredura assíncrona em Android/Linux/Windows com `dart:io`, cabeçalho `%PDF-`, limite e cancelamento |
+| Busca automática | [`lib/features/discovery/domain/pdf_search_coordinator.dart`](../../lib/features/discovery/domain/pdf_search_coordinator.dart) | Preferência `autoPdfSearchEnabled`, coordenação da busca ao abrir/ativar, permissão e cancelamento |
+| Permissão Android | [`lib/features/discovery/data/pdf_access.dart`](../../lib/features/discovery/data/pdf_access.dart) | Consulta, solicitação e abertura das configurações de acesso a arquivos |
+| Controles de busca | [`lib/features/discovery/presentation/pdf_search_settings.dart`](../../lib/features/discovery/presentation/pdf_search_settings.dart) | `PdfSearchScope` e `PdfSearchSettings` (switch de busca automática e estados de permissão) |
+| Capacidade | [`lib/core/platform/app_capabilities.dart`](../../lib/core/platform/app_capabilities.dart) | `supportsPdfDiscovery`: ponto único que libera descoberta em Android/Linux/Windows |
 | Seletor + validação | [`lib/features/viewer/data/pdf_file_picker.dart`](../../lib/features/viewer/data/pdf_file_picker.dart) | `pickValidatedPdf` e `validatePdfPath` |
 | Resultado da seleção | [`lib/features/viewer/domain/pdf_selection.dart`](../../lib/features/viewer/domain/pdf_selection.dart) | `PdfSelectionResult`: cancelado, falha ou sucesso validado (caminho) |
 | Overlay de bloqueio | [`lib/core/widgets/blocking_wait_overlay.dart`](../../lib/core/widgets/blocking_wait_overlay.dart) | `ModalBarrier` + progresso + mensagem sobre o app inteiro |
@@ -234,8 +259,7 @@ Detalhes de implementação em
 - Arrastar e soltar um `.pdf` em qualquer ponto da janela.
 - Miniaturas da primeira página em cache (geradas sob demanda).
 - Atalhos para diretórios comuns, como Downloads e Documentos.
-- Histórico persistente no Android/iOS (acesso estável ao arquivo e validação do
-  SQLite no mobile).
+- Validação manual do histórico e da seleção de arquivos em iOS.
 - Restaurar zoom junto com a página (hoje só a página é retomada).
 
 ## Critérios de aceite
@@ -245,7 +269,7 @@ Detalhes de implementação em
   com um PDF validado.
 - [x] Cancelar a seleção ou falhar na validação permanece na Home com aviso exibido.
 - [x] Recentes aparecem após abrir um arquivo e sobrevivem ao reinício do app
-  (desktop, SQLite).
+  (desktop e Android, SQLite).
 - [x] Abrir pelo histórico valida o arquivo e retoma na última página lida.
 - [x] Remover item do histórico atualiza a lista e o banco.
 - [x] Nenhuma operação de banco roda na thread de UI (isolate do `sqflite_common_ffi`).
@@ -257,11 +281,11 @@ Detalhes de implementação em
   `is_favorite` no SQLite, sem duplicar registros.
 - [x] Diretórios de descoberta persistem no JSON, mantêm ordem/recursividade e
   podem ser adicionados/removidos.
-- [x] Descoberta funciona no desktop, não bloqueia a UI, respeita limite,
-  cancelamento, ordem e sobreposição, valida o cabeçalho `%PDF-`, trata erros e
-  deduplica contra a biblioteca por caminho/metadados/hash.
+- [x] Descoberta funciona no desktop e no Android, não bloqueia a UI, respeita
+  limite, cancelamento, ordem e sobreposição, valida o cabeçalho `%PDF-`, trata
+  erros e deduplica contra a biblioteca por caminho/metadados/hash.
 - [x] Encontrar um PDF não o adiciona automaticamente à biblioteca.
-- [x] No Android a descoberta automática não aparece e não há controles de busca.
+- [x] No Android a descoberta automática é opcional, pede permissão e exibe controles de busca/estados de acesso.
 - [ ] Arrastar e soltar arquivos.
 - [ ] Miniaturas, atalhos de diretórios comuns e configurações adicionais.
-- [ ] Persistência no mobile (validação de acesso ao arquivo e SQLite).
+- [ ] Validação manual no iOS (acesso ao arquivo e SQLite).

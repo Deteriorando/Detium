@@ -66,7 +66,7 @@ callback de zoom disparava repetidamente durante o gesto.
   notificação à UI a no máximo uma vez a cada **100 ms** (`zoomNotifyInterval`).
 - `RepaintBoundary` em volta do viewer e da barra flutuante.
 - `PdfEngineProvider.read` permite ler a engine sem assinar notificações.
-- Cobertura de testes: `test/pdf_engine_test.dart` verifica o throttle.
+- Cobertura de testes: `test/features/viewer/pdf_engine_test.dart` verifica o throttle.
 
 **Restante:** trabalho pesado em isolates (por exemplo, abrir arquivos grandes) segue
 no plano de [Concorrência](doc_app/concurrency.md).
@@ -190,12 +190,12 @@ plugins, para detectar cedo plugins que ainda apliquem KGP.
 funcionava com o foco no visualizador, não tinha `Ctrl/Cmd + 0`, e os passos/limites
 não eram os mesmos da barra flutuante.
 
-**Solução:** `handleZoomShortcut` (`presentation/keyboard_zoom.dart`) encaminha
+**Solução:** `handleZoomShortcut` (`presentation/input/keyboard_zoom.dart`) encaminha
 `Ctrl/Cmd` + `+`/`=`/`-`/`0` para `PdfEngine.zoomIn/zoomOut/resetZoom`, com os mesmos
 passos de 25% e faixa de 100%–300%. O `PdfViewer` recebe `onKey` (interceptando antes
 dos atalhos internos) com `autofocus`, e um `Focus` na `PdfViewerPage` mantém os
 atalhos ativos quando o foco está nos botões da barra/AppBar. Coberto por
-`test/keyboard_zoom_test.dart`.
+`test/features/viewer/keyboard_zoom_test.dart`.
 
 ## 10. Memória não cai ao fechar o visualizador — ✅ resolvido (Linux/glibc)
 

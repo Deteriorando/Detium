@@ -202,21 +202,21 @@ some com o card na hora) e enfileira a regravação do JSON.
 
 | Arquivo | Cobertura |
 |---|---|
-| `test/annotations_controller_test.dart` | Modelo/JSON inválido e legado, carga, normalização, ordenação, filtro por documento, atualização, remoção, persistência e criação durante carga |
-| `test/json_annotations_repository_test.dart` | Caminho `annotations/annotations.json`, conteúdo versionado, persistência entre instâncias, tolerância a itens/arquivo inválidos |
-| `test/annotations_widget_test.dart` | Card (toque e lixeira sem abrir), painel (filtro, remoção persistida, vazio, toque), diálogo (validação e retorno), lápis ativando/desativando a camada abaixo da AppBar e injeção via `DetiumApp` |
-| `test/annotations_markings_orchestrator_test.dart` | Criação de anotação com marcação vinculada, remoção em cascata, alternância de marcação livre e navegação compartilhada ao trecho/página |
-| `test/pdf_engine_test.dart` | `goToPage` com documento, limites e segurança sem documento |
-| `test/pdf_selection_controller_test.dart` | `selectedText()` sem documento retorna `null` |
+| `test/features/annotations/annotations_controller_test.dart` | Modelo/JSON inválido e legado, carga, normalização, ordenação, filtro por documento, atualização, remoção, persistência e criação durante carga |
+| `test/features/annotations/json_annotations_repository_test.dart` | Caminho `annotations/annotations.json`, conteúdo versionado, persistência entre instâncias, tolerância a itens/arquivo inválidos |
+| `test/features/annotations/annotations_widget_test.dart` | Card (toque e lixeira sem abrir), painel (filtro, remoção persistida, vazio, toque), diálogo (validação e retorno), lápis ativando/desativando a camada abaixo da AppBar e injeção via `DetiumApp` |
+| `test/app/annotations_markings_orchestrator_test.dart` | Criação de anotação com marcação vinculada, remoção em cascata, alternância de marcação livre e navegação compartilhada ao trecho/página |
+| `test/features/viewer/pdf_engine_test.dart` | `goToPage` com documento, limites e segurança sem documento |
+| `test/features/viewer/pdf_selection_controller_test.dart` | `selectedText()` sem documento retorna `null` |
 
 ## Como estender
 
 - **Editar pelo painel:** o `AnnotationCard` já expõe o botão de lápis e o
   `AnnotationsList` abre o diálogo de edição; o app sincroniza a cor com as
   marcações vinculadas via `updateAnnotation`.
-- **Outras plataformas/armazenamento:** implemente `AnnotationsRepository` (por
-  exemplo `shared_preferences`/arquivo no mobile) e ajuste
-  `createAnnotationsRepository`. O controller e a UI não mudam.
+- **Outras plataformas/armazenamento:** o JSON local já atende desktop e mobile;
+  um armazenamento alternativo deve implementar `AnnotationsRepository` e ser
+  ligado em `createAnnotationsRepository`. O controller e a UI não mudam.
 - **Outros tipos de anotação (marca-texto/desenho):** adicione campos ou um tipo
   selado em `Annotation` com migração de `version` no repositório, mantendo o
   painel desacoplado do formato.

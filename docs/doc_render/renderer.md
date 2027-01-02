@@ -2,7 +2,7 @@
 
 # Renderizador de PDF
 
-> **Status:** 📝 documenta a implementação atual (**pdfrx/PDFium**) e a direção futura.
+> **Status:** ✅ implementado com **pdfrx/PDFium**; a seção final registra a direção futura.
 
 ## Implementação atual
 
@@ -17,7 +17,7 @@ Atualizar é possível, mas exige revalidar os números de memória.
 |---|---|---|
 | Desktop/mobile | `PdfViewer.file(String path)` | caminho do arquivo escolhido no `file_picker` |
 
-O widget é montado em `lib/features/viewer/presentation/pdf_render_view.dart` com:
+O widget é montado em `lib/features/viewer/presentation/render/pdf_render_view.dart` com:
 
 - `controller`: o mesmo `PdfViewerController` da `PdfEngine` (zoom e páginas);
 - `maxImageBytesCachedOnMemory`: **64 MB** de orçamento para páginas rasterizadas
@@ -35,6 +35,13 @@ O widget é montado em `lib/features/viewer/presentation/pdf_render_view.dart` c
   contagem de cliques (palavra/linha/parágrafo), a supressão do tap após seleção
   múltipla e as operações de cópia/seleção total; o menu de contexto pt-BR fica em
   `selection/pdf_selection_menu.dart` (`buildPdfSelectionContextMenu`).
+- `pagePaintCallbacks`: pinta as marcações de texto (`markingsOverlayBuilder`) e,
+  por cima delas, os traços de desenho livre (`buildDrawingPaintCallback`), em
+  coordenadas do PDF para acompanhar zoom e rolagem sem armazenar rasterização.
+- `onGeneralTap`, `Listener.onPointerDown`, `PdfViewerParams` e os callbacks de
+  pintura são ligados apenas quando há ferramenta/seleção/desenho aplicável; os
+  overlays de alças, menu de contexto e doodle ficam nas camadas externas do
+  `PdfViewerPage`/`PdfRenderView`.
 - O `PdfRenderView` cuida apenas do ciclo de vida/assinatura estrutural, escolha da
   fonte (`uri`/`file`/`data`), tema de seleção e ligação desses colaboradores; os
   estados de carregamento/vazio/erro ficam em `widgets/pdf_viewer_states.dart`.
@@ -63,8 +70,11 @@ License.)
 
 ### Limitações relevantes
 
-- As ferramentas visuais (marca-texto, desenho) não são expostas pelo viewer; anotar
-  exige uma camada de canvas própria sobre a página.
+- O `pdfrx` não renderiza marcações nem desenho livre por conta própria: o Detium
+  usa `pagePaintCallbacks` e a camada de entrada `DrawingInputLayer` sobre o PDF.
+- O desenho é uma feature separada (`features/drawing`), com traços persistidos em
+  JSON por documento e ferramenta de borracha própria; marcações e anotações usam
+  `features/markings` e `features/annotations`.
 - Trocar `params` do viewer (por exemplo `textSelectionParams`) recria o estado de
   seleção; por isso a assinatura estrutural inclui `isSelection`.
 - O viewer é reconstruído apenas quando o documento/ferramenta muda; o custo de

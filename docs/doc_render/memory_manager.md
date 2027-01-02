@@ -156,7 +156,7 @@ páginas; zoom 150%; fechar/descartar; repetir 20 ciclos) e `ProcessInfo.current
 O patamar pós-fechamento ~157–171 MB fica ~30–35 MB acima do boot (~126 MB) por
 caches de engine/Dart/Mesa/fontes aquecidos no primeiro uso; o valor oscila ~10 MB
 com a coleta de lixo, mas não cresce por ciclo. O teste unitário
-`test/native_memory_trimmer_test.dart` cobre o lookup/call de `malloc_trim`.
+`test/core/native_memory_trimmer_test.dart` cobre o lookup/call de `malloc_trim`.
 
 ## Nova arquitetura?
 

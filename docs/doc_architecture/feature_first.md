@@ -2,7 +2,7 @@
 
 # Arquitetura Feature-first
 
-> **Status:** ✅ aplicada — features `home`, `history`, `library`, `discovery`, `annotations`, `markings`, `settings` e `viewer` vivem em `lib/features/`.
+> **Status:** ✅ aplicada — features `home`, `history`, `library`, `discovery`, `annotations`, `markings`, `drawing`, `settings`, `update` e `viewer` vivem em `lib/features/`.
 
 ## Por que Feature-first
 
@@ -17,11 +17,14 @@ ou testar uma feature isoladamente.
 lib/
 ├── main.dart                         # runApp(const DetiumApp())
 ├── app/
-│   ├── app.dart                      # DetiumApp: composição, tema e ciclo de vida
+│   ├── app.dart                      # DetiumApp: composição e ciclo de vida
+│   ├── app_theme.dart                # tema claro/escuro e modo de tema
 │   └── controllers/
 │       ├── app_pages_controller.dart # navegação Home ↔ Configurações ↔ Viewer
 │       ├── annotations_markings_orchestrator.dart # fluxo anotações ↔ marcações
-│       └── reading_history_recorder.dart # registro de abertura/progresso no histórico
+│       ├── reading_history_recorder.dart # registro de abertura/progresso no histórico
+│       ├── update_prompt_coordinator.dart # apresentação do diálogo de atualização
+│       └── viewer_settings_bindings.dart  # preferências → notifiers do leitor
 ├── core/
 │   ├── database/
 │   │   ├── app_database.dart         # SQLite em <suporte>/database/detium.db
@@ -32,7 +35,7 @@ lib/
 │   ├── memory/
 │   │   └── native_memory_trimmer.dart # malloc_trim(0) no Linux
 │   ├── platform/
-│   │   ├── app_capabilities.dart     # supportsPdfDiscovery (desktop Linux/Windows)
+│   │   ├── app_capabilities.dart     # supportsPdfDiscovery (Android/Linux/Windows)
 │   │   └── app_platform.dart         # detecção central desktop/mobile
 │   ├── storage/
 │   │   └── atomic_file.dart          # escrita atômica (tmp + rename) dos JSONs
@@ -43,7 +46,8 @@ lib/
 ├── mobile/                           # apresentação/adaptadores exclusivos de celular
 │   ├── annotations/
 │   │   ├── mobile_annotations_overlay.dart # folha inferior com puxador
-│   │   └── mobile_annotations_panel.dart   # painel compacto de anotações
+│   │   ├── mobile_annotations_panel.dart   # painel compacto de anotações
+│   │   └── mobile_panel_sheet.dart         # folha inferior reutilizável
 │   └── platform/
 │       └── mobile_database_factory.dart    # fábrica nativa do sqflite
 └── features/
@@ -60,22 +64,44 @@ lib/
     │       ├── annotation_card.dart
     │       ├── annotation_name_dialog.dart
     │       ├── annotations_list.dart      # compartilhado desktop/mobile
-    │       └── annotations_panel.dart
+    │       ├── annotations_panel.dart
+    │       └── clear_annotations_button.dart
     ├── discovery/
     │   ├── data/
     │   │   ├── directory_picker.dart        # escolher diretório (file_picker)
-    │   │   ├── io_pdf_discovery.dart        # varredura dart:io (Linux/Windows)
+    │   │   ├── io_pdf_discovery.dart        # varredura dart:io (Android/Linux/Windows)
+    │   │   ├── pdf_access.dart              # permissão de armazenamento no Android
     │   │   └── pdf_discovery_factory.dart   # cria serviço somente se suportado
-    │   └── domain/
-    │       ├── discovery_directory.dart
-    │       ├── pdf_discovery.dart
-    │       └── pdf_discovery_controller.dart
+    │   ├── domain/
+    │   │   ├── discovery_directory.dart
+    │   │   ├── pdf_discovery.dart
+    │   │   ├── pdf_discovery_controller.dart
+    │   │   └── pdf_search_coordinator.dart  # busca automática e permissão
+    │   └── presentation/
+    │       └── pdf_search_settings.dart     # PdfSearchScope e switch de busca
+    ├── drawing/
+    │   ├── data/
+    │   │   └── json_drawings_repository.dart
+    │   ├── domain/
+    │   │   ├── drawing_bar_side.dart
+    │   │   ├── drawing_controller.dart
+    │   │   ├── drawing_stroke.dart
+    │   │   └── drawings_repository.dart
+    │   └── presentation/
+    │       ├── drawing_bar.dart
+    │       ├── drawing_input_layer.dart
+    │       ├── drawing_paint.dart
+    │       └── drawing_scope.dart
     ├── home/
     │   └── presentation/
     │       ├── home_page.dart
     │       └── widgets/
     │           ├── card_rail.dart
     │           ├── discovered_pdf_card.dart
+    │           ├── home_discovery_section.dart
+    │           ├── home_library_section.dart
+    │           ├── home_recents_section.dart
+    │           ├── home_section.dart
     │           ├── library_document_card.dart
     │           ├── pdf_square_card.dart
     │           └── recent_book_tile.dart
@@ -103,19 +129,24 @@ lib/
     │   ├── data/
     │   │   ├── json_markings_repository.dart
     │   │   └── markings_repository_factory.dart
-    │   └── domain/
-    │       ├── marking.dart
-    │       ├── marking_comparison.dart
-    │       ├── marking_coordinator.dart
-    │       ├── marking_geometry.dart
-    │       ├── marking_overlay.dart
-    │       ├── markings_controller.dart
-    │       └── markings_repository.dart
+    │   ├── domain/
+    │   │   ├── marking.dart
+    │   │   ├── marking_comparison.dart
+    │   │   ├── marking_coordinator.dart
+    │   │   ├── marking_entry.dart
+    │   │   ├── marking_geometry.dart
+    │   │   ├── marking_overlay.dart
+    │   │   ├── markings_controller.dart
+    │   │   └── markings_repository.dart
+    │   └── presentation/widgets/
+    │       ├── markings_management_panel.dart
+    │       └── markings_management_overlay.dart
     ├── settings/
     │   ├── data/
     │   │   ├── json_settings_repository.dart
     │   │   └── settings_repository_factory.dart
     │   ├── domain/
+    │   │   ├── app_information.dart
     │   │   ├── app_settings.dart
     │   │   ├── settings_controller.dart
     │   │   ├── settings_options.dart
@@ -129,6 +160,7 @@ lib/
     │           ├── viewer_settings_view.dart
     │           ├── general_settings/
     │           │   ├── appearance_settings.dart
+    │           │   ├── app_information_settings.dart
     │           │   ├── debug_metrics_settings.dart
     │           │   ├── debug_settings.dart
     │           │   ├── discovery_settings.dart
@@ -138,11 +170,26 @@ lib/
     │               ├── blur_settings.dart
     │               ├── context_menu_settings.dart
     │               ├── document_start_settings.dart
+    │               ├── drawing_bar_settings.dart
     │               ├── highlight_settings.dart
     │               ├── mouse_scroll_settings.dart
     │               ├── planned_options_settings.dart
     │               ├── selection_handle_settings.dart
     │               └── transparency_settings.dart
+    ├── update/
+    │   ├── data/
+    │   │   ├── android_update_platform.dart
+    │   │   ├── github_release_client.dart
+    │   │   ├── linux_update_platform.dart
+    │   │   ├── update_downloader.dart
+    │   │   ├── update_platform_factory.dart
+    │   │   └── windows_update_platform.dart
+    │   ├── domain/
+    │   │   ├── app_release.dart
+    │   │   ├── update_controller.dart
+    │   │   └── update_platform.dart
+    │   └── presentation/
+    │       └── update_dialog.dart
     └── viewer/
         ├── data/
         │   └── pdf_file_picker.dart  # seletor + validações do PDF
@@ -175,13 +222,17 @@ lib/
             ├── selection/
             │   ├── pdf_selection_controller.dart
             │   ├── pdf_selection_menu.dart
-            │   └── selection_context_menu_panel.dart
+            │   ├── selection_context_menu_panel.dart
+            │   ├── selection_geometry.dart
+            │   └── selection_handle_drag_controller.dart
             └── widgets/
                 ├── annotations_overlay.dart
                 ├── floating_toolbar.dart
                 ├── floating_toolbar_actions.dart
+                ├── markings_management_overlay.dart
                 ├── overlay_blur.dart
                 ├── page_jump_card.dart
+                ├── panel_category_bar.dart
                 ├── pdf_viewer_states.dart
                 ├── toolbar_button.dart
                 ├── toolbar_overlay.dart
@@ -210,10 +261,11 @@ por `createPdfDiscovery()` apenas quando `supportsPdfDiscovery` é verdadeiro.
 ### Fluxo entre features
 
 - `app/app.dart` é a camada de composição: cria `ReadingHistory`,
-  `AnnotationsController`, `MarkingsController`, `SettingsController`,
-  `LibraryController` e (quando suportado) `PdfDiscoveryController`, monta os
-  `ValueNotifier`s de preferências e delega o trabalho aos controladores de
-  `app/controllers/`:
+  `AnnotationsController`, `MarkingsController`, `DrawingController`,
+  `SettingsController`, `LibraryController`, `PdfDiscoveryController`,
+  `PdfSearchCoordinator` e `UpdateController` (quando suportados), projeta as
+  preferências via `ViewerSettingsBindings` e delega o trabalho aos
+  controladores de `app/controllers/`:
   - `AppPagesController` mantém o `Navigator`, abre configurações e só empurra a
     `PdfViewerPage` depois que o seletor devolve um `PdfSelectionSuccess` ou que um
     caminho recente, da biblioteca ou encontrado passa em `validatePdfPath`; ao
@@ -262,11 +314,18 @@ por `createPdfDiscovery()` apenas quando `supportsPdfDiscovery` é verdadeiro.
   conteúdo; `core/platform/app_capabilities.dart` centraliza
   `supportsPdfDiscovery`.
 - A descoberta fica isolada da UI (`features/discovery/domain`) e da biblioteca;
-  a `HomePage` só conversa com `PdfDiscoveryController` e com os callbacks do
-  `app/`, sem importar `dart:io`. A configuração dos diretórios de pesquisa fica
-  em `DiscoverySettings`, na tela geral de configurações, e só aparece quando
-  `supportsPdfDiscovery` é verdadeiro. No Android `createPdfDiscovery()` retorna
-  `null` e a Home mostra o estado indisponível sem controles de busca.
+  a Home usa os widgets de seção (`HomeDiscoverySection`) e fala com
+  `PdfDiscoveryController`/`PdfSearchScope` e com os callbacks do `app/`, sem
+  importar `dart:io`. A configuração dos diretórios de pesquisa fica em
+  `DiscoverySettings`, visível apenas no desktop quando `supportsPdfDiscovery` é
+  verdadeiro; a busca automática usa `PdfSearchSettings`/`PdfSearchCoordinator`
+  em Android, Linux e Windows. No Android, o coordenador pede permissão via
+  `PdfAccess` e usa o armazenamento compartilhado; em iOS/macOS
+  `createPdfDiscovery()` retorna `null` e a Home mostra o estado indisponível.
+- A atualização automática fica isolada em `features/update/`: o app cria o
+  `UpdateController` quando a fábrica de plataforma retorna suporte, delega a
+  apresentação do diálogo ao `UpdatePromptCoordinator` e expõe o controlador à
+  árvore via `UpdateScope` (usado pela aba **Geral** e por **Sobre**).
 - A UI compartilhada se adapta quando a diferença é pequena (ex.: a barra
   flutuante rola horizontalmente em telas estreitas; `ViewerSettingsView`
   oculta no celular as seções específicas de desktop, mostra o switch
@@ -301,20 +360,23 @@ por `createPdfDiscovery()` apenas quando `supportsPdfDiscovery` é verdadeiro.
 
 ## Features atuais
 
-`annotations`, `markings` e `settings` seguem essa estrutura (`domain/`, `data/` e
-`presentation/`), com a composição centralizada em `app/`:
+As features `annotations`, `discovery`, `drawing`, `history`, `home`, `library`,
+`markings`, `settings`, `update` e `viewer` seguem essa estrutura (`domain/`,
+`data/` e `presentation/` quando aplicável), com a composição centralizada em
+`app/`:
 
 ```
 features/
-├── home/         # já existe
-├── history/      # já existe
-├── viewer/       # já existe
-├── annotations/  # já existe
-├── markings/     # já existe
-└── settings/
-    ├── domain/
-    ├── data/
-    └── presentation/
+├── annotations/  # domain/, data/, presentation/
+├── discovery/    # domain/, data/, presentation/
+├── drawing/      # domain/, data/, presentation/
+├── history/      # domain/, data/
+├── home/         # presentation/
+├── library/      # domain/, data/
+├── markings/     # domain/, data/, presentation/
+├── settings/     # domain/, data/, presentation/
+├── update/       # domain/, data/, presentation/
+└── viewer/       # domain/, data/, presentation/
 ```
 
 ## Testes
@@ -327,10 +389,14 @@ test/
 ├── core/                # plataforma, storage, memória e widgets genéricos
 ├── features/
 │   ├── annotations/
+│   ├── discovery/
+│   ├── drawing/
 │   ├── history/
 │   ├── home/
+│   ├── library/
 │   ├── markings/
 │   ├── settings/
+│   ├── update/
 │   └── viewer/
 ├── mobile/              # painel/folha de anotações no celular
 ├── support/             # dublês compartilhados
@@ -347,11 +413,18 @@ Cobertura principal:
   painel, diálogo e injeção do painel via `DetiumApp`.
 - `test/features/history/`: regras do histórico, schema SQLite, limite,
   persistência entre instâncias e fábrica em isolate.
-- `test/features/home/`: recentes, retomada, remoção, datas e bloqueio de espera.
-- `test/features/markings/`: modelo, geometria, comparação, controller e
+- `test/features/discovery/`: varredura, controller, permissão Android e busca
+  automática/integração do app.
+- `test/features/drawing/`: controller de traços/borracha e barra de pintura.
+- `test/features/home/`: recentes, busca de PDFs, cartões, retomada, remoção,
+  datas e bloqueio de espera.
+- `test/features/library/`: biblioteca/favoritos e repositório SQLite.
+- `test/features/markings/`: modelo, geometria, comparação, controller, painel e
   persistência JSON.
-- `test/features/settings/`: preferências, persistência, telas separadas e
-  aplicação do tema pelo `MaterialApp`.
+- `test/features/settings/`: preferências, persistência, abas Geral/Sobre,
+  informações do app e aplicação do tema pelo `MaterialApp`.
+- `test/features/update/`: releases, cliente GitHub, download, controller,
+  plataformas e diálogo de atualização.
 - `test/features/viewer/`: engine, seletor, atalhos, seleção de texto, estados,
   parâmetros de pintura, performance e aparência dos overlays.
 - `test/mobile/`: painel mobile, folha inferior e injeção no leitor Android.

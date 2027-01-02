@@ -73,7 +73,8 @@ marcar este trecho."**.
 - Com a opção **ligada**, cada marcação livre é exibida na própria cor.
 - A cor salva no JSON não muda ao alternar a opção.
 - Destaques de anotações mantêm a cor com que foram criados.
-- Ainda não há borracha ou edição da marcação.
+- Ainda não há borracha ou edição da marcação (a borracha existente é do desenho
+  livre, em `features/drawing`).
 
 ## Persistência
 

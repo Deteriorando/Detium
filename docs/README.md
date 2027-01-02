@@ -6,8 +6,10 @@ e Windows) e mobile. É também um projeto de carreira.
 ## Visão geral
 
 Já existem muitos leitores de PDF. O diferencial do Detium é o foco em
-ferramentas que melhoram a leitura e na personalização da interface. Além do
-básico, o projeto contempla ideias como desenho, marcação, zoom e lupa.
+ferramentas que melhoram a leitura e na personalização da interface. O projeto
+já conta com desenho livre com borracha, marcações de texto, anotações, zoom,
+biblioteca, histórico, busca de PDFs e atualização automática; a lupa e outros
+recursos de estudo seguem como ideias futuras.
 
 > A versão web foi descontinuada: o escopo atual do projeto é desktop (Linux e
 > Windows) e mobile.
@@ -15,11 +17,11 @@ básico, o projeto contempla ideias como desenho, marcação, zoom e lupa.
 ## 📚 Índice
 
 ### 📱 Interface do Flutter
-- [Módulo Home](doc_app/ux_home.md) — ✅ biblioteca, descoberta (desktop), favoritos e recentes; desktop Linux/Windows e Android
-- [Visualizador PDF & Ferramentas](doc_app/ux_viewer.md) — ✅ MVP implementado, com seleção avançada, alças configuráveis e parágrafos
+- [Módulo Home](doc_app/ux_home.md) — ✅ biblioteca, descoberta/busca automática (Android, Linux e Windows), favoritos e recentes
+- [Visualizador PDF & Ferramentas](doc_app/ux_viewer.md) — ✅ leitor com seleção avançada, alças configuráveis, desenho/borracha, zoom e páginas
 - [Anotações de texto](doc_app/ux_annotations.md) — ✅ implementado (JSON local)
 - [Marcações de texto](doc_app/ux_markings.md) — ✅ marcação livre e vinculada (JSON local)
-- [Configurações](doc_app/ux_settings.md) — ✅ telas do app e do visualizador, incluindo cartões e seleção avançada
+- [Configurações](doc_app/ux_settings.md) — ✅ abas Geral e Sobre, configurações do visualizador, transparência/desfoque e atualizações
 - [Concorrência na interface](doc_app/concurrency.md)
 
 ### ⚙️ Renderização

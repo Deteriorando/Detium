@@ -2,8 +2,8 @@
 
 # Anotações de texto
 
-> **Status:** ✅ implementado no desktop Linux e disponível no código para mobile
-> (com persistência JSON local no diretório de suporte do app).
+> **Status:** ✅ implementado no desktop (Linux/Windows) e mobile (Android), com
+> persistência JSON local no diretório de suporte do app.
 
 O Detium permite guardar trechos selecionados de um PDF como anotações nomeadas e
 voltar depois ao trecho onde cada uma foi criada (ou à página, quando não há
@@ -37,7 +37,7 @@ em `data/` e todas as interfaces em `presentation/widgets/`.
    painel na hora e é removida do arquivo JSON. As marcações vinculadas a ela também
    são removidas; marcações livres permanecem no PDF.
 
-8. Para excluir todas as anotações do documento, use **Limpar todas** no topo do
+9. Para excluir todas as anotações do documento, use **Limpar todas** no topo do
    painel e confirme. Os destaques delas também são removidos; marcações livres e
    outros documentos são preservados.
 
@@ -146,8 +146,9 @@ em `data/` e todas as interfaces em `presentation/widgets/`.
 
 ## Limitações atuais
 
-- A anotação guarda um trecho de texto e cria uma marcação vinculada; ainda não há
-  borracha ou desenho livre.
+- A anotação guarda um trecho de texto e cria uma marcação vinculada; o desenho
+  livre com lápis e borracha é uma feature separada (`features/drawing`) e não
+  substitui nem edita anotações de texto.
 - PDFs escaneados sem camada de texto não selecionam (e, portanto, não geram
   anotação de texto).
 - O texto selecionado original não é editável; título, descrição e cor podem ser

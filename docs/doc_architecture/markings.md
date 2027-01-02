@@ -299,7 +299,10 @@ cada uma quando está ligada. O
 4. pinta com a cor ARGB do destaque.
 
 Como o callback é recalculado a cada pintura, o desenho acompanha zoom, scroll e
-relayout sem armazenar a marcação na memória do renderizador.
+relayout sem armazenar a marcação na memória do renderizador. Depois das
+marcações, o mesmo viewer pinta os traços da feature separada `drawing`
+(`buildDrawingPaintCallback`), de modo que o desenho fique por cima do
+marca-texto.
 
 Quando mudam as marcações ou as configurações, `markingsAppearance`
 (`Listenable.merge` dos dois controllers) avisa o `PdfRenderView`, que reconstrói o
@@ -347,14 +350,16 @@ O leitor continua conhecendo apenas `Listenable`, `MarkingOverlayBuilder`,
   `MarkingColor`) mantendo os mesmos nomes.
 - **Editar marcação:** a lista já permite localizar e remover; uma edição de cor
   pode partir do card e do `MarkingsController`.
-- **Desenho livre/borracha:** o contrato `MarkingOverlaySpan` pode ser estendido com
-  outros tipos de geometria, mantendo o `viewer` desacoplado do armazenamento.
+- **Desenho livre/borracha:** já vive na feature separada `drawing` e é pintado por
+  `pagePaintCallbacks` depois das marcações; `MarkingOverlaySpan` continua dedicado
+  ao marca-texto.
 - **Novo armazenamento:** implemente `MarkingsRepository` e ajuste
   `createMarkingsRepository`; o controller e a pintura não mudam.
 
 ## Limitações atuais
 
-- Sem borracha e sem edição de marcações existentes.
+- Sem borracha e sem edição de marcações existentes (a borracha existente é do
+  desenho livre, em `features/drawing`).
 - A marcação cobre o texto selecionado; não há edição do trecho ou da geometria.
 - PDFs escaneados sem camada de texto não geram marcação de texto.
 - A geometria usa as coordenadas do PDF; mudanças de rotação da página não são

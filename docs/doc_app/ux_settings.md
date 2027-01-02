@@ -2,7 +2,7 @@
 
 # Módulo de Configurações
 
-> **Status:** ✅ implementado no desktop Linux; mobile em validação.
+> **Status:** ✅ implementado no desktop (Linux/Windows) e mobile (Android), incluindo as abas **Geral** e **Sobre**.
 
 O Detium tem **duas telas de configuração separadas**:
 
@@ -34,22 +34,36 @@ Preferências gerais do aplicativo:
   12 px, passo de 1 px) que controla o raio dos cantos dos cartões quadrados da
   Home (Minha biblioteca, PDFs encontrados e Favoritos). O formato quadrado é
   mantido em qualquer valor.
+- **Busca automática de PDFs:** switch disponível no Android, Linux e Windows
+  (`autoPdfSearchEnabled`, desligado por padrão). No Android pede permissão de
+  acesso aos arquivos antes de ligar e mostra orientação/botões quando a
+  permissão é negada ou revogada; no desktop pesquisa as pastas cadastradas.
+  A seção aparece quando `supportsPdfDiscovery` é verdadeiro ou há um
+  `PdfSearchCoordinator` no escopo.
 - **Diretórios de pesquisa (somente desktop):** cadastro manual do caminho ou
   seleção pelo seletor de pastas (`file_picker`), ativação de **Incluir
   subpastas** e remoção. A ordem cadastrada é a prioridade da busca e a lista
-  fica persistida em `discoveryDirectories`; a seção aparece apenas quando
-  `supportsPdfDiscovery` é verdadeiro (Linux/Windows) e fica oculta no Android.
+  fica persistida em `discoveryDirectories`; a seção aparece quando
+  `supportsPdfDiscovery` é verdadeiro e não estamos no mobile (Linux/Windows),
+  ficando oculta no Android e no iOS/macOS.
 - **Visualizador:** atalho que abre a tela separada de configurações do leitor.
+- **Atualizações:** exibida quando há um `UpdateController` (Android, Linux e
+  Windows; não iOS). Mostra a versão atual e o botão **Verificar atualizações**,
+  com mensagem de resultado/erro na verificação manual.
+- **Depuração:** modo de depuração, intervalo de atualização e métricas exibidas
+  no painel de desempenho do leitor.
 - **Restaurar padrões:** devolve todas as preferências (inclusive as do
   visualizador) ao padrão de fábrica.
 
 ### Aba Sobre
 
 Disponível no desktop e no mobile, separada das preferências visuais:
-exibe a versão instalada, o criador do app e um texto informativo editável. O
+exibe a versão instalada (lida do `UpdateController` quando disponível e, como
+alternativa, via `PackageInfo`), o criador do app e um texto informativo
+editável já preenchido com links, contatos e informação de doação via Pix. O
 texto fica em `lib/features/settings/domain/app_information.dart` como template
 e aceita as variáveis `{{app}}`, `{{version}}`, `{{creator}}` e
-`{{platform}}`, além de trechos entre colchetes para preencher depois.
+`{{platform}}`.
 
 ## Tela Configurações do visualizador
 
@@ -197,9 +211,19 @@ Regras que valem nos dois modos:
   `MaterialApp` com `theme`, `darkTheme` e `themeMode` derivados das
   preferências.
 - **Home:** `pdfCardCornerRadius` é lido pelos cartões quadrados das seções da
-  Home e `discoveryDirectories` alimenta a busca na área de descoberta no
-  desktop; os diretórios em si são administrados em **Configurações →
-  Diretórios de pesquisa**.
+  Home; `discoveryDirectories` alimenta a busca manual no desktop e o
+  `PdfSearchCoordinator` (exposto por `PdfSearchScope`) coordena a busca
+  automática e a permissão no Android; os diretórios em si são administrados
+  em **Configurações → Geral → Diretórios de pesquisa**.
+- **Atualizações:** `DetiumApp` cria o `UpdateController` (quando a plataforma
+  suporta), envolve a árvore em `UpdateScope` e delega ao
+  `UpdatePromptCoordinator` a exibição do `UpdateDialog` quando surge uma nova
+  revisão disponível. A aba **Geral** mostra a versão e o botão de verificação
+  manual; a aba **Sobre** usa a mesma versão como fallback.
+- **Sincronização:** `ViewerSettingsBindings` centraliza os `ValueNotifier`s
+  derivados das preferências (desempenho, rolagem, menu de contexto, escolha de
+  cor antes de marcar, aparência das camadas, comportamento de seleção e lado
+  da barra de pintura), enquanto o tema é resolvido por `app_theme.dart`.
 - **Visualizador:** as opções de abertura são passadas ao `PdfViewerPage`, o
   botão `viewer-settings` da AppBar do leitor abre a tela separada, a cor do
   marca-texto é convertida para `MarkingColor` no `app/` e o posicionamento do
@@ -241,13 +265,19 @@ O painel usa os valores persistidos em `settings.json` (`debugEnabled`,
 
 | Componente | Arquivo | Responsabilidade |
 |---|---|---|
-| Modelo de preferências | [`lib/features/settings/domain/app_settings.dart`](../../lib/features/settings/domain/app_settings.dart) | `AppSettings`, enums de tema, cor de destaque, cor do marca-texto, posição do menu de contexto, seleção avançada, formato das alças de seleção, lado da barra de pintura mobile e `TransparentComponent`, com JSON tolerante, as regras global/local de transparência e de desfoque |
+| Modelo de preferências | [`lib/features/settings/domain/app_settings.dart`](../../lib/features/settings/domain/app_settings.dart) | `AppSettings`, enums de tema, cor de destaque, cor do marca-texto, escolha de cor antes de marcar, busca automática de PDFs, posição do menu de contexto, seleção avançada, formato das alças de seleção, lado da barra de pintura mobile, depuração e `TransparentComponent`, com JSON tolerante, as regras global/local de transparência e de desfoque |
 | Controlador | [`lib/features/settings/domain/settings_controller.dart`](../../lib/features/settings/domain/settings_controller.dart) | Estado observável, alterações imediatas e gravações encadeadas |
 | Repositório | [`lib/features/settings/data/json_settings_repository.dart`](../../lib/features/settings/data/json_settings_repository.dart) | Leitura/gravação de `settings.json` |
 | Tela geral | [`lib/features/settings/presentation/settings_page.dart`](../../lib/features/settings/presentation/settings_page.dart) | AppBar **Configurações** com as abas **Geral** e **Sobre** |
 | Tela do visualizador | [`lib/features/settings/presentation/viewer_settings_page.dart`](../../lib/features/settings/presentation/viewer_settings_page.dart) | AppBar **Configurações do visualizador** e conteúdo do leitor |
-| Conteúdo do app | [`lib/features/settings/presentation/widgets/app_settings_view.dart`](../../lib/features/settings/presentation/widgets/app_settings_view.dart) | Conteúdo da aba **Geral**: tema, cor de destaque, atalho para o visualizador, arredondamento dos cartões de PDF e restauração dos padrões |
-| Conteúdo da aba Sobre | [`lib/features/settings/presentation/widgets/general_settings/app_information_settings.dart`](../../lib/features/settings/presentation/widgets/general_settings/app_information_settings.dart) | Versão instalada, criador e texto-template do app na aba **Sobre** |
+| Conteúdo do app | [`lib/features/settings/presentation/widgets/app_settings_view.dart`](../../lib/features/settings/presentation/widgets/app_settings_view.dart) | Conteúdo da aba **Geral**: aparência, busca automática de PDFs, diretórios de pesquisa, atalho para o visualizador, atualizações, depuração e restauração dos padrões |
+| Busca automática de PDFs | [`lib/features/discovery/presentation/pdf_search_settings.dart`](../../lib/features/discovery/presentation/pdf_search_settings.dart) | Switch de busca automática, confirmação/permissão no Android e avisos de permissão ou diretório ausente |
+| Diretórios de pesquisa | [`lib/features/settings/presentation/widgets/general_settings/discovery_settings.dart`](../../lib/features/settings/presentation/widgets/general_settings/discovery_settings.dart) | Cadastro, seletor de pasta, recursividade e remoção de diretórios (desktop) |
+| Conteúdo da aba Sobre | [`lib/features/settings/presentation/widgets/general_settings/app_information_settings.dart`](../../lib/features/settings/presentation/widgets/general_settings/app_information_settings.dart) | Versão instalada, criador e texto-template preenchido do app na aba **Sobre** |
+| Informações do app | [`lib/features/settings/domain/app_information.dart`](../../lib/features/settings/domain/app_information.dart) | Template e variáveis `{{app}}`, `{{version}}`, `{{creator}}` e `{{platform}}` |
+| Bindings do visualizador | [`lib/app/controllers/viewer_settings_bindings.dart`](../../lib/app/controllers/viewer_settings_bindings.dart) | Projeta `AppSettings` nos notificadores usados pelo leitor e sincroniza alterações |
+| Tema do app | [`lib/app/app_theme.dart`](../../lib/app/app_theme.dart) | `buildAppTheme` e `appThemeMode` a partir das preferências |
+| Diálogo de atualização | [`lib/app/controllers/update_prompt_coordinator.dart`](../../lib/app/controllers/update_prompt_coordinator.dart) | Apresenta o `UpdateDialog` quando uma nova revisão fica disponível |
 | Conteúdo do visualizador | [`lib/features/settings/presentation/widgets/viewer_settings_view.dart`](../../lib/features/settings/presentation/widgets/viewer_settings_view.dart) | Opções de abertura, seleção avançada (desktop), posição do menu de contexto, slider de rolagem do mouse, cor do marca-texto, lado da barra de pintura mobile, alças de seleção de texto, sliders de transparência (global e por componente), sliders de desfoque (global e por componente) e lista de recursos futuros |
 | Barra de pintura mobile | [`lib/features/settings/presentation/widgets/viewer_settings/drawing_bar_settings.dart`](../../lib/features/settings/presentation/widgets/viewer_settings/drawing_bar_settings.dart) | Seletor Esquerda/Direita exibido somente no mobile |
 | Seleção avançada (desktop) | [`lib/features/settings/presentation/widgets/viewer_settings/advanced_selection_settings.dart`](../../lib/features/settings/presentation/widgets/viewer_settings/advanced_selection_settings.dart) | Switch **Seleção avançada** exibido somente no desktop |
@@ -265,6 +295,7 @@ configurações gerais no desktop e no mobile, com versão instalada, criador e 
 texto-modelo com variáveis definido em
 [`app_information.dart`](../../lib/features/settings/domain/app_information.dart).
 
-A documentação de produto original também previa uma seção de **Doações** (cards
-do desenvolvedor, links e QR Code Pix no desktop). Ela ainda não faz parte das
-telas implementadas.
+O texto da aba **Sobre** já inclui contatos do desenvolvedor e a informação de
+doação via Pix. A documentação de produto original também previa cards
+dedicados de **Doações** com links e QR Code Pix no desktop; esses cards
+separados ainda não fazem parte das telas implementadas.
