@@ -4,7 +4,6 @@ import 'dart:io' show Platform;
 import 'package:material_ui/material_ui.dart';
 
 import '../core/platform/app_capabilities.dart';
-import '../core/platform/app_platform.dart';
 import '../features/annotations/data/annotations_repository_factory.dart';
 import '../features/annotations/domain/annotations_controller.dart';
 import '../features/discovery/data/directory_picker.dart';
@@ -19,28 +18,24 @@ import '../features/home/presentation/home_page.dart';
 import '../features/library/data/library_repository_factory.dart';
 import '../features/library/domain/library_controller.dart';
 import '../features/drawing/data/json_drawings_repository.dart';
-import '../features/drawing/domain/drawing_bar_side.dart';
 import '../features/drawing/domain/drawing_controller.dart';
 import '../features/markings/data/markings_repository_factory.dart';
 import '../features/markings/domain/marking.dart';
 import '../features/markings/domain/markings_controller.dart';
 import '../features/settings/data/settings_repository_factory.dart';
-import '../features/settings/domain/app_settings.dart';
 import '../features/settings/domain/settings_controller.dart';
 import '../features/viewer/data/pdf_file_picker.dart';
-import '../features/viewer/domain/overlay_appearance.dart';
 import '../features/viewer/domain/pdf_selection.dart';
-import '../features/viewer/domain/performance/performance_metric.dart';
-import '../features/viewer/domain/selection_behavior.dart';
-import '../features/viewer/domain/selection_handle_shape.dart';
 import '../features/update/data/github_release_client.dart';
 import '../features/update/data/update_downloader.dart';
 import '../features/update/data/update_platform_factory.dart';
 import '../features/update/domain/update_controller.dart';
-import '../features/update/presentation/update_dialog.dart';
+import 'app_theme.dart';
 import 'controllers/annotations_markings_orchestrator.dart';
 import 'controllers/app_pages_controller.dart';
 import 'controllers/reading_history_recorder.dart';
+import 'controllers/update_prompt_coordinator.dart';
+import 'controllers/viewer_settings_bindings.dart';
 
 class DetiumApp extends StatefulWidget {
   const DetiumApp({
@@ -112,20 +107,13 @@ class _DetiumAppState extends State<DetiumApp> {
   PdfDiscoveryController? _discoveryController;
   bool _ownsDiscovery = false;
   PdfSearchCoordinator? _pdfSearch;
-  late final ValueNotifier<PerformanceMetricsConfig> _performanceConfig;
-  late final ValueNotifier<double> _mouseScrollAmount;
-  late final ValueNotifier<bool> _contextMenuFollowsPdf;
-  late final ValueNotifier<bool> _chooseColorBeforeMarking;
-  late final ValueNotifier<ViewerOverlayAppearance> _overlayAppearance;
-  late final ValueNotifier<PdfSelectionBehavior> _selectionBehavior;
-  late final ValueNotifier<DrawingBarSide> _drawingBarSide;
+  late final ViewerSettingsBindings _viewerBindings;
   late final ReadingHistoryRecorder _historyRecorder;
   late final AnnotationsMarkingsOrchestrator _annotationsOrchestrator;
   late final AppPagesController _pagesController;
   UpdateController? _updateController;
   bool _ownsUpdateController = false;
-  bool _updateDialogVisible = false;
-  int _handledUpdateDialogRevision = 0;
+  UpdatePromptCoordinator? _updatePrompt;
 
   PdfPicker get _pickPdf => widget.pickPdf ?? pickValidatedPdf;
 
@@ -194,20 +182,7 @@ class _DetiumAppState extends State<DetiumApp> {
       );
     }
 
-    _performanceConfig = ValueNotifier(_readPerformanceConfig());
-    _mouseScrollAmount = ValueNotifier(_readMouseScrollAmount());
-    _contextMenuFollowsPdf = ValueNotifier(_readContextMenuFollowsPdf());
-    _chooseColorBeforeMarking = ValueNotifier(_readChooseColorBeforeMarking());
-    _overlayAppearance = ValueNotifier(_readOverlayAppearance());
-    _selectionBehavior = ValueNotifier(_readSelectionBehavior());
-    _drawingBarSide = ValueNotifier(_readDrawingBarSide());
-    _settingsController.addListener(_syncPerformanceConfig);
-    _settingsController.addListener(_syncMouseScrollAmount);
-    _settingsController.addListener(_syncContextMenuFollowsPdf);
-    _settingsController.addListener(_syncChooseColorBeforeMarking);
-    _settingsController.addListener(_syncOverlayAppearance);
-    _settingsController.addListener(_syncSelectionBehavior);
-    _settingsController.addListener(_syncDrawingBarSide);
+    _viewerBindings = ViewerSettingsBindings(_settingsController);
     unawaited(_settingsController.load());
 
     _historyRecorder = ReadingHistoryRecorder(
@@ -229,13 +204,13 @@ class _DetiumAppState extends State<DetiumApp> {
       pickPdf: _pickPdf,
       historyRecorder: _historyRecorder,
       annotationsOrchestrator: _annotationsOrchestrator,
-      performanceConfig: _performanceConfig,
-      mouseScrollAmount: _mouseScrollAmount,
-      contextMenuFollowsPdf: _contextMenuFollowsPdf,
-      chooseColorBeforeMarking: _chooseColorBeforeMarking,
-      overlayAppearance: _overlayAppearance,
-      selectionBehavior: _selectionBehavior,
-      drawingBarSide: _drawingBarSide,
+      performanceConfig: _viewerBindings.performanceConfig,
+      mouseScrollAmount: _viewerBindings.mouseScrollAmount,
+      contextMenuFollowsPdf: _viewerBindings.contextMenuFollowsPdf,
+      chooseColorBeforeMarking: _viewerBindings.chooseColorBeforeMarking,
+      overlayAppearance: _viewerBindings.overlayAppearance,
+      selectionBehavior: _viewerBindings.selectionBehavior,
+      drawingBarSide: _viewerBindings.drawingBarSide,
       pickDirectory: _pickDirectory,
       drawings: _drawings,
     );
@@ -265,7 +240,11 @@ class _DetiumAppState extends State<DetiumApp> {
     }
     final updateController = _updateController;
     if (updateController == null) return;
-    updateController.addListener(_onUpdateChanged);
+    _updatePrompt = UpdatePromptCoordinator(
+      controller: updateController,
+      navigatorKey: _pagesController.navigatorKey,
+      isMounted: () => mounted,
+    )..attach();
     unawaited(updateController.initialize());
   }
 
@@ -279,148 +258,6 @@ class _DetiumAppState extends State<DetiumApp> {
     ]);
   }
 
-  void _onUpdateChanged() {
-    final controller = _updateController;
-    if (controller == null || !mounted) return;
-    final revision = controller.dialogRevision;
-    if (revision <= _handledUpdateDialogRevision) return;
-    _handledUpdateDialogRevision = revision;
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (!mounted) return;
-      _presentUpdateDialog(controller);
-    });
-  }
-
-  void _presentUpdateDialog(UpdateController controller) {
-    if (_updateDialogVisible || controller.phase != UpdatePhase.available) {
-      return;
-    }
-    final navigator = _pagesController.navigatorKey.currentState;
-    final context = _pagesController.navigatorKey.currentContext;
-    if (navigator == null || context == null) {
-      WidgetsBinding.instance.addPostFrameCallback((_) {
-        if (mounted) _presentUpdateDialog(controller);
-      });
-      return;
-    }
-    _updateDialogVisible = true;
-    unawaited(
-      showDialog<void>(
-        context: context,
-        barrierDismissible: false,
-        builder: (_) => UpdateDialog(controller: controller),
-      ).whenComplete(() {
-        _updateDialogVisible = false;
-      }),
-    );
-  }
-
-  PerformanceMetricsConfig _readPerformanceConfig() {
-    final settings = _settingsController.settings;
-    return PerformanceMetricsConfig(
-      enabled: settings.debugEnabled,
-      refreshInterval: Duration(milliseconds: settings.debugRefreshIntervalMs),
-      showFps: settings.debugShowFps,
-      showPageLoad: settings.debugShowPageLoad,
-      showMemory: settings.debugShowMemory,
-      showStorage: settings.debugShowStorage,
-    );
-  }
-
-  void _syncPerformanceConfig() {
-    final next = _readPerformanceConfig();
-    if (next == _performanceConfig.value) return;
-    _performanceConfig.value = next;
-  }
-
-  double _readMouseScrollAmount() {
-    return _settingsController.settings.viewerMouseScrollAmount;
-  }
-
-  void _syncMouseScrollAmount() {
-    final next = _readMouseScrollAmount();
-    if (next == _mouseScrollAmount.value) return;
-    _mouseScrollAmount.value = next;
-  }
-
-  bool _readContextMenuFollowsPdf() {
-    return _settingsController.settings.viewerContextMenuPosition ==
-        ViewerContextMenuPosition.followsPdf;
-  }
-
-  void _syncContextMenuFollowsPdf() {
-    final next = _readContextMenuFollowsPdf();
-    if (next == _contextMenuFollowsPdf.value) return;
-    _contextMenuFollowsPdf.value = next;
-  }
-
-  bool _readChooseColorBeforeMarking() {
-    return _settingsController.settings.viewerChooseColorBeforeMarking;
-  }
-
-  void _syncChooseColorBeforeMarking() {
-    final next = _readChooseColorBeforeMarking();
-    if (next == _chooseColorBeforeMarking.value) return;
-    _chooseColorBeforeMarking.value = next;
-  }
-
-  ViewerOverlayAppearance _readOverlayAppearance() {
-    final settings = _settingsController.settings;
-    return ViewerOverlayAppearance(
-      toolbarOpacity: settings.opacityOf(TransparentComponent.floatingToolbar),
-      toolbarBlur: settings.blurOf(TransparentComponent.floatingToolbar),
-      performancePanelOpacity: settings.opacityOf(
-        TransparentComponent.performancePanel,
-      ),
-      performancePanelBlur: settings.blurOf(
-        TransparentComponent.performancePanel,
-      ),
-      selectionMenuOpacity: settings.opacityOf(
-        TransparentComponent.selectionMenu,
-      ),
-      selectionMenuBlur: settings.blurOf(TransparentComponent.selectionMenu),
-    );
-  }
-
-  void _syncOverlayAppearance() {
-    final next = _readOverlayAppearance();
-    if (next == _overlayAppearance.value) return;
-    _overlayAppearance.value = next;
-  }
-
-  PdfSelectionBehavior _readSelectionBehavior() {
-    final settings = _settingsController.settings;
-    final handleShape = switch (settings.selectionHandleShape) {
-      SelectionHandleShape.circular => PdfSelectionHandleShape.circular,
-      SelectionHandleShape.triangular => PdfSelectionHandleShape.triangular,
-      SelectionHandleShape.square => PdfSelectionHandleShape.square,
-    };
-    return PdfSelectionBehavior.resolve(
-      advancedSelection: settings.viewerAdvancedSelection,
-      forceAdvanced: isMobilePlatform,
-      handleShape: handleShape,
-    );
-  }
-
-  void _syncSelectionBehavior() {
-    final next = _readSelectionBehavior();
-    if (next == _selectionBehavior.value) return;
-    _selectionBehavior.value = next;
-  }
-
-  DrawingBarSide _readDrawingBarSide() {
-    return switch (_settingsController.settings.viewerDrawingBarSide) {
-      ViewerDrawingBarSide.left => DrawingBarSide.left,
-      ViewerDrawingBarSide.right => DrawingBarSide.right,
-    };
-  }
-
-  void _syncDrawingBarSide() {
-    final next = _readDrawingBarSide();
-    if (next == _drawingBarSide.value) return;
-    _drawingBarSide.value = next;
-  }
-
   @override
   void dispose() {
     if (_ownsHistory) _history.dispose();
@@ -430,61 +267,29 @@ class _DetiumAppState extends State<DetiumApp> {
     if (_ownsLibrary) _library.dispose();
     _pdfSearch?.dispose();
     if (_ownsDiscovery) _discoveryController?.dispose();
-    _settingsController.removeListener(_syncPerformanceConfig);
-    _settingsController.removeListener(_syncMouseScrollAmount);
-    _settingsController.removeListener(_syncContextMenuFollowsPdf);
-    _settingsController.removeListener(_syncChooseColorBeforeMarking);
-    _settingsController.removeListener(_syncOverlayAppearance);
-    _settingsController.removeListener(_syncSelectionBehavior);
-    _settingsController.removeListener(_syncDrawingBarSide);
-    _performanceConfig.dispose();
-    _mouseScrollAmount.dispose();
-    _contextMenuFollowsPdf.dispose();
-    _chooseColorBeforeMarking.dispose();
-    _overlayAppearance.dispose();
-    _selectionBehavior.dispose();
-    _drawingBarSide.dispose();
+    _viewerBindings.dispose();
+    _updatePrompt?.dispose();
     final updateController = _updateController;
-    if (updateController != null) {
-      updateController.removeListener(_onUpdateChanged);
-      if (_ownsUpdateController) updateController.dispose();
+    if (updateController != null && _ownsUpdateController) {
+      updateController.dispose();
     }
     if (_ownsSettings) _settingsController.dispose();
     super.dispose();
   }
-
-  ThemeData _buildTheme(Brightness brightness) {
-    final accent = _settingsController.settings.accentColor;
-    return ThemeData(
-      colorScheme: ColorScheme.fromSeed(
-        seedColor: Color(accent.argb),
-        brightness: brightness,
-        // O tonalSpot padrão força croma mínimo e transforma o cinza em ciano.
-        dynamicSchemeVariant: accent == AppAccentColor.gray
-            ? DynamicSchemeVariant.fidelity
-            : DynamicSchemeVariant.tonalSpot,
-      ),
-    );
-  }
-
-  ThemeMode get _themeMode => switch (_settingsController.settings.themeMode) {
-    AppThemeMode.system => ThemeMode.system,
-    AppThemeMode.light => ThemeMode.light,
-    AppThemeMode.dark => ThemeMode.dark,
-  };
 
   @override
   Widget build(BuildContext context) {
     final app = ListenableBuilder(
       listenable: _settingsController,
       builder: (context, _) {
+        final settings = _settingsController.settings;
         return MaterialApp(
           debugShowCheckedModeBanner: false,
           title: 'Detium',
           navigatorKey: _pagesController.navigatorKey,
-          theme: _buildTheme(Brightness.light),
-          darkTheme: _buildTheme(Brightness.dark),
-          themeMode: _themeMode,
+          theme: buildAppTheme(settings, Brightness.light),
+          darkTheme: buildAppTheme(settings, Brightness.dark),
+          themeMode: appThemeMode(settings),
           home: HomePage(
             history: _history,
             library: _library,

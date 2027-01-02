@@ -26,4 +26,30 @@ class SelectionMarkup {
 
   /// Primeira página com geometria; usada como página principal.
   int get page => spans.isEmpty ? 1 : spans.first.page;
+
+  /// Constrói a marcação a partir dos intervalos devolvidos pelo pdfrx.
+  ///
+  /// Retorna `null` quando não há intervalos ou o texto resultante é vazio.
+  static SelectionMarkup? fromRanges(
+    Iterable<PdfPageTextRange> ranges,
+  ) {
+    final list = ranges.toList(growable: false);
+    if (list.isEmpty) return null;
+    final spans = <SelectionSpan>[];
+    for (final range in list) {
+      final rects = <PdfRect>[
+        for (final fragment in range.enumerateFragmentBoundingRects())
+          if (fragment.bounds.isNotEmpty) fragment.bounds,
+      ];
+      if (rects.isNotEmpty) {
+        spans.add(SelectionSpan(page: range.pageNumber, rects: rects));
+      }
+    }
+    final text = list.map((range) => range.text).join().trim();
+    if (text.isEmpty) return null;
+    return SelectionMarkup(
+      text: text,
+      spans: List<SelectionSpan>.unmodifiable(spans),
+    );
+  }
 }
